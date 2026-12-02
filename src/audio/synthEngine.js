@@ -213,7 +213,7 @@ export class SynthEngine {
     src.start(startTime);
   }
 
-  playNoteMidi(midi, instrumentId = 'guitar', when = 0, velocity = 0.78) {
+  playNoteMidi(midi, instrumentId = 'guitar', when = 0, velocity = 0.78, brightness = 0) {
     const ctx = this.ensureContext();
     const freq = midiToFreq(midi);
     const buffer = this.getPluckedBuffer(freq, instrumentId);
@@ -224,8 +224,25 @@ export class SynthEngine {
     const startTime = when > 0 ? when : ctx.currentTime;
     gain.gain.setValueAtTime(velocity, startTime);
 
-    src.connect(gain);
-    gain.connect(instrumentId === 'ukulele' ? this.ukuleleBus : this.guitarBus);
+    const bus = instrumentId === 'ukulele' ? this.ukuleleBus : this.guitarBus;
+    if (brightness > 0) {
+      // Bright, airy upstroke shaping: trim low-end weight and lift upper pick shimmer
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = instrumentId === 'ukulele' ? 280 : 185;
+
+      const shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf';
+      shelf.frequency.value = 1650;
+      shelf.gain.value = 4.5 * brightness;
+
+      src.connect(hp);
+      hp.connect(shelf);
+      shelf.connect(gain);
+    } else {
+      src.connect(gain);
+    }
+    gain.connect(bus);
     src.start(startTime);
   }
 
@@ -300,7 +317,7 @@ export class SynthEngine {
   }
 
   /**
-   * Strums a chord object with realistic per-string stagger.
+   * Strums a chord object with realistic per-string stagger and directional tone shaping.
    * mode: 'down' | 'up' | 'arpeggio' | 'chuck'
    */
   strumChord(chord, instrumentId = 'guitar', options = {}) {
@@ -310,6 +327,7 @@ export class SynthEngine {
       when = 0,
       lowG = false,
       velocity = 0.68,
+      onStringTrigger = null,
     } = options;
 
     const startTime = when > 0 ? when : ctx.currentTime;
@@ -326,7 +344,7 @@ export class SynthEngine {
     }
 
     const tuning = getInstrumentTuning(instrumentId, lowG);
-    const activeNotes = [];
+    let activeNotes = [];
     chord.frets.forEach((fret, idx) => {
       if (fret >= 0 && tuning[idx]) {
         activeNotes.push({
@@ -336,24 +354,44 @@ export class SynthEngine {
       }
     });
 
-    if (mode === 'up') {
+    const isUp = mode === 'up';
+    if (isUp) {
+      // Realistic upstroke: brushes from highest string upward across the top 3-4 treble strings
       activeNotes.reverse();
+      const maxUpStrings = instrumentId === 'guitar' ? 4 : 3;
+      if (activeNotes.length > maxUpStrings) {
+        activeNotes = activeNotes.slice(0, maxUpStrings);
+      }
     }
 
     const spacing =
       mode === 'arpeggio'
-        ? 0.14
-        : mode === 'up'
-          ? 0.021
+        ? 0.15
+        : isUp
+          ? instrumentId === 'ukulele'
+            ? 0.028
+            : 0.032
           : instrumentId === 'ukulele'
-            ? 0.022
-            : 0.026;
+            ? 0.032
+            : 0.038;
 
     const perStringGain = (velocity / Math.sqrt(Math.max(1, activeNotes.length))) * 1.15;
 
     activeNotes.forEach((item, i) => {
-      const velScale = mode === 'up' ? 0.86 : 1 - i * 0.03;
-      this.playNoteMidi(item.midi, instrumentId, startTime + i * spacing, perStringGain * velScale);
+      // Downstroke: warm grounded bass decaying slightly across strings
+      // Upstroke: bright treble attack that tapers cleanly as hand lifts off inner strings
+      const velScale = isUp
+        ? Math.max(0.48, 0.96 - i * 0.14)
+        : mode === 'arpeggio'
+          ? 0.95
+          : Math.max(0.8, 1.08 - i * 0.045);
+      const noteTime = startTime + i * spacing;
+      this.playNoteMidi(item.midi, instrumentId, noteTime, perStringGain * velScale, isUp ? 1 : 0);
+
+      if (onStringTrigger) {
+        const delayMs = Math.max(0, (noteTime - ctx.currentTime) * 1000);
+        setTimeout(() => onStringTrigger(item.stringIndex), delayMs);
+      }
     });
   }
 

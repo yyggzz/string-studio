@@ -426,6 +426,7 @@ input {
   height: auto;
   display: block;
   user-select: none;
+  touch-action: none;
 }
 
 .fb-wood {
@@ -552,6 +553,14 @@ input {
   stroke-width: 6;
   stroke-linecap: round;
   opacity: 0.72;
+}
+
+.fb-strum-trail {
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 5 5;
+  opacity: 0.78;
 }
 
 .fb-slide-dot {

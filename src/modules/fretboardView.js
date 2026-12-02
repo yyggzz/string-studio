@@ -1,7 +1,8 @@
 /**
  * Tab 1: Interactive Playable Fretboard & Beginner Chord Library
- * Supports single-note plucking, open strings (0品), drag-to-slide across frets,
- * and a 1-click Slide Demo (e.g. 4th string fret 1 -> fret 4).
+ * Supports single-note plucking, open strings (0品), horizontal drag-to-slide along a string,
+ * vertical swipe-to-strum across any subset of strings, and Down/Up/Arpeggio playback in both
+ * Chord and Free Play modes.
  */
 
 import { CHORDS, findChord, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
@@ -13,7 +14,6 @@ export function createFretboardView(app) {
   let showNotes = false;
   let lastPluckedLabel = '';
   let lastLang = app.state.lang;
-  let cancelDemo = null;
 
   function getActiveChord() {
     if (freePlayMode) return null;
@@ -25,10 +25,7 @@ export function createFretboardView(app) {
   }
 
   function stop() {
-    if (cancelDemo) {
-      cancelDemo();
-      cancelDemo = null;
-    }
+    // No persistent timers to clean up
   }
 
   function render(container) {
@@ -42,6 +39,7 @@ export function createFretboardView(app) {
     const inst = app.state.instrument;
     const chords = CHORDS[inst];
     const activeChord = getActiveChord();
+    const tuning = getInstrumentTuning(inst, app.state.lowG);
 
     const lvl1 = chords.filter((c) => c.level === 1);
     const lvl2 = chords.filter((c) => c.level === 2);
@@ -74,10 +72,9 @@ export function createFretboardView(app) {
         <div class="fretboard-topbar">
           <span class="hint-text">${lastPluckedLabel || t.openStringHint}</span>
           <div class="strum-actions">
-            <button type="button" class="btn-primary" id="fb-strum-down" ${freePlayMode ? 'disabled' : ''}>${t.strumDown}</button>
-            <button type="button" class="btn-secondary" id="fb-strum-up" ${freePlayMode ? 'disabled' : ''}>${t.strumUp}</button>
-            <button type="button" class="btn-secondary" id="fb-arpeggio" ${freePlayMode ? 'disabled' : ''}>${t.arpeggio}</button>
-            <button type="button" class="btn-secondary" id="fb-slide-demo">〰 ${t.slideDemo}</button>
+            <button type="button" class="btn-primary" id="fb-strum-down">${t.strumDown}</button>
+            <button type="button" class="btn-secondary" id="fb-strum-up">${t.strumUp}</button>
+            <button type="button" class="btn-secondary" id="fb-arpeggio">${t.arpeggio}</button>
           </div>
         </div>
 
@@ -148,6 +145,7 @@ export function createFretboardView(app) {
     const svgEl = container.querySelector('.fretboard-svg');
     const slideLayer = svgEl?.querySelector('.fb-slide-layer');
     const hintEl = container.querySelector('.hint-text');
+    const totalStrings = tuning.length;
 
     function setHint(text) {
       lastPluckedLabel = text;
@@ -183,11 +181,25 @@ export function createFretboardView(app) {
       slideLayer.innerHTML = html;
     }
 
+    function drawStrumOverlay(points) {
+      if (!slideLayer || !points.length) return;
+      let html = '';
+      if (points.length >= 2) {
+        const first = points[0];
+        const last = points[points.length - 1];
+        html += `<line x1="${first.cx}" y1="${first.cy}" x2="${last.cx}" y2="${last.cy}" class="fb-strum-trail" />`;
+      }
+      const cur = points[points.length - 1];
+      html += `<circle cx="${cur.cx}" cy="${cur.cy}" r="11" class="fb-slide-dot" />`;
+      html += `<text x="${cur.cx}" y="${cur.cy + 3.5}" text-anchor="middle" class="fb-slide-label">${cur.note}</text>`;
+      slideLayer.innerHTML = html;
+    }
+
     function clearSlideOverlay() {
       if (slideLayer) slideLayer.innerHTML = '';
     }
 
-    // Bind toggles
+    // Bind mode toggles
     container.querySelector('#fb-mode-fingers')?.addEventListener('click', () => {
       showNotes = false;
       render(container);
@@ -201,48 +213,23 @@ export function createFretboardView(app) {
       render(container);
     });
 
-    // Bind strum controls
+    // Bind strum controls (works in both Chord mode and Free Play open-strings mode!)
     const playActive = (mode) => {
       const chord = getActiveChord();
-      if (!chord) return;
-      app.synth.strumChord(chord, inst, { mode, lowG: app.state.lowG });
+      const targetChord = chord || { frets: Array(totalStrings).fill(0) };
+      app.synth.strumChord(targetChord, inst, {
+        mode,
+        lowG: app.state.lowG,
+        onStringTrigger: (sIdx) => vibrateString(sIdx),
+      });
       app.recordPractice(2);
-      app.trackChordStrum?.(chord.id);
+      if (chord) {
+        app.trackChordStrum?.(chord.id);
+      }
     };
     container.querySelector('#fb-strum-down')?.addEventListener('click', () => playActive('down'));
     container.querySelector('#fb-strum-up')?.addEventListener('click', () => playActive('up'));
     container.querySelector('#fb-arpeggio')?.addEventListener('click', () => playActive('arpeggio'));
-
-    // One-click Slide Demo: 4th string fret 1 -> fret 4 on Guitar (D3+1 -> D3+4), or 4th string (index 0) 1 -> 4 on Ukulele!
-    container.querySelector('#fb-slide-demo')?.addEventListener('click', () => {
-      stop();
-      const tuning = getInstrumentTuning(inst, app.state.lowG);
-      // Guitar string 4 is index 2 (6->0, 5->1, 4->2). Ukulele string 4 is index 0 (4->0, 3->1, 2->2, 1->3).
-      const stringIdx = inst === 'guitar' ? 2 : 0;
-      const displayString = 4;
-      const startFret = 1;
-      const endFret = 4;
-      const startMidi = tuning[stringIdx].midi + startFret;
-      const endMidi = tuning[stringIdx].midi + endFret;
-
-      vibrateString(stringIdx);
-      cancelDemo = app.synth.playAutoSlide(startMidi, endMidi, inst, 95, (midi, step, total) => {
-        const curFret = startFret + step;
-        const curInfo = midiToNoteName(midi);
-        const startInfo = midiToNoteName(startMidi);
-        drawSlideOverlay(stringIdx, startFret, curFret, curInfo.note);
-        setHint(
-          lang === 'zh'
-            ? `滑弦示范：${displayString}弦 ${startFret}品 → ${curFret}品 (${startInfo.full} → ${curInfo.full})`
-            : `Slide Demo: String ${displayString}, Fret ${startFret} → ${curFret} (${startInfo.full} → ${curInfo.full})`
-        );
-        if (step === total) {
-          setTimeout(() => clearSlideOverlay(), 650);
-        }
-      });
-      app.recordPractice(2);
-      app.trackSlide?.();
-    });
 
     // Bind chord library buttons
     container.querySelectorAll('[data-chord-id]').forEach((btn) => {
@@ -251,7 +238,11 @@ export function createFretboardView(app) {
         freePlayMode = false;
         const chord = getActiveChord();
         if (chord) {
-          app.synth.strumChord(chord, inst, { mode: 'down', lowG: app.state.lowG });
+          app.synth.strumChord(chord, inst, {
+            mode: 'down',
+            lowG: app.state.lowG,
+            onStringTrigger: (sIdx) => vibrateString(sIdx),
+          });
           app.recordPractice(1);
           app.trackChordStrum?.(chord.id);
         }
@@ -259,8 +250,27 @@ export function createFretboardView(app) {
       });
     });
 
-    // Interactive click-to-pluck & pointer-drag-to-slide along a string
-    let activeSlide = null;
+    // Smart pointer interaction:
+    // - Tap/click any fret -> pluck that exact note
+    // - Drag horizontally along a string -> smooth Slide
+    // - Swipe vertically across strings -> real-time Strum across ONLY the strings you cross!
+    let gesture = null;
+
+    function findHitAtPoint(clientX, clientY) {
+      if (!svgEl) return null;
+      const zones = svgEl.querySelectorAll('.fb-hit-zone');
+      for (const z of zones) {
+        const rect = z.getBoundingClientRect();
+        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+          return {
+            stringIdx: Number(z.dataset.string),
+            fret: Number(z.dataset.fret),
+            midi: Number(z.dataset.midi),
+          };
+        }
+      }
+      return null;
+    }
 
     function findFretAtClientX(stringIdx, clientX) {
       if (!svgEl) return null;
@@ -277,6 +287,24 @@ export function createFretboardView(app) {
       return null;
     }
 
+    function pluckStringInStrum(stringIdx, pointerFret, goingTowardTreble) {
+      const chord = getActiveChord();
+      // In Chord mode, follow active chord voicing (respecting muted X strings);
+      // in Free Play mode, play the exact fret column under the finger/mouse!
+      const fretToPlay = chord ? chord.frets[stringIdx] : pointerFret;
+      if (fretToPlay < 0) return null; // muted string in chord
+
+      const midi = tuning[stringIdx].midi + fretToPlay;
+      const noteInfo = midiToNoteName(midi);
+      // Sweeping from thin->thick (goingTowardTreble === false) gets bright upstroke character
+      const isUpstroke = !goingTowardTreble;
+      const velocity = isUpstroke ? 0.68 : 0.78;
+      app.synth.playNoteMidi(midi, inst, 0, velocity, isUpstroke ? 0.85 : 0);
+      vibrateString(stringIdx);
+      const center = getZoneCenter(stringIdx, fretToPlay);
+      return center ? { cx: center.cx, cy: center.cy, note: noteInfo.note, stringIdx } : null;
+    }
+
     container.querySelectorAll('.fb-hit-zone').forEach((zone) => {
       zone.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -284,28 +312,54 @@ export function createFretboardView(app) {
         const stringIdx = Number(zone.dataset.string);
         const startFret = Number(zone.dataset.fret);
         const startMidi = Number(zone.dataset.midi);
-        const totalStrings = inst === 'guitar' ? 6 : 4;
         const displayString = totalStrings - stringIdx;
         const startInfo = midiToNoteName(startMidi);
 
-        const handle = app.synth.startSlideNote(startMidi, inst, 0.88);
-        vibrateString(stringIdx);
-        drawSlideOverlay(stringIdx, startFret, startFret, startInfo.note);
-        setHint(
-          lang === 'zh'
-            ? `刚弹响：${displayString}弦 ${startFret === 0 ? '空弦' : `${startFret}品`} → ${startInfo.full}（按住左右拖动可滑弦）`
-            : `Played: String ${displayString}, ${startFret === 0 ? 'Open' : `Fret ${startFret}`} → ${startInfo.full} (drag to slide)`
-        );
+        // If clicking the open-string column while a chord is active, sound the chord's actual note for that string
+        const chord = getActiveChord();
+        let initialFret = startFret;
+        let initialMidi = startMidi;
+        if (chord && startFret === 0) {
+          if (chord.frets[stringIdx] >= 0) {
+            initialFret = chord.frets[stringIdx];
+            initialMidi = tuning[stringIdx].midi + initialFret;
+          }
+        }
+        const initialInfo = midiToNoteName(initialMidi);
 
-        activeSlide = {
+        const handle =
+          chord && startFret === 0 && chord.frets[stringIdx] < 0
+            ? null
+            : app.synth.startSlideNote(initialMidi, inst, 0.86);
+
+        if (handle) {
+          vibrateString(stringIdx);
+          drawSlideOverlay(stringIdx, initialFret, initialFret, initialInfo.note);
+          setHint(
+            lang === 'zh'
+              ? `刚弹响：${displayString}弦 ${initialFret === 0 ? '空弦' : `${initialFret}品`} → ${initialInfo.full}（左右拖滑弦 · 上下划扫弦）`
+              : `Played: String ${displayString}, ${initialFret === 0 ? 'Open' : `Fret ${initialFret}`} → ${initialInfo.full} (drag ↔ slide · swipe ↕ strum)`
+          );
+        }
+
+        const startCenter = getZoneCenter(stringIdx, initialFret);
+        gesture = {
           pointerId: e.pointerId,
+          mode: 'pending', // 'pending' | 'slide' | 'strum'
+          startX: e.clientX,
+          startY: e.clientY,
           stringIdx,
+          lastStrumString: stringIdx,
+          firstStrumDisplay: displayString,
           displayString,
           startFret,
           currentFret: startFret,
           startInfo,
           handle,
+          strumPoints: startCenter ? [{ cx: startCenter.cx, cy: startCenter.cy, note: initialInfo.note, stringIdx }] : [],
+          strumCount: handle ? 1 : 0,
         };
+
         if (svgEl?.setPointerCapture) {
           try {
             svgEl.setPointerCapture(e.pointerId);
@@ -317,36 +371,100 @@ export function createFretboardView(app) {
     });
 
     svgEl?.addEventListener('pointermove', (e) => {
-      if (!activeSlide || e.pointerId !== activeSlide.pointerId) return;
-      const hit = findFretAtClientX(activeSlide.stringIdx, e.clientX);
-      if (!hit || hit.fret === activeSlide.currentFret) return;
+      if (!gesture || e.pointerId !== gesture.pointerId) return;
 
-      activeSlide.currentFret = hit.fret;
-      activeSlide.handle.slideTo(hit.midi, 0.058);
-      app.trackSlide?.();
-      const curInfo = midiToNoteName(hit.midi);
-      drawSlideOverlay(activeSlide.stringIdx, activeSlide.startFret, hit.fret, curInfo.note);
+      const dx = e.clientX - gesture.startX;
+      const dy = e.clientY - gesture.startY;
+      const hit = findHitAtPoint(e.clientX, e.clientY);
 
-      const fromLabel = activeSlide.startFret === 0 ? (lang === 'zh' ? '空弦' : 'Open') : lang === 'zh' ? `${activeSlide.startFret}品` : `Fret ${activeSlide.startFret}`;
-      const toLabel = hit.fret === 0 ? (lang === 'zh' ? '空弦' : 'Open') : lang === 'zh' ? `${hit.fret}品` : `Fret ${hit.fret}`;
-      setHint(
-        lang === 'zh'
-          ? `滑弦：${activeSlide.displayString}弦 ${fromLabel} → ${toLabel} (${activeSlide.startInfo.full} → ${curInfo.full})`
-          : `Slide: String ${activeSlide.displayString}, ${fromLabel} → ${toLabel} (${activeSlide.startInfo.full} → ${curInfo.full})`
-      );
+      // Decide between horizontal slide vs vertical strum on first clear movement
+      if (gesture.mode === 'pending') {
+        if (hit && hit.stringIdx !== gesture.lastStrumString && Math.abs(dy) >= Math.abs(dx) * 0.85) {
+          gesture.mode = 'strum';
+          gesture.handle?.release();
+          gesture.handle = null;
+        } else if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 1.15 && gesture.handle) {
+          gesture.mode = 'slide';
+        }
+      }
+
+      if (gesture.mode === 'slide') {
+        const fretHit = findFretAtClientX(gesture.stringIdx, e.clientX);
+        if (!fretHit || fretHit.fret === gesture.currentFret) return;
+
+        gesture.currentFret = fretHit.fret;
+        gesture.handle.slideTo(fretHit.midi, 0.058);
+        app.trackSlide?.();
+        const curInfo = midiToNoteName(fretHit.midi);
+        drawSlideOverlay(gesture.stringIdx, gesture.startFret, fretHit.fret, curInfo.note);
+
+        const fromLabel =
+          gesture.startFret === 0
+            ? lang === 'zh'
+              ? '空弦'
+              : 'Open'
+            : lang === 'zh'
+              ? `${gesture.startFret}品`
+              : `Fret ${gesture.startFret}`;
+        const toLabel =
+          fretHit.fret === 0
+            ? lang === 'zh'
+              ? '空弦'
+              : 'Open'
+            : lang === 'zh'
+              ? `${fretHit.fret}品`
+              : `Fret ${fretHit.fret}`;
+        setHint(
+          lang === 'zh'
+            ? `滑弦：${gesture.displayString}弦 ${fromLabel} → ${toLabel} (${gesture.startInfo.full} → ${curInfo.full})`
+            : `Slide: String ${gesture.displayString}, ${fromLabel} → ${toLabel} (${gesture.startInfo.full} → ${curInfo.full})`
+        );
+        return;
+      }
+
+      if (gesture.mode === 'strum' && hit && hit.stringIdx !== gesture.lastStrumString) {
+        const fromIdx = gesture.lastStrumString;
+        const toIdx = hit.stringIdx;
+        const step = toIdx > fromIdx ? 1 : -1; // +1 = low->high (downstroke), -1 = high->low (upstroke)
+        const goingTowardTreble = step > 0;
+
+        for (let s = fromIdx + step; step > 0 ? s <= toIdx : s >= toIdx; s += step) {
+          const pt = pluckStringInStrum(s, hit.fret, goingTowardTreble);
+          if (pt) {
+            gesture.strumPoints.push(pt);
+            gesture.strumCount++;
+          }
+        }
+        gesture.lastStrumString = toIdx;
+        if (gesture.strumPoints.length > 0) {
+          drawStrumOverlay(gesture.strumPoints);
+          const endDisplay = totalStrings - toIdx;
+          const dirIcon = goingTowardTreble ? '↓' : '↑';
+          setHint(
+            lang === 'zh'
+              ? `手势扫弦 ${dirIcon}：${gesture.firstStrumDisplay}弦 → ${endDisplay}弦（共 ${gesture.strumCount} 根弦）`
+              : `Swipe Strum ${dirIcon}: String ${gesture.firstStrumDisplay} → ${endDisplay} (${gesture.strumCount} strings)`
+          );
+        }
+      }
     });
 
-    const endSlide = (e) => {
-      if (!activeSlide || (e && e.pointerId !== activeSlide.pointerId)) return;
-      activeSlide.handle.release();
-      activeSlide = null;
+    const endGesture = (e) => {
+      if (!gesture || (e && e.pointerId !== gesture.pointerId)) return;
+      gesture.handle?.release();
+      if (gesture.mode === 'strum' && gesture.strumCount >= 2) {
+        app.recordPractice(1);
+        const ch = getActiveChord();
+        if (ch) app.trackChordStrum?.(ch.id);
+      }
+      gesture = null;
       setTimeout(() => {
-        if (!activeSlide) clearSlideOverlay();
+        if (!gesture) clearSlideOverlay();
       }, 280);
     };
 
-    svgEl?.addEventListener('pointerup', endSlide);
-    svgEl?.addEventListener('pointercancel', endSlide);
+    svgEl?.addEventListener('pointerup', endGesture);
+    svgEl?.addEventListener('pointercancel', endGesture);
   }
 
   return {

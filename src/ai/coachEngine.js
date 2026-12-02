@@ -416,7 +416,7 @@ export function answerLocalCoachQuery(question, { telemetry, instrumentId, lang 
       ? `【AI 滑弦（Slide）上手技巧】\n` +
           `1. 保持恒定压力：拨响起始品（如 4弦1品）后，滑动过程中手指不要松力，否则声音会中途断掉。\n` +
           `2. 眼睛先看目标品：滑动前视线先盯住终点品（如 4品），手指就会像装了导航一样精准停住！\n` +
-          `3. 你可以在第 1 个标签「指板和弦库」里按住任意品格左右拖动，或点击「滑弦示范 (1→4品)」听标准滑音效果。`
+          `3. 你可以在第 1 个标签「指板和弦库」里按住任意品格左右拖动实时体验滑音，上下划过琴弦还可以直接手势扫弦。`
       : `[AI Slide Technique Tip]\n1. Maintain steady fingertip pressure throughout the slide so sustain doesn't cut out.\n2. Look at the target fret before sliding—your hand naturally stops where your eyes aim!\n3. Try dragging horizontally on any string in Tab 1.`;
   }
 
