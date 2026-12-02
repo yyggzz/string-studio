@@ -287,7 +287,21 @@ export function createFretboardView(app) {
       return null;
     }
 
-    function pluckStringInStrum(stringIdx, pointerFret, goingTowardTreble) {
+    function clientXToSvgX(clientX) {
+      if (!svgEl) return 0;
+      const rect = svgEl.getBoundingClientRect();
+      const vb = svgEl.viewBox?.baseVal;
+      const vbW = vb && vb.width ? vb.width : 820;
+      if (!rect.width) return 0;
+      return Math.max(16, Math.min(vbW - 16, ((clientX - rect.left) / rect.width) * vbW));
+    }
+
+    function getStringY(stringIdx) {
+      const z = svgEl?.querySelector(`.fb-hit-zone[data-string="${stringIdx}"]`);
+      return z ? Number(z.dataset.cy) : null;
+    }
+
+    function pluckStringInStrum(stringIdx, pointerFret, goingTowardTreble, strumSvgX) {
       const chord = getActiveChord();
       // In Chord mode, follow active chord voicing (respecting muted X strings);
       // in Free Play mode, play the exact fret column under the finger/mouse!
@@ -301,8 +315,8 @@ export function createFretboardView(app) {
       const velocity = isUpstroke ? 0.68 : 0.78;
       app.synth.playNoteMidi(midi, inst, 0, velocity, isUpstroke ? 0.85 : 0);
       vibrateString(stringIdx);
-      const center = getZoneCenter(stringIdx, fretToPlay);
-      return center ? { cx: center.cx, cy: center.cy, note: noteInfo.note, stringIdx } : null;
+      const cy = getStringY(stringIdx);
+      return cy !== null ? { cx: strumSvgX, cy, note: noteInfo.note, stringIdx } : null;
     }
 
     container.querySelectorAll('.fb-hit-zone').forEach((zone) => {
@@ -342,12 +356,14 @@ export function createFretboardView(app) {
           );
         }
 
-        const startCenter = getZoneCenter(stringIdx, initialFret);
+        const startSvgX = clientXToSvgX(e.clientX);
+        const startCy = getStringY(stringIdx);
         gesture = {
           pointerId: e.pointerId,
           mode: 'pending', // 'pending' | 'slide' | 'strum'
           startX: e.clientX,
           startY: e.clientY,
+          strumSvgX: startSvgX,
           stringIdx,
           lastStrumString: stringIdx,
           firstStrumDisplay: displayString,
@@ -356,7 +372,8 @@ export function createFretboardView(app) {
           currentFret: startFret,
           startInfo,
           handle,
-          strumPoints: startCenter ? [{ cx: startCenter.cx, cy: startCenter.cy, note: initialInfo.note, stringIdx }] : [],
+          strumPoints:
+            handle && startCy !== null ? [{ cx: startSvgX, cy: startCy, note: initialInfo.note, stringIdx }] : [],
           strumCount: handle ? 1 : 0,
         };
 
@@ -429,7 +446,7 @@ export function createFretboardView(app) {
         const goingTowardTreble = step > 0;
 
         for (let s = fromIdx + step; step > 0 ? s <= toIdx : s >= toIdx; s += step) {
-          const pt = pluckStringInStrum(s, hit.fret, goingTowardTreble);
+          const pt = pluckStringInStrum(s, hit.fret, goingTowardTreble, gesture.strumSvgX);
           if (pt) {
             gesture.strumPoints.push(pt);
             gesture.strumCount++;

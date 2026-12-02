@@ -356,12 +356,8 @@ export class SynthEngine {
 
     const isUp = mode === 'up';
     if (isUp) {
-      // Realistic upstroke: brushes from highest string upward across the top 3-4 treble strings
+      // Upstroke sweeps all non-muted strings from highest string back toward bass strings
       activeNotes.reverse();
-      const maxUpStrings = instrumentId === 'guitar' ? 4 : 3;
-      if (activeNotes.length > maxUpStrings) {
-        activeNotes = activeNotes.slice(0, maxUpStrings);
-      }
     }
 
     const spacing =
@@ -379,9 +375,9 @@ export class SynthEngine {
 
     activeNotes.forEach((item, i) => {
       // Downstroke: warm grounded bass decaying slightly across strings
-      // Upstroke: bright treble attack that tapers cleanly as hand lifts off inner strings
+      // Upstroke: bright treble attack that tapers gently toward the bass strings (all non-muted strings ring)
       const velScale = isUp
-        ? Math.max(0.48, 0.96 - i * 0.14)
+        ? Math.max(0.62, 0.98 - i * 0.08)
         : mode === 'arpeggio'
           ? 0.95
           : Math.max(0.8, 1.08 - i * 0.045);
