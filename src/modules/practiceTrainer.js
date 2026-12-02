@@ -1,22 +1,32 @@
 /**
- * Tab 2: Chord-Switching & Strumming Practice Trainer
- * Features precision Web Audio lookahead scheduling, visual D/U/X beat cursor,
- * next-chord look-ahead preview, and optional auto-tempo ramp.
+ * Tab 2: Unified Rhythm, Chord-Switching & Jam Looper Studio
+ * Combines precision Web Audio lookahead scheduling, animated D/U/X strumming cursor,
+ * next-chord look-ahead preview, optional auto-tempo ramp, 2/4/8-bar progression editing,
+ * beginner drills + song presets, and local saved progressions.
  */
 
-import { CHORDS, DRILL_PRESETS, STRUM_PATTERNS, findChord, getChordName } from '../data/musicData.js';
+import {
+  CHORDS,
+  DRILL_PRESETS,
+  PROGRESSION_PRESETS,
+  STRUM_PATTERNS,
+  findChord,
+  getChordName,
+} from '../data/musicData.js';
 import { renderChordBoxSVG } from './chordDiagram.js';
+
+const SAVED_LOOPS_KEY = 'fretflow_saved_loops_v1';
 
 export function createPracticeTrainer(app) {
   let stateByInstrument = {
     guitar: {
-      chords: ['G', 'C', 'D', 'G'],
-      bpm: 75,
+      bars: ['C', 'G', 'Am', 'F'],
+      bpm: 80,
       patternId: 'island',
     },
     ukulele: {
-      chords: ['C', 'G', 'Am', 'F'],
-      bpm: 82,
+      bars: ['C', 'G', 'Am', 'F'],
+      bpm: 86,
       patternId: 'island',
     },
   };
@@ -24,15 +34,34 @@ export function createPracticeTrainer(app) {
   let metronomeOn = true;
   let chordAudioOn = true;
   let autoRamp = false;
+  let presetTab = 'drills'; // 'drills' | 'songs'
+  let editingSlotIdx = null;
 
   // Scheduler state
   let isPlaying = false;
   let timerId = null;
   let nextSlotTime = 0;
   let currentSlot = 0;
-  let currentChordIdx = 0;
+  let currentBarIdx = 0;
   let barsCompleted = 0;
   let rootEl = null;
+
+  function loadSavedLoops() {
+    try {
+      const raw = localStorage.getItem(SAVED_LOOPS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function persistSavedLoops(list) {
+    try {
+      localStorage.setItem(SAVED_LOOPS_KEY, JSON.stringify(list));
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   function getCfg() {
     return stateByInstrument[app.state.instrument];
@@ -58,8 +87,9 @@ export function createPracticeTrainer(app) {
     if (isPlaying) return;
     const ctx = app.synth.ensureContext();
     isPlaying = true;
+    editingSlotIdx = null;
     currentSlot = 0;
-    currentChordIdx = 0;
+    currentBarIdx = 0;
     barsCompleted = 0;
     nextSlotTime = ctx.currentTime + 0.08;
 
@@ -71,14 +101,14 @@ export function createPracticeTrainer(app) {
       const slotDuration = 60 / cfg.bpm / pattern.subdivisions;
 
       while (nextSlotTime < ctx.currentTime + scheduleAhead) {
-        scheduleSlot(currentSlot, currentChordIdx, nextSlotTime, pattern, cfg);
+        scheduleSlot(currentSlot, currentBarIdx, nextSlotTime, pattern, cfg);
         nextSlotTime += slotDuration;
         currentSlot++;
 
         if (currentSlot >= pattern.slots.length) {
-          const finishedChordId = cfg.chords[currentChordIdx];
+          const finishedChordId = cfg.bars[currentBarIdx];
           currentSlot = 0;
-          currentChordIdx = (currentChordIdx + 1) % cfg.chords.length;
+          currentBarIdx = (currentBarIdx + 1) % cfg.bars.length;
           barsCompleted++;
           app.recordPractice(3);
           app.trackDrillBar?.(finishedChordId, cfg.bpm);
@@ -93,9 +123,9 @@ export function createPracticeTrainer(app) {
     updatePlaybackUI();
   }
 
-  function scheduleSlot(slotIdx, chordIdx, audioTime, pattern, cfg) {
+  function scheduleSlot(slotIdx, barIdx, audioTime, pattern, cfg) {
     const inst = app.state.instrument;
-    const chord = findChord(inst, cfg.chords[chordIdx]);
+    const chord = findChord(inst, cfg.bars[barIdx]);
     const token = pattern.slots[slotIdx];
     const isBeatStart = slotIdx % pattern.subdivisions === 0;
 
@@ -114,55 +144,55 @@ export function createPracticeTrainer(app) {
       });
     }
 
-    // Schedule synchronized UI highlight
     const delayMs = Math.max(0, (audioTime - app.synth.ctx.currentTime) * 1000);
     const barSnapshot = barsCompleted;
     const bpmSnapshot = cfg.bpm;
     setTimeout(() => {
       if (!isPlaying || !rootEl) return;
-      highlightActiveStep(slotIdx, chordIdx, barSnapshot, bpmSnapshot, pattern);
+      highlightActiveStep(slotIdx, barIdx, barSnapshot, bpmSnapshot, pattern);
     }, delayMs);
   }
 
-  function highlightActiveStep(slotIdx, chordIdx, barCount, bpmVal, pattern) {
+  function highlightActiveStep(slotIdx, barIdx, barCount, bpmVal, pattern) {
     if (!rootEl) return;
     const cfg = getCfg();
     const inst = app.state.instrument;
+    const lang = app.state.lang;
 
     // Highlight active strum slot
     rootEl.querySelectorAll('.strum-slot').forEach((el, idx) => {
       el.classList.toggle('is-current', idx === slotIdx);
     });
 
-    // Highlight active chord pill in drill sequence
-    rootEl.querySelectorAll('.drill-seq-pill').forEach((el, idx) => {
-      el.classList.toggle('is-current', idx === chordIdx);
+    // Highlight active bar slot in progression grid
+    rootEl.querySelectorAll('.bar-slot').forEach((el, idx) => {
+      el.classList.toggle('is-playing', idx === barIdx);
     });
 
-    // Update current & next chord cards on slot 0 (or whenever changed)
-    const curChord = findChord(inst, cfg.chords[chordIdx]);
-    const nextChord = findChord(inst, cfg.chords[(chordIdx + 1) % cfg.chords.length]);
+    // Update current & next chord cards
+    const curChord = findChord(inst, cfg.bars[barIdx]);
+    const nextChord = findChord(inst, cfg.bars[(barIdx + 1) % cfg.bars.length]);
     const isAnticipating = slotIdx >= pattern.slots.length - 2;
 
     const curHost = rootEl.querySelector('#pt-current-card');
     const nextHost = rootEl.querySelector('#pt-next-card');
     if (curHost && curHost.dataset.chordId !== curChord.id) {
       curHost.dataset.chordId = curChord.id;
-      curHost.querySelector('.pt-chord-name').textContent = getChordName(curChord, app.state.lang);
+      curHost.querySelector('.pt-chord-name').textContent = getChordName(curChord, lang);
       curHost.querySelector('.pt-chord-svg').innerHTML = renderChordBoxSVG(curChord, inst, {
         lowG: app.state.lowG,
-        lang: app.state.lang,
+        lang,
       });
     }
     if (nextHost) {
       nextHost.classList.toggle('is-alert', isAnticipating);
       if (nextHost.dataset.chordId !== nextChord.id) {
         nextHost.dataset.chordId = nextChord.id;
-        nextHost.querySelector('.pt-chord-name').textContent = getChordName(nextChord, app.state.lang);
+        nextHost.querySelector('.pt-chord-name').textContent = getChordName(nextChord, lang);
         nextHost.querySelector('.pt-chord-svg').innerHTML = renderChordBoxSVG(nextChord, inst, {
           lowG: app.state.lowG,
           compact: true,
-          lang: app.state.lang,
+          lang,
         });
       }
     }
@@ -186,7 +216,7 @@ export function createPracticeTrainer(app) {
     }
     if (!isPlaying) {
       rootEl.querySelectorAll('.strum-slot').forEach((el) => el.classList.remove('is-current'));
-      rootEl.querySelectorAll('.drill-seq-pill').forEach((el) => el.classList.remove('is-current'));
+      rootEl.querySelectorAll('.bar-slot').forEach((el) => el.classList.remove('is-playing'));
       rootEl.querySelector('#pt-next-card')?.classList.remove('is-alert');
     }
   }
@@ -198,6 +228,24 @@ export function createPracticeTrainer(app) {
     return { arrow: '·', label: t.rest, cls: 'tok-r' };
   }
 
+  function setBarLength(len) {
+    const cfg = getCfg();
+    const cur = cfg.bars;
+    if (len === cur.length) return;
+    if (len < cur.length) {
+      cfg.bars = cur.slice(0, len);
+    } else {
+      const next = [...cur];
+      while (next.length < len) {
+        next.push(cur[next.length % cur.length]);
+      }
+      cfg.bars = next;
+    }
+    if (editingSlotIdx !== null && editingSlotIdx >= cfg.bars.length) {
+      editingSlotIdx = null;
+    }
+  }
+
   function render(container) {
     rootEl = container;
     const t = app.t().practice;
@@ -205,17 +253,25 @@ export function createPracticeTrainer(app) {
     const inst = app.state.instrument;
     const cfg = getCfg();
     const pattern = getPattern();
-    const presets = DRILL_PRESETS[inst];
     const allChords = CHORDS[inst];
+    const drillPresets = DRILL_PRESETS[inst];
+    const songPresets = PROGRESSION_PRESETS[inst];
+    const savedLoops = loadSavedLoops().filter((l) => l.instrument === inst);
 
-    // Ensure valid chord IDs for current instrument
-    cfg.chords = cfg.chords.filter((id) => allChords.some((c) => c.id === id));
-    if (cfg.chords.length < 2) {
-      cfg.chords = [allChords[0].id, allChords[1].id];
+    // Ensure valid chord IDs for active instrument
+    cfg.bars = cfg.bars.map((cid) => (allChords.some((c) => c.id === cid) ? cid : allChords[0].id));
+    if (cfg.bars.length < 2) {
+      cfg.bars = [allChords[0].id, allChords[1].id];
     }
 
-    const curChord = findChord(inst, cfg.chords[0]);
-    const nextChord = findChord(inst, cfg.chords[1 % cfg.chords.length]);
+    const previewIdx = editingSlotIdx ?? 0;
+    const curChord = findChord(inst, cfg.bars[previewIdx]);
+    const nextChord = findChord(inst, cfg.bars[(previewIdx + 1) % cfg.bars.length]);
+
+    const gridModifier =
+      cfg.bars.length === 2 ? 'is-two' : cfg.bars.length === 3 ? 'is-three' : cfg.bars.length === 8 ? 'is-eight' : '';
+
+    const activePresets = presetTab === 'drills' ? drillPresets : songPresets;
 
     container.innerHTML = `
       <div class="section-header">
@@ -234,6 +290,7 @@ export function createPracticeTrainer(app) {
         </div>
       </div>
 
+      <!-- 1. Live Strumming & Chord Preview Stage -->
       <div class="practice-stage-grid">
         <div class="card pt-chord-card is-primary-card" id="pt-current-card" data-chord-id="${curChord.id}">
           <span class="badge-label">${t.currentChord}</span>
@@ -242,15 +299,6 @@ export function createPracticeTrainer(app) {
         </div>
 
         <div class="card pt-center-panel">
-          <div class="drill-seq-bar">
-            ${cfg.chords
-              .map(
-                (cid, idx) =>
-                  `<span class="drill-seq-pill ${idx === 0 && isPlaying ? 'is-current' : ''}">${getChordName(findChord(inst, cid), lang)}</span>`
-              )
-              .join('<span class="seq-arrow">→</span>')}
-          </div>
-
           <div class="strum-track">
             ${pattern.slots
               .map((tok, idx) => {
@@ -285,15 +333,72 @@ export function createPracticeTrainer(app) {
         </div>
       </div>
 
+      <!-- 2. Bar Progression Editor & Save -->
+      <div class="card">
+        <div class="looper-bar-header">
+          <div>
+            <div class="group-label" style="margin-bottom:2px;">${t.barsTitle}</div>
+            <span class="hint-text">${t.clickSlotHint}</span>
+          </div>
+          <div class="toolbar-pills">
+            <button type="button" class="btn-pill ${cfg.bars.length === 2 ? 'is-active' : ''}" data-bar-len="2">${t.bars2}</button>
+            <button type="button" class="btn-pill ${cfg.bars.length === 4 ? 'is-active' : ''}" data-bar-len="4">${t.bars4}</button>
+            <button type="button" class="btn-pill ${cfg.bars.length === 8 ? 'is-active' : ''}" data-bar-len="8">${t.bars8}</button>
+          </div>
+        </div>
+
+        <div class="bar-slots-grid ${gridModifier}">
+          ${cfg.bars
+            .map((cid, idx) => {
+              const c = findChord(inst, cid);
+              return `<button type="button" class="bar-slot ${editingSlotIdx === idx ? 'is-editing' : ''}" data-bar-idx="${idx}">
+                <span class="bar-num">#${idx + 1}</span>
+                <strong class="bar-chord">${getChordName(c, lang)}</strong>
+                <span class="bar-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
+              </button>`;
+            })
+            .join('')}
+        </div>
+
+        ${
+          editingSlotIdx !== null
+            ? `
+              <div class="slot-picker-drawer">
+                <div class="group-label">#${editingSlotIdx + 1} →</div>
+                <div class="custom-chord-chips">
+                  ${allChords
+                    .map(
+                      (c) =>
+                        `<button type="button" class="btn-pill ${cfg.bars[editingSlotIdx] === c.id ? 'is-active' : ''}" data-pick-chord="${c.id}">${getChordName(c, lang)}</button>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+            : ''
+        }
+
+        <div class="save-loop-row">
+          <input type="text" id="pt-loop-name" class="text-input" placeholder="${t.loopNamePlaceholder}" maxlength="32" />
+          <button type="button" class="btn-secondary" id="pt-save-loop">${t.saveLoop}</button>
+        </div>
+      </div>
+
+      <!-- 3. Presets & Strumming Patterns -->
       <div class="practice-config-grid">
         <div class="card">
-          <div class="group-label">${t.presetDrills}</div>
+          <div class="preset-card-head">
+            <div class="toolbar-pills">
+              <button type="button" class="btn-pill ${presetTab === 'drills' ? 'is-active' : ''}" data-preset-tab="drills">${t.presetDrills}</button>
+              <button type="button" class="btn-pill ${presetTab === 'songs' ? 'is-active' : ''}" data-preset-tab="songs">${t.presetSongs}</button>
+            </div>
+          </div>
           <div class="preset-list">
-            ${presets
+            ${activePresets
               .map(
-                (pr) => `<button type="button" class="preset-btn" data-drill-id="${pr.id}">
+                (pr) => `<button type="button" class="preset-btn" data-preset-id="${pr.id}">
                   <strong>${lang === 'zh' ? pr.nameZh : pr.nameEn}</strong>
-                  <span>${pr.bpm} BPM</span>
+                  <span>${pr.chords.join(' · ')} · ${pr.bpm} BPM</span>
                 </button>`
               )
               .join('')}
@@ -313,30 +418,46 @@ export function createPracticeTrainer(app) {
         </div>
       </div>
 
+      <!-- 4. Locally Saved Custom Progressions -->
       <div class="card">
-        <div class="group-label">${t.customChords}</div>
-        <div class="custom-chord-chips">
-          ${allChords
-            .map((c) => {
-              const selected = cfg.chords.includes(c.id);
-              return `<button type="button" class="btn-pill ${selected ? 'is-active' : ''}" data-toggle-chord="${c.id}">${getChordName(c, lang)}</button>`;
-            })
-            .join('')}
-        </div>
+        <div class="group-label">${t.savedLoops}</div>
+        ${
+          savedLoops.length
+            ? `<div class="saved-loops-list">
+                ${savedLoops
+                  .map(
+                    (sl) => `<div class="saved-loop-item">
+                      <div>
+                        <strong>${sl.name}</strong>
+                        <span class="saved-loop-chords">${sl.chords.join(' · ')} (${sl.bpm} BPM)</span>
+                      </div>
+                      <div class="saved-loop-actions">
+                        <button type="button" class="btn-pill" data-load-saved="${sl.id}">${t.load}</button>
+                        <button type="button" class="btn-pill is-danger" data-del-saved="${sl.id}">${t.delete}</button>
+                      </div>
+                    </div>`
+                  )
+                  .join('')}
+              </div>`
+            : `<p class="hint-text">${t.noSaved}</p>`
+        }
       </div>
     `;
 
+    // Playback toggle
     container.querySelector('#pt-toggle-play')?.addEventListener('click', () => {
       if (isPlaying) stop();
       else start();
     });
 
+    // BPM slider
     container.querySelector('#pt-bpm-slider')?.addEventListener('input', (e) => {
       cfg.bpm = Number(e.target.value);
       const out = container.querySelector('#pt-bpm-val');
       if (out) out.textContent = `${cfg.bpm} BPM`;
     });
 
+    // Option toggles
     container.querySelector('#pt-metro')?.addEventListener('change', (e) => {
       metronomeOn = e.target.checked;
     });
@@ -347,18 +468,59 @@ export function createPracticeTrainer(app) {
       autoRamp = e.target.checked;
     });
 
-    container.querySelectorAll('[data-drill-id]').forEach((btn) => {
+    // Bar length switch (2 / 4 / 8)
+    container.querySelectorAll('[data-bar-len]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const pr = presets.find((p) => p.id === btn.dataset.drillId);
-        if (!pr) return;
         stop();
-        cfg.chords = [...pr.chords];
-        cfg.bpm = pr.bpm;
-        cfg.patternId = pr.patternId;
+        setBarLength(Number(btn.dataset.barLen));
         render(container);
       });
     });
 
+    // Bar slot edit
+    container.querySelectorAll('[data-bar-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.barIdx);
+        editingSlotIdx = editingSlotIdx === idx ? null : idx;
+        render(container);
+      });
+    });
+
+    // Pick chord for active bar slot
+    container.querySelectorAll('[data-pick-chord]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (editingSlotIdx === null) return;
+        const cid = btn.dataset.pickChord;
+        cfg.bars[editingSlotIdx] = cid;
+        const ch = findChord(inst, cid);
+        app.synth.strumChord(ch, inst, { mode: 'down', lowG: app.state.lowG });
+        render(container);
+      });
+    });
+
+    // Preset tab switch
+    container.querySelectorAll('[data-preset-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        presetTab = btn.dataset.presetTab;
+        render(container);
+      });
+    });
+
+    // Load preset (drill or song)
+    container.querySelectorAll('[data-preset-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pr = activePresets.find((p) => p.id === btn.dataset.presetId);
+        if (!pr) return;
+        stop();
+        cfg.bars = [...pr.chords];
+        cfg.bpm = pr.bpm;
+        cfg.patternId = pr.patternId;
+        editingSlotIdx = null;
+        render(container);
+      });
+    });
+
+    // Pattern picker
     container.querySelectorAll('[data-pattern-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const wasPlaying = isPlaying;
@@ -369,17 +531,50 @@ export function createPracticeTrainer(app) {
       });
     });
 
-    container.querySelectorAll('[data-toggle-chord]').forEach((btn) => {
+    // Save custom progression locally
+    container.querySelector('#pt-save-loop')?.addEventListener('click', () => {
+      const input = container.querySelector('#pt-loop-name');
+      const rawName = (input?.value || '').trim();
+      const name = rawName || cfg.bars.join(' - ');
+      const list = loadSavedLoops();
+      list.unshift({
+        id: `loop_${Date.now()}`,
+        instrument: inst,
+        name,
+        chords: [...cfg.bars],
+        bpm: cfg.bpm,
+        patternId: cfg.patternId,
+      });
+      persistSavedLoops(list.slice(0, 20));
+      render(container);
+      const saveBtn = container.querySelector('#pt-save-loop');
+      if (saveBtn) {
+        saveBtn.textContent = t.savedToast;
+        setTimeout(() => {
+          if (saveBtn) saveBtn.textContent = t.saveLoop;
+        }, 1200);
+      }
+    });
+
+    // Load saved progression
+    container.querySelectorAll('[data-load-saved]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const cid = btn.dataset.toggleChord;
-        const exists = cfg.chords.includes(cid);
-        if (exists) {
-          if (cfg.chords.length <= 2) return;
-          cfg.chords = cfg.chords.filter((x) => x !== cid);
-        } else {
-          cfg.chords = [...cfg.chords, cid];
-        }
+        const item = loadSavedLoops().find((x) => x.id === btn.dataset.loadSaved);
+        if (!item) return;
         stop();
+        cfg.bars = [...item.chords];
+        cfg.bpm = item.bpm;
+        cfg.patternId = item.patternId;
+        editingSlotIdx = null;
+        render(container);
+      });
+    });
+
+    // Delete saved progression
+    container.querySelectorAll('[data-del-saved]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filtered = loadSavedLoops().filter((x) => x.id !== btn.dataset.delSaved);
+        persistSavedLoops(filtered);
         render(container);
       });
     });
@@ -388,13 +583,15 @@ export function createPracticeTrainer(app) {
   return {
     render,
     stop,
-    applyConfig({ chords, bpm, patternId, autoRamp: ramp }) {
+    applyConfig({ chords, bars, bpm, patternId, autoRamp: ramp } = {}) {
       stop();
       const cfg = getCfg();
-      if (chords && chords.length >= 2) cfg.chords = [...chords];
+      const seq = bars || chords;
+      if (seq && seq.length >= 2) cfg.bars = [...seq];
       if (bpm) cfg.bpm = bpm;
       if (patternId) cfg.patternId = patternId;
       if (typeof ramp === 'boolean') autoRamp = ramp;
+      editingSlotIdx = null;
     },
   };
 }

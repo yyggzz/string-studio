@@ -334,8 +334,8 @@ export function generateDailyPlan(telemetry, instrumentId, { minutes = 10, goal 
       descZh: `把刚练熟的和弦放进真实律动里循环跟弹，尝试加入轻柔的下扫与海岛扫弦！`,
       descEn: `Put your chords into a real 4-bar groove and play along with the backing looper.`,
       actionLabelZh: '进入伴奏跟弹 →',
-      actionLabelEn: 'Open Jam Looper →',
-      action: { tab: 'looper', bars: jamChords, bpm: Math.min(92, targetBpm + 6), patternId: 'island' },
+      actionLabelEn: 'Open Rhythm & Jam →',
+      action: { tab: 'practice', bars: jamChords, bpm: Math.min(92, targetBpm + 6), patternId: 'island' },
     });
   }
 
@@ -406,7 +406,7 @@ export function answerLocalCoachQuery(question, { telemetry, instrumentId, lang 
           `1. 先稳住右手「钟摆」：即使遇到空拍（-），右手也要保持「下上下上」均匀摆动，只是空拍不碰琴弦！\n` +
           `2. 必背万能口诀（海岛扫弦）：下 — 下上 — 上下上（D - D U - U D U），学会它就能弹唱 70% 的流行和民谣歌曲。\n` +
           `3. 放松手腕：扫弦主要靠手腕轻轻甩动，而不是整条僵硬的手臂上下砸。\n` +
-          `👉 推荐去「换和弦与扫弦」标签选择「万能海岛扫弦」从 65 BPM 跟着绿色游标练起！`
+          `👉 推荐去「节奏与伴奏」标签选择「万能海岛扫弦」从 65 BPM 跟着绿色游标练起！`
       : `[AI Strumming Guide]\n1. Keep your strumming hand moving like a steady pendulum—miss the strings on rests.\n2. Master the Island Strum (D - D U - U D U) to unlock 70% of pop/folk songs.\n3. Strum from a relaxed wrist, not a stiff elbow.`;
   }
 
@@ -443,8 +443,8 @@ export function answerLocalCoachQuery(question, { telemetry, instrumentId, lang 
           `为你推荐一组最适合新手出效果的走向：\n` +
           `🎵 ${progZh}\n` +
           `• 建议速度：82–90 BPM · 节奏型：万能海岛扫弦 (D-DU-UDU)\n` +
-          `👉 可以去「和弦进行伴奏」标签一键载入并循环跟弹，超有成就感！`
-      : `[AI Progression Idea]\n🎵 ${progEn}\n• Try 84–90 BPM with the Island Strum in the Progression Looper tab!`;
+          `👉 可以去「节奏与伴奏」标签一键载入并循环跟弹，超有成就感！`
+      : `[AI Progression Idea]\n🎵 ${progEn}\n• Try 84–90 BPM with the Island Strum in the Rhythm & Jam tab!`;
   }
 
   // Default helpful coach response referencing their current stats

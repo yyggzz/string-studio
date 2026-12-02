@@ -9,7 +9,6 @@ import { SynthEngine } from './audio/synthEngine.js';
 import { ensureChordStat, loadTelemetry, saveTelemetry } from './ai/coachEngine.js';
 import { createFretboardView } from './modules/fretboardView.js';
 import { createPracticeTrainer } from './modules/practiceTrainer.js';
-import { createJamLooper } from './modules/jamLooper.js';
 import { createMiniGames } from './modules/miniGames.js';
 import { createTunerView } from './modules/tunerView.js';
 import { createAiCoachView } from './modules/aiCoachView.js';
@@ -120,18 +119,17 @@ export function initStudio(mountEl) {
     launchAction(action) {
       if (!action || !action.tab) return;
       stopAllActive();
-      if (action.tab === 'fretboard' && action.chordId) {
+      const targetTab = action.tab === 'looper' ? 'practice' : action.tab;
+      if (targetTab === 'fretboard' && action.chordId) {
         views.fretboard.selectChord(action.chordId);
-      } else if (action.tab === 'practice') {
+      } else if (targetTab === 'practice') {
         views.practice.applyConfig(action);
-      } else if (action.tab === 'looper') {
-        views.looper.applyLoop(action);
-      } else if (action.tab === 'games' && action.mode) {
+      } else if (targetTab === 'games' && action.mode) {
         views.games.setMode(action.mode);
       }
-      state.activeTab = action.tab;
+      state.activeTab = targetTab;
       mountEl.querySelectorAll('[data-tab]').forEach((el) => {
-        el.classList.toggle('is-active', el.dataset.tab === action.tab);
+        el.classList.toggle('is-active', el.dataset.tab === targetTab);
       });
       renderActiveTab();
     },
@@ -140,7 +138,6 @@ export function initStudio(mountEl) {
   const views = {
     fretboard: createFretboardView(app),
     practice: createPracticeTrainer(app),
-    looper: createJamLooper(app),
     games: createMiniGames(app),
     tuner: createTunerView(app),
     coach: createAiCoachView(app),
@@ -195,7 +192,7 @@ export function initStudio(mountEl) {
 
         <nav class="studio-nav" aria-label="Main Tabs">
           <div class="nav-inner">
-            ${['fretboard', 'practice', 'looper', 'games', 'tuner', 'coach']
+            ${['fretboard', 'practice', 'games', 'tuner', 'coach']
               .map(
                 (tabId) => `<button type="button" class="nav-tab ${state.activeTab === tabId ? 'is-active' : ''}" data-tab="${tabId}">
                   ${t.tabs[tabId]}

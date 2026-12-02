@@ -1035,6 +1035,27 @@ input {
   gap: 10px;
 }
 
+.bar-slots-grid.is-two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.bar-slots-grid.is-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.preset-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.preset-card-head .group-label {
+  margin-bottom: 0;
+}
+
 .bar-slot {
   border: 1.5px solid var(--border);
   background: var(--surface-subtle);
