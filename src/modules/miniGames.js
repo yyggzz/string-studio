@@ -2,7 +2,7 @@
  * Tab 4: Ear-Training & Fretboard Note Hunter Mini-Games.
  */
 
-import { CHORDS, NOTE_NAMES, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+import { CHORDS, NOTE_NAMES, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
 import { renderHorizontalFretboardSVG } from './chordDiagram.js';
 
 const GAME_STATS_KEY = 'fretflow_game_stats_v1';
@@ -176,7 +176,7 @@ export function createMiniGames(app) {
                       if (c.id === currentQuestion.target.id) extraCls = 'is-correct';
                     }
                     return `<button type="button" class="quiz-option-btn ${extraCls}" data-ear-guess="${c.id}" ${answered ? 'disabled' : ''}>
-                      ${c.name}
+                      ${getChordName(c, app.state.lang)}
                     </button>`;
                   })
                   .join('')}
@@ -191,6 +191,7 @@ export function createMiniGames(app) {
                     lowG: app.state.lowG,
                     fretsCount: fretRange,
                     clickable: false,
+                    lang: app.state.lang,
                     highlightTarget: {
                       stringIndex: currentQuestion.stringIndex,
                       fret: currentQuestion.fret,
@@ -220,6 +221,7 @@ export function createMiniGames(app) {
                     fretsCount: fretRange,
                     clickable: !answered,
                     maxClickableFret: fretRange,
+                    lang: app.state.lang,
                     highlightTarget: currentQuestion.clicked
                       ? {
                           stringIndex: currentQuestion.clicked.stringIndex,
@@ -285,7 +287,7 @@ export function createMiniGames(app) {
       btn.addEventListener('click', () => {
         const guess = btn.dataset.earGuess;
         const ok = guess === currentQuestion.target.id;
-        submitAnswer(ok, currentQuestion.target.name, container);
+        submitAnswer(ok, getChordName(currentQuestion.target, app.state.lang), container);
       });
     });
 

@@ -2,7 +2,7 @@
  * Tab 3: Chord Progression Builder & Play-Along Jam Looper.
  */
 
-import { CHORDS, PROGRESSION_PRESETS, STRUM_PATTERNS, findChord } from '../data/musicData.js';
+import { CHORDS, PROGRESSION_PRESETS, STRUM_PATTERNS, findChord, getChordName } from '../data/musicData.js';
 import { renderChordBoxSVG } from './chordDiagram.js';
 
 const SAVED_LOOPS_KEY = 'fretflow_saved_loops_v1';
@@ -145,11 +145,11 @@ export function createJamLooper(app) {
     const preview = rootEl.querySelector('#loop-live-chord');
     if (preview && preview.dataset.chordId !== chord.id) {
       preview.dataset.chordId = chord.id;
-      preview.querySelector('.pt-chord-name').textContent = chord.name;
+      preview.querySelector('.pt-chord-name').textContent = getChordName(chord, app.state.lang);
       preview.querySelector('.pt-chord-svg').innerHTML = renderChordBoxSVG(
         chord,
         app.state.instrument,
-        { lowG: app.state.lowG }
+        { lowG: app.state.lowG, lang: app.state.lang }
       );
     }
   }
@@ -198,7 +198,7 @@ export function createJamLooper(app) {
                 const c = findChord(inst, cid);
                 return `<button type="button" class="bar-slot ${editingSlotIdx === idx ? 'is-editing' : ''}" data-bar-idx="${idx}">
                   <span class="bar-num">#${idx + 1}</span>
-                  <strong class="bar-chord">${c.name}</strong>
+                  <strong class="bar-chord">${getChordName(c, lang)}</strong>
                   <span class="bar-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
                 </button>`;
               })
@@ -213,7 +213,7 @@ export function createJamLooper(app) {
                   <div class="custom-chord-chips">
                     ${allChords
                       .map(
-                        (c) => `<button type="button" class="btn-pill ${cfg.bars[editingSlotIdx] === c.id ? 'is-active' : ''}" data-pick-chord="${c.id}">${c.name}</button>`
+                        (c) => `<button type="button" class="btn-pill ${cfg.bars[editingSlotIdx] === c.id ? 'is-active' : ''}" data-pick-chord="${c.id}">${getChordName(c, lang)}</button>`
                       )
                       .join('')}
                   </div>
@@ -238,8 +238,8 @@ export function createJamLooper(app) {
 
         <div class="card pt-chord-card" id="loop-live-chord" data-chord-id="${liveChord.id}">
           <span class="badge-label">${lang === 'zh' ? '当前小节指法' : 'Active Chord'}</span>
-          <div class="pt-chord-name">${liveChord.name}</div>
-          <div class="pt-chord-svg">${renderChordBoxSVG(liveChord, inst, { lowG: app.state.lowG })}</div>
+          <div class="pt-chord-name">${getChordName(liveChord, lang)}</div>
+          <div class="pt-chord-svg">${renderChordBoxSVG(liveChord, inst, { lowG: app.state.lowG, lang })}</div>
         </div>
       </div>
 

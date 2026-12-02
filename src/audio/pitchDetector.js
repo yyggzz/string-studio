@@ -6,6 +6,17 @@
 import { NOTE_NAMES, midiToFreq } from '../data/musicData.js';
 
 /**
+ * Computes root-mean-square signal amplitude of a time-domain audio buffer.
+ */
+export function computeRms(samples) {
+  let sumSq = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sumSq += samples[i] * samples[i];
+  }
+  return Math.sqrt(sumSq / samples.length);
+}
+
+/**
  * Detects fundamental frequency in Hz from a Float32Array time-domain buffer.
  * Returns null if silence or unpitched noise.
  */
@@ -13,13 +24,9 @@ export function detectPitch(samples, sampleRate, minFreq = 70, maxFreq = 1100) {
   const n = samples.length;
   if (n < 512) return null;
 
-  // 1. RMS energy gate to ignore silence / background hum
-  let rms = 0;
-  for (let i = 0; i < n; i++) {
-    rms += samples[i] * samples[i];
-  }
-  rms = Math.sqrt(rms / n);
-  if (rms < 0.01) return null;
+  // 1. RMS energy gate to ignore silence / background hum (sensitive enough for mobile mics)
+  const rms = computeRms(samples);
+  if (rms < 0.0025) return null;
 
   // 2. YIN difference function d(tau)
   const minTau = Math.max(2, Math.floor(sampleRate / maxFreq));

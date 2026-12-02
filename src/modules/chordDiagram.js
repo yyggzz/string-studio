@@ -2,14 +2,14 @@
  * Reusable crisp SVG vertical chord box diagram and horizontal playable fretboard renderer.
  */
 
-import { getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+import { getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
 
 /**
  * Renders a compact vertical chord box SVG (standard chord chart format:
  * strings left-to-right from thickest to thinnest, nut at top, frets 1..4).
  */
 export function renderChordBoxSVG(chord, instrumentId, options = {}) {
-  const { showNotes = false, lowG = false, compact = false } = options;
+  const { showNotes = false, lowG = false, compact = false, lang = 'zh' } = options;
   const tuning = getInstrumentTuning(instrumentId, lowG);
   const numStrings = tuning.length;
   const numFrets = 4;
@@ -29,7 +29,7 @@ export function renderChordBoxSVG(chord, instrumentId, options = {}) {
   const stringXs = Array.from({ length: numStrings }, (_, i) => padLeft + i * strGap);
   const fretYs = Array.from({ length: numFrets + 1 }, (_, i) => padTop + i * fretGap);
 
-  let svg = `<svg viewBox="0 0 ${width} ${height}" class="chord-box-svg" role="img" aria-label="${chord.name}">`;
+  let svg = `<svg viewBox="0 0 ${width} ${height}" class="chord-box-svg" role="img" aria-label="${getChordName(chord, lang)}">`;
 
   // Nut (thick bar at top)
   svg += `<rect x="${padLeft - 1.5}" y="${padTop - 3}" width="${gridW + 3}" height="5" rx="1.5" class="cb-nut" />`;
@@ -90,6 +90,7 @@ export function renderHorizontalFretboardSVG({
   highlightTarget = null, // { stringIndex, fret } for Note Hunter game
   clickable = true,
   maxClickableFret = 12,
+  lang = 'zh',
 }) {
   const tuning = getInstrumentTuning(instrumentId, lowG);
   const numStrings = tuning.length;
@@ -142,7 +143,7 @@ export function renderHorizontalFretboardSVG({
   }
 
   // Fret 0 (Open String) column label + Fret wires & fret numbers
-  svg += `<text x="32" y="${height - 10}" text-anchor="middle" class="fb-fret-num is-marker">0 (空弦)</text>`;
+  svg += `<text x="32" y="${height - 10}" text-anchor="middle" class="fb-fret-num is-marker">${lang === 'en' ? '0 (Open)' : '0 (空弦)'}</text>`;
   for (let f = 1; f <= fretsCount; f++) {
     const x = fretXs[f];
     svg += `<line x1="${x}" y1="${padTop - 16}" x2="${x}" y2="${padTop + (numStrings - 1) * rowGap + 16}" class="fb-fret-wire" />`;

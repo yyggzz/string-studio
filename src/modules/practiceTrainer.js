@@ -4,7 +4,7 @@
  * next-chord look-ahead preview, and optional auto-tempo ramp.
  */
 
-import { CHORDS, DRILL_PRESETS, STRUM_PATTERNS, findChord } from '../data/musicData.js';
+import { CHORDS, DRILL_PRESETS, STRUM_PATTERNS, findChord, getChordName } from '../data/musicData.js';
 import { renderChordBoxSVG } from './chordDiagram.js';
 
 export function createPracticeTrainer(app) {
@@ -148,19 +148,21 @@ export function createPracticeTrainer(app) {
     const nextHost = rootEl.querySelector('#pt-next-card');
     if (curHost && curHost.dataset.chordId !== curChord.id) {
       curHost.dataset.chordId = curChord.id;
-      curHost.querySelector('.pt-chord-name').textContent = curChord.name;
+      curHost.querySelector('.pt-chord-name').textContent = getChordName(curChord, app.state.lang);
       curHost.querySelector('.pt-chord-svg').innerHTML = renderChordBoxSVG(curChord, inst, {
         lowG: app.state.lowG,
+        lang: app.state.lang,
       });
     }
     if (nextHost) {
       nextHost.classList.toggle('is-alert', isAnticipating);
       if (nextHost.dataset.chordId !== nextChord.id) {
         nextHost.dataset.chordId = nextChord.id;
-        nextHost.querySelector('.pt-chord-name').textContent = nextChord.name;
+        nextHost.querySelector('.pt-chord-name').textContent = getChordName(nextChord, app.state.lang);
         nextHost.querySelector('.pt-chord-svg').innerHTML = renderChordBoxSVG(nextChord, inst, {
           lowG: app.state.lowG,
           compact: true,
+          lang: app.state.lang,
         });
       }
     }
@@ -235,8 +237,8 @@ export function createPracticeTrainer(app) {
       <div class="practice-stage-grid">
         <div class="card pt-chord-card is-primary-card" id="pt-current-card" data-chord-id="${curChord.id}">
           <span class="badge-label">${t.currentChord}</span>
-          <div class="pt-chord-name">${curChord.name}</div>
-          <div class="pt-chord-svg">${renderChordBoxSVG(curChord, inst, { lowG: app.state.lowG })}</div>
+          <div class="pt-chord-name">${getChordName(curChord, lang)}</div>
+          <div class="pt-chord-svg">${renderChordBoxSVG(curChord, inst, { lowG: app.state.lowG, lang })}</div>
         </div>
 
         <div class="card pt-center-panel">
@@ -244,7 +246,7 @@ export function createPracticeTrainer(app) {
             ${cfg.chords
               .map(
                 (cid, idx) =>
-                  `<span class="drill-seq-pill ${idx === 0 && isPlaying ? 'is-current' : ''}">${findChord(inst, cid).name}</span>`
+                  `<span class="drill-seq-pill ${idx === 0 && isPlaying ? 'is-current' : ''}">${getChordName(findChord(inst, cid), lang)}</span>`
               )
               .join('<span class="seq-arrow">→</span>')}
           </div>
@@ -278,8 +280,8 @@ export function createPracticeTrainer(app) {
 
         <div class="card pt-chord-card is-next-card" id="pt-next-card" data-chord-id="${nextChord.id}">
           <span class="badge-label">${t.nextChord}</span>
-          <div class="pt-chord-name">${nextChord.name}</div>
-          <div class="pt-chord-svg">${renderChordBoxSVG(nextChord, inst, { lowG: app.state.lowG, compact: true })}</div>
+          <div class="pt-chord-name">${getChordName(nextChord, lang)}</div>
+          <div class="pt-chord-svg">${renderChordBoxSVG(nextChord, inst, { lowG: app.state.lowG, compact: true, lang })}</div>
         </div>
       </div>
 
@@ -317,7 +319,7 @@ export function createPracticeTrainer(app) {
           ${allChords
             .map((c) => {
               const selected = cfg.chords.includes(c.id);
-              return `<button type="button" class="btn-pill ${selected ? 'is-active' : ''}" data-toggle-chord="${c.id}">${c.name}</button>`;
+              return `<button type="button" class="btn-pill ${selected ? 'is-active' : ''}" data-toggle-chord="${c.id}">${getChordName(c, lang)}</button>`;
             })
             .join('')}
         </div>

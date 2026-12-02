@@ -17,12 +17,12 @@ export const INSTRUMENTS = {
     // Standard chord diagrams display strings left-to-right from thickest (index 0) to thinnest (index N-1).
     // Horizontal fretboard displays thinnest string (string 1) at TOP and thickest (string 6) at BOTTOM, matching standard TAB!
     tuning: [
-      { stringNum: 6, note: 'E', octave: 2, midi: 40, label: '6弦 E2' },
-      { stringNum: 5, note: 'A', octave: 2, midi: 45, label: '5弦 A2' },
-      { stringNum: 4, note: 'D', octave: 3, midi: 50, label: '4弦 D3' },
-      { stringNum: 3, note: 'G', octave: 3, midi: 55, label: '3弦 G3' },
-      { stringNum: 2, note: 'B', octave: 3, midi: 59, label: '2弦 B3' },
-      { stringNum: 1, note: 'E', octave: 4, midi: 64, label: '1弦 E4' },
+      { stringNum: 6, note: 'E', octave: 2, midi: 40, label: '6弦 E2', labelEn: 'String 6 · E2' },
+      { stringNum: 5, note: 'A', octave: 2, midi: 45, label: '5弦 A2', labelEn: 'String 5 · A2' },
+      { stringNum: 4, note: 'D', octave: 3, midi: 50, label: '4弦 D3', labelEn: 'String 4 · D3' },
+      { stringNum: 3, note: 'G', octave: 3, midi: 55, label: '3弦 G3', labelEn: 'String 3 · G3' },
+      { stringNum: 2, note: 'B', octave: 3, midi: 59, label: '2弦 B3', labelEn: 'String 2 · B3' },
+      { stringNum: 1, note: 'E', octave: 4, midi: 64, label: '1弦 E4', labelEn: 'String 1 · E4' },
     ],
     bodyColor: 'steel',
   },
@@ -35,16 +35,16 @@ export const INSTRUMENTS = {
     strings: 4,
     // Standard re-entrant High-G tuning: G4, C4, E4, A4 (index 0 = top-facing string 4, index 3 = bottom-facing string 1)
     tuning: [
-      { stringNum: 4, note: 'G', octave: 4, midi: 67, label: '4弦 G4' },
-      { stringNum: 3, note: 'C', octave: 4, midi: 60, label: '3弦 C4' },
-      { stringNum: 2, note: 'E', octave: 4, midi: 64, label: '2弦 E4' },
-      { stringNum: 1, note: 'A', octave: 4, midi: 69, label: '1弦 A4' },
+      { stringNum: 4, note: 'G', octave: 4, midi: 67, label: '4弦 G4', labelEn: 'String 4 · G4' },
+      { stringNum: 3, note: 'C', octave: 4, midi: 60, label: '3弦 C4', labelEn: 'String 3 · C4' },
+      { stringNum: 2, note: 'E', octave: 4, midi: 64, label: '2弦 E4', labelEn: 'String 2 · E4' },
+      { stringNum: 1, note: 'A', octave: 4, midi: 69, label: '1弦 A4', labelEn: 'String 1 · A4' },
     ],
     lowGTuning: [
-      { stringNum: 4, note: 'G', octave: 3, midi: 55, label: '4弦 G3 (Low-G)' },
-      { stringNum: 3, note: 'C', octave: 4, midi: 60, label: '3弦 C4' },
-      { stringNum: 2, note: 'E', octave: 4, midi: 64, label: '2弦 E4' },
-      { stringNum: 1, note: 'A', octave: 4, midi: 69, label: '1弦 A4' },
+      { stringNum: 4, note: 'G', octave: 3, midi: 55, label: '4弦 G3 (Low-G)', labelEn: 'String 4 · G3 (Low-G)' },
+      { stringNum: 3, note: 'C', octave: 4, midi: 60, label: '3弦 C4', labelEn: 'String 3 · C4' },
+      { stringNum: 2, note: 'E', octave: 4, midi: 64, label: '2弦 E4', labelEn: 'String 2 · E4' },
+      { stringNum: 1, note: 'A', octave: 4, midi: 69, label: '1弦 A4', labelEn: 'String 1 · A4' },
     ],
     bodyColor: 'nylon',
   },
@@ -182,6 +182,7 @@ export const CHORDS = {
     {
       id: 'F',
       name: 'F (简易)',
+      nameEn: 'F (Easy)',
       qualityZh: '入门小横按',
       qualityEn: 'Major (Easy)',
       level: 2,
@@ -352,6 +353,7 @@ export const CHORDS = {
     {
       id: 'Bb',
       name: 'Bb (简易)',
+      nameEn: 'Bb (Easy)',
       qualityZh: '大三和弦',
       qualityEn: 'Major (Easy)',
       level: 2,
@@ -572,4 +574,14 @@ export const PROGRESSION_PRESETS = {
 export function findChord(instrumentId, chordId) {
   const list = CHORDS[instrumentId] || [];
   return list.find((c) => c.id === chordId) || list[0];
+}
+
+export function getChordName(chord, lang = 'zh') {
+  if (!chord) return '';
+  return lang === 'en' && chord.nameEn ? chord.nameEn : chord.name;
+}
+
+export function getStringLabel(str, lang = 'zh') {
+  if (!str) return '';
+  return lang === 'en' && str.labelEn ? str.labelEn : str.label;
 }

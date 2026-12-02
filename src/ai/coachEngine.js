@@ -8,7 +8,7 @@
  * 4. Hybrid Q&A Coach (rich telemetry-aware local engine + optional Gemini API integration)
  */
 
-import { CHORDS, findChord, getInstrumentTuning } from '../data/musicData.js';
+import { CHORDS, findChord, getChordName, getInstrumentTuning } from '../data/musicData.js';
 
 const TELEMETRY_KEY = 'fretflow_telemetry_v1';
 const GEMINI_CFG_KEY = 'fretflow_gemini_cfg_v1';
@@ -249,8 +249,8 @@ export function diagnoseSkills(telemetry, instrumentId) {
 
   const summaryEn =
     earAttemptsTotal === 0 && bucket.totalBars === 0
-      ? `Welcome to ${instrumentId === 'guitar' ? 'Guitar' : 'Ukulele'} mode! Your AI Coach built a Day-1 starter plan focusing on ${weakChords.map((w) => w.chord.name).join(', ')}.`
-      : `You've played ${bucket.totalBars} rhythm bars (up to ${bucket.maxBpm} BPM)${earAttemptsTotal > 0 ? ` with ${earPct}% ear accuracy` : ''}. Top chords to reinforce next: ${weakChords.slice(0, 2).map((w) => w.chord.name).join(' & ')}.`;
+      ? `Welcome to ${instrumentId === 'guitar' ? 'Guitar' : 'Ukulele'} mode! Your AI Coach built a Day-1 starter plan focusing on ${weakChords.map((w) => getChordName(w.chord, 'en')).join(', ')}.`
+      : `You've played ${bucket.totalBars} rhythm bars (up to ${bucket.maxBpm} BPM)${earAttemptsTotal > 0 ? ` with ${earPct}% ear accuracy` : ''}. Top chords to reinforce next: ${weakChords.slice(0, 2).map((w) => getChordName(w.chord, 'en')).join(' & ')}.`;
 
   return {
     metrics: {
@@ -277,6 +277,7 @@ export function generateDailyPlan(telemetry, instrumentId, { minutes = 10, goal 
   const weakIds = diag.weakChords.map((w) => w.chord.id);
   const fallbackCore = instrumentId === 'guitar' ? ['Em', 'C', 'G', 'D'] : ['C', 'Am', 'F', 'G'];
   const focusChord = weakIds[0] || fallbackCore[0];
+  const focusChordObj = findChord(instrumentId, focusChord);
   const pairChords = Array.from(new Set([...weakIds.slice(0, 2), ...fallbackCore])).slice(0, goal === 'switching' ? 2 : 4);
   const targetBpm = Math.max(60, Math.min(105, diag.maxBpm));
   const patternId = goal === 'songs' ? 'island' : goal === 'switching' ? 'all-downs' : 'folk';
@@ -285,12 +286,12 @@ export function generateDailyPlan(telemetry, instrumentId, { minutes = 10, goal 
     {
       id: `step-chord-${focusChord}`,
       minutes: minutes === 5 ? 1 : 2,
-      titleZh: `指法体检：逐弦检查 ${findChord(instrumentId, focusChord).name} 和弦`,
-      titleEn: `Clean Fingering Check: ${findChord(instrumentId, focusChord).name}`,
+      titleZh: `指法体检：逐弦检查 ${focusChordObj.name} 和弦`,
+      titleEn: `Clean Fingering Check: ${getChordName(focusChordObj, 'en')}`,
       descZh: `打开指板点击「分解和弦」，听清楚每根弦是否通透无闷音，重点记住新手按弦贴士。`,
       descEn: `Open Fretboard and tap Arpeggio to verify every string rings cleanly without buzz.`,
-      actionLabelZh: `去练 ${findChord(instrumentId, focusChord).name} →`,
-      actionLabelEn: `Practice ${findChord(instrumentId, focusChord).name} →`,
+      actionLabelZh: `去练 ${focusChordObj.name} →`,
+      actionLabelEn: `Practice ${getChordName(focusChordObj, 'en')} →`,
       action: { tab: 'fretboard', chordId: focusChord },
     },
     {
@@ -371,7 +372,7 @@ export function answerLocalCoachQuery(question, { telemetry, instrumentId, lang 
         analysis.tipsZh.map((tip) => `• ${tip}`).join('\n') +
         `\n👉 你可以在上方「换和弦指法诊断器」里直接点「去练这组换弦」启动专项节拍训练！`;
     }
-    return `[AI Transition Diagnosis: ${analysis.from.name} → ${analysis.to.name}]\n` +
+    return `[AI Transition Diagnosis: ${getChordName(analysis.from, 'en')} → ${getChordName(analysis.to, 'en')}]\n` +
       `• Suggested start tempo: ${analysis.suggestedBpm} BPM\n` +
       analysis.tipsEn.map((tip) => `• ${tip}`).join('\n');
   }
@@ -389,7 +390,7 @@ export function answerLocalCoachQuery(question, { telemetry, instrumentId, lang 
 
   // 3. Today's recommendation / diagnosis
   if (/今天|练什么|计划|薄弱|弱项|进度|诊断|plan|today|weak|progress/.test(qLower)) {
-    const weakNames = diag.weakChords.map((w) => w.chord.name).join('、');
+    const weakNames = diag.weakChords.map((w) => getChordName(w.chord, lang)).join(lang === 'zh' ? '、' : ', ');
     return lang === 'zh'
       ? `【AI 专属复盘与今日建议（${instZh}）】\n` +
           `• ${diag.summaryZh}\n` +
@@ -421,21 +422,29 @@ export function answerLocalCoachQuery(question, { telemetry, instrumentId, lang 
 
   // 6. Song progression / mood composition
   if (/歌曲|推荐|和弦进行|作曲|治愈|流行|民谣|悲伤|欢快|song|chord progression|pop|mood/.test(qLower)) {
-    const prog =
-      /悲伤|忧郁|伤感|sad/.test(qLower)
-        ? instrumentId === 'guitar'
-          ? 'Am → F → C → G（温柔抒情/微忧郁）'
-          : 'Am → F → Dm → E7（细腻忧郁感）'
-        : /欢快|海边|夏日|happy|summer|sunny/.test(qLower)
-          ? 'C → G → Am → F（经典阳光治愈万能4和弦）'
-          : 'G → D → Em → C（经典民谣弹唱进行）';
+    const isSad = /悲伤|忧郁|伤感|sad/.test(qLower);
+    const isHappy = /欢快|海边|夏日|happy|summer|sunny|feel-good/.test(qLower);
+    const progZh = isSad
+      ? instrumentId === 'guitar'
+        ? 'Am → F → C → G（温柔抒情/微忧郁）'
+        : 'Am → F → Dm → E7（细腻忧郁感）'
+      : isHappy
+        ? 'C → G → Am → F（经典阳光治愈万能4和弦）'
+        : 'G → D → Em → C（经典民谣弹唱进行）';
+    const progEn = isSad
+      ? instrumentId === 'guitar'
+        ? 'Am → F → C → G (Warm & Emotional Ballad)'
+        : 'Am → F → Dm → E7 (Gentle Melancholy)'
+      : isHappy
+        ? 'C → G → Am → F (Classic Sunny 4-Chord Pop)'
+        : 'G → D → Em → C (Classic Acoustic Folk)';
     return lang === 'zh'
       ? `【AI 灵感和弦推荐（${instZh}）】\n` +
           `为你推荐一组最适合新手出效果的走向：\n` +
-          `🎵 ${prog}\n` +
+          `🎵 ${progZh}\n` +
           `• 建议速度：82–90 BPM · 节奏型：万能海岛扫弦 (D-DU-UDU)\n` +
           `👉 可以去「和弦进行伴奏」标签一键载入并循环跟弹，超有成就感！`
-      : `[AI Progression Idea]\n🎵 ${prog}\n• Try 84–90 BPM with the Island Strum in the Progression Looper tab!`;
+      : `[AI Progression Idea]\n🎵 ${progEn}\n• Try 84–90 BPM with the Island Strum in the Progression Looper tab!`;
   }
 
   // Default helpful coach response referencing their current stats
@@ -451,7 +460,7 @@ export function buildCoachSystemContext({ telemetry, instrumentId, lang = 'zh' }
   const diag = diagnoseSkills(telemetry, instrumentId);
   return lang === 'zh'
     ? `你是「弦律工坊」里的专业、温暖、鼓励式的吉他与尤克里里私人教练，面向零基础学习者。请用简洁清晰的简体中文回答（分点、实用、不超过250字）。当前用户乐器：${instrumentId === 'guitar' ? '6弦吉他' : '4弦尤克里里'}；已练小节：${diag.totalBars}；最高BPM：${diag.maxBpm}；薄弱和弦：${diag.weakChords.map((w) => w.chord.name).join('、')}；听音正确率：${diag.metrics.earPct}%。`
-    : `You are a friendly, practical Guitar & Ukulele Coach for a complete beginner. Keep answers concise and actionable (<180 words). Active instrument: ${instrumentId}; bars played: ${diag.totalBars}; max BPM: ${diag.maxBpm}; weak chords: ${diag.weakChords.map((w) => w.chord.name).join(', ')}.`;
+    : `You are a friendly, practical Guitar & Ukulele Coach for a complete beginner. Keep answers concise and actionable (<180 words). Active instrument: ${instrumentId}; bars played: ${diag.totalBars}; max BPM: ${diag.maxBpm}; weak chords: ${diag.weakChords.map((w) => getChordName(w.chord, 'en')).join(', ')}.`;
 }
 
 /**

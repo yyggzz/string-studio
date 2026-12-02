@@ -3,7 +3,7 @@
  * Hybrid mode: Instant Zero-Config Local AI Engine + Optional Gemini API Key.
  */
 
-import { CHORDS } from '../data/musicData.js';
+import { CHORDS, getChordName } from '../data/musicData.js';
 import {
   analyzeTransition,
   answerLocalCoachQuery,
@@ -117,7 +117,7 @@ export function createAiCoachView(app) {
             ${diag.weakChords
               .map(
                 (w) => `<button type="button" class="btn-pill is-active" data-jump-chord="${w.chord.id}">
-                  ${w.chord.name} · ${w.mastery}%
+                  ${getChordName(w.chord, lang)} · ${w.mastery}%
                 </button>`
               )
               .join('')}
@@ -198,11 +198,11 @@ export function createAiCoachView(app) {
 
           <div class="ai-trans-selectors">
             <select id="ai-from-chord" class="text-input">
-              ${chords.map((c) => `<option value="${c.id}" ${c.id === fromChordId ? 'selected' : ''}>${c.name}</option>`).join('')}
+              ${chords.map((c) => `<option value="${c.id}" ${c.id === fromChordId ? 'selected' : ''}>${getChordName(c, lang)}</option>`).join('')}
             </select>
             <span class="seq-arrow">→</span>
             <select id="ai-to-chord" class="text-input">
-              ${chords.map((c) => `<option value="${c.id}" ${c.id === toChordId ? 'selected' : ''}>${c.name}</option>`).join('')}
+              ${chords.map((c) => `<option value="${c.id}" ${c.id === toChordId ? 'selected' : ''}>${getChordName(c, lang)}</option>`).join('')}
             </select>
             <button type="button" class="btn-secondary" id="ai-hear-pair">🔊 ${t.hearPair}</button>
           </div>
@@ -214,7 +214,7 @@ export function createAiCoachView(app) {
           </ul>
 
           <button type="button" class="btn-primary" id="ai-drill-pair">
-            🎯 ${t.drillPairBtn} (${transition.from.name} → ${transition.to.name})
+            🎯 ${t.drillPairBtn} (${getChordName(transition.from, lang)} → ${getChordName(transition.to, lang)})
           </button>
         </div>
       </div>

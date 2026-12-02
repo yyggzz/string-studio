@@ -4,7 +4,7 @@
  * and a 1-click Slide Demo (e.g. 4th string fret 1 -> fret 4).
  */
 
-import { CHORDS, findChord, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+import { CHORDS, findChord, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
 import { renderChordBoxSVG, renderHorizontalFretboardSVG } from './chordDiagram.js';
 
 export function createFretboardView(app) {
@@ -12,6 +12,7 @@ export function createFretboardView(app) {
   let freePlayMode = false;
   let showNotes = false;
   let lastPluckedLabel = '';
+  let lastLang = app.state.lang;
   let cancelDemo = null;
 
   function getActiveChord() {
@@ -34,6 +35,10 @@ export function createFretboardView(app) {
     stop();
     const t = app.t().fretboard;
     const lang = app.state.lang;
+    if (lang !== lastLang) {
+      lastPluckedLabel = '';
+      lastLang = lang;
+    }
     const inst = app.state.instrument;
     const chords = CHORDS[inst];
     const activeChord = getActiveChord();
@@ -46,7 +51,7 @@ export function createFretboardView(app) {
         .map((c) => {
           const isActive = !freePlayMode && activeChord && activeChord.id === c.id;
           return `<button type="button" class="chord-chip ${isActive ? 'is-active' : ''}" data-chord-id="${c.id}">
-            <span class="chord-chip-name">${c.name}</span>
+            <span class="chord-chip-name">${getChordName(c, lang)}</span>
             <span class="chord-chip-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
           </button>`;
         })
@@ -83,6 +88,7 @@ export function createFretboardView(app) {
             activeChord,
             showNotes,
             clickable: true,
+            lang,
           })}
         </div>
 
@@ -99,11 +105,11 @@ export function createFretboardView(app) {
               ? `
                 <div class="chord-detail-head">
                   <div>
-                    <div class="chord-big-title">${activeChord.name}</div>
+                    <div class="chord-big-title">${getChordName(activeChord, lang)}</div>
                     <div class="chord-quality">${lang === 'zh' ? activeChord.qualityZh : activeChord.qualityEn}</div>
                   </div>
                   <div class="chord-diagram-wrap">
-                    ${renderChordBoxSVG(activeChord, inst, { showNotes, lowG: app.state.lowG })}
+                    ${renderChordBoxSVG(activeChord, inst, { showNotes, lowG: app.state.lowG, lang })}
                   </div>
                 </div>
                 <div class="tip-box">
