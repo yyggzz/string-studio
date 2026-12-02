@@ -1,0 +1,228 @@
+/**
+ * Reusable crisp SVG vertical chord box diagram and horizontal playable fretboard renderer.
+ */
+
+import { getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+
+/**
+ * Renders a compact vertical chord box SVG (standard chord chart format:
+ * strings left-to-right from thickest to thinnest, nut at top, frets 1..4).
+ */
+export function renderChordBoxSVG(chord, instrumentId, options = {}) {
+  const { showNotes = false, lowG = false, compact = false } = options;
+  const tuning = getInstrumentTuning(instrumentId, lowG);
+  const numStrings = tuning.length;
+  const numFrets = 4;
+
+  const width = compact ? 132 : 168;
+  const height = compact ? 156 : 196;
+  const padLeft = compact ? 22 : 28;
+  const padRight = compact ? 22 : 28;
+  const padTop = compact ? 30 : 36;
+  const padBottom = compact ? 22 : 26;
+
+  const gridW = width - padLeft - padRight;
+  const gridH = height - padTop - padBottom;
+  const strGap = gridW / (numStrings - 1);
+  const fretGap = gridH / numFrets;
+
+  const stringXs = Array.from({ length: numStrings }, (_, i) => padLeft + i * strGap);
+  const fretYs = Array.from({ length: numFrets + 1 }, (_, i) => padTop + i * fretGap);
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" class="chord-box-svg" role="img" aria-label="${chord.name}">`;
+
+  // Nut (thick bar at top)
+  svg += `<rect x="${padLeft - 1.5}" y="${padTop - 3}" width="${gridW + 3}" height="5" rx="1.5" class="cb-nut" />`;
+
+  // Fret lines
+  for (let f = 1; f <= numFrets; f++) {
+    svg += `<line x1="${padLeft}" y1="${fretYs[f]}" x2="${padLeft + gridW}" y2="${fretYs[f]}" class="cb-fret" />`;
+  }
+
+  // String lines (thicker on the left for guitar)
+  for (let s = 0; s < numStrings; s++) {
+    const strokeW = instrumentId === 'guitar' ? 2.2 - s * 0.24 : 1.5;
+    svg += `<line x1="${stringXs[s]}" y1="${padTop}" x2="${stringXs[s]}" y2="${padTop + gridH}" stroke-width="${strokeW.toFixed(2)}" class="cb-string" />`;
+  }
+
+  // Open / Muted markers & fretted finger dots
+  const dotR = compact ? 8.5 : 10.5;
+  for (let s = 0; s < numStrings; s++) {
+    const fret = chord.frets[s];
+    const finger = chord.fingers[s];
+    const x = stringXs[s];
+    const noteInfo = midiToNoteName(tuning[s].midi + Math.max(0, fret));
+    const isRoot = fret >= 0 && noteInfo.note === chord.root;
+
+    if (fret < 0) {
+      // Muted X
+      svg += `<text x="${x}" y="${padTop - 11}" text-anchor="middle" class="cb-muted">×</text>`;
+    } else if (fret === 0) {
+      // Open O
+      svg += `<circle cx="${x}" cy="${padTop - 14}" r="4.8" class="${isRoot ? 'cb-open-root' : 'cb-open'}" />`;
+    } else if (fret <= numFrets) {
+      const cy = padTop + (fret - 0.5) * fretGap;
+      const label = showNotes ? noteInfo.note : finger > 0 ? String(finger) : '';
+      svg += `<circle cx="${x}" cy="${cy}" r="${dotR}" class="${isRoot ? 'cb-dot-root' : 'cb-dot'}" />`;
+      if (label) {
+        svg += `<text x="${x}" y="${cy + 3.8}" text-anchor="middle" class="cb-dot-text">${label}</text>`;
+      }
+    }
+
+    // Bottom string note labels
+    svg += `<text x="${x}" y="${height - 6}" text-anchor="middle" class="cb-str-label">${tuning[s].note}</text>`;
+  }
+
+  svg += `</svg>`;
+  return svg;
+}
+
+/**
+ * Renders the full horizontal interactive SVG fretboard (frets 0..12).
+ * Standard TAB orientation: String 1 (thinnest) at TOP, thickest string at BOTTOM.
+ */
+export function renderHorizontalFretboardSVG({
+  instrumentId,
+  lowG = false,
+  fretsCount = 12,
+  activeChord = null,
+  showNotes = false,
+  highlightTarget = null, // { stringIndex, fret } for Note Hunter game
+  clickable = true,
+  maxClickableFret = 12,
+}) {
+  const tuning = getInstrumentTuning(instrumentId, lowG);
+  const numStrings = tuning.length;
+
+  const width = 820;
+  const rowGap = numStrings === 6 ? 34 : 44;
+  const padTop = 34;
+  const padBottom = 30;
+  const height = padTop + (numStrings - 1) * rowGap + padBottom;
+
+  const nutX = 96;
+  const rightPad = 24;
+  const neckW = width - nutX - rightPad;
+
+  // Slightly tapered realistic fret spacing
+  const fretXs = [nutX];
+  let totalWeight = 0;
+  const weights = [];
+  for (let f = 1; f <= fretsCount; f++) {
+    const w = Math.pow(0.955, f - 1);
+    weights.push(w);
+    totalWeight += w;
+  }
+  let acc = nutX;
+  for (let f = 1; f <= fretsCount; f++) {
+    acc += (weights[f - 1] / totalWeight) * neckW;
+    fretXs.push(acc);
+  }
+
+  // Visual row y for a tuning stringIndex (0=thickest -> bottom row, numStrings-1=thinnest -> top row)
+  const stringY = (stringIndex) => padTop + (numStrings - 1 - stringIndex) * rowGap;
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" class="fretboard-svg" data-instrument="${instrumentId}">`;
+
+  // Wood fingerboard backdrop
+  svg += `<rect x="${nutX}" y="${padTop - 16}" width="${neckW}" height="${(numStrings - 1) * rowGap + 32}" rx="6" class="fb-wood" />`;
+
+  // Inlay markers at frets 3, 5, 7, 9, 12
+  const inlayFrets = [3, 5, 7, 9, 12];
+  const midY = padTop + ((numStrings - 1) * rowGap) / 2;
+  for (const f of inlayFrets) {
+    if (f > fretsCount) continue;
+    const cx = (fretXs[f - 1] + fretXs[f]) / 2;
+    if (f === 12) {
+      svg += `<circle cx="${cx}" cy="${midY - rowGap * 0.9}" r="5" class="fb-inlay" />`;
+      svg += `<circle cx="${cx}" cy="${midY + rowGap * 0.9}" r="5" class="fb-inlay" />`;
+    } else {
+      svg += `<circle cx="${cx}" cy="${midY}" r="5.5" class="fb-inlay" />`;
+    }
+  }
+
+  // Fret 0 (Open String) column label + Fret wires & fret numbers
+  svg += `<text x="32" y="${height - 8}" text-anchor="middle" class="fb-fret-num is-marker">0 (空弦)</text>`;
+  for (let f = 1; f <= fretsCount; f++) {
+    const x = fretXs[f];
+    svg += `<line x1="${x}" y1="${padTop - 16}" x2="${x}" y2="${padTop + (numStrings - 1) * rowGap + 16}" class="fb-fret-wire" />`;
+    const numX = (fretXs[f - 1] + fretXs[f]) / 2;
+    const highlightFretNum = inlayFrets.includes(f);
+    svg += `<text x="${numX}" y="${height - 8}" text-anchor="middle" class="fb-fret-num ${highlightFretNum ? 'is-marker' : ''}">${f}</text>`;
+  }
+
+  // Bone nut
+  svg += `<rect x="${nutX - 4}" y="${padTop - 16}" width="7" height="${(numStrings - 1) * rowGap + 32}" rx="2" class="fb-nut" />`;
+
+  // Strings & clickable open-string tuning buttons on the left
+  for (let s = 0; s < numStrings; s++) {
+    const y = stringY(s);
+    const gauge = instrumentId === 'guitar' ? 3.0 - s * 0.36 : 2.1 - s * 0.16;
+    const isMuted = activeChord && activeChord.frets[s] < 0;
+    svg += `<line x1="${nutX - 4}" y1="${y}" x2="${width - rightPad}" y2="${y}" stroke-width="${gauge.toFixed(2)}" class="fb-string ${isMuted ? 'is-muted' : ''}" data-string-line="${s}" />`;
+    svg += `<rect x="6" y="${y - 12}" width="52" height="24" rx="7" class="fb-open-btn" />`;
+    svg += `<text x="32" y="${y + 4.5}" text-anchor="middle" class="fb-tuning-label">${tuning[s].note}${tuning[s].octave}</text>`;
+  }
+
+  // Active chord open/muted indicators & finger dots
+  if (activeChord) {
+    for (let s = 0; s < numStrings; s++) {
+      const y = stringY(s);
+      const fret = activeChord.frets[s];
+      const finger = activeChord.fingers[s];
+      const noteInfo = midiToNoteName(tuning[s].midi + Math.max(0, fret));
+      const isRoot = fret >= 0 && noteInfo.note === activeChord.root;
+
+      if (fret < 0) {
+        svg += `<text x="${nutX - 18}" y="${y + 5}" text-anchor="middle" class="fb-muted-x">×</text>`;
+      } else if (fret === 0) {
+        svg += `<circle cx="${nutX - 18}" cy="${y}" r="9.5" class="${isRoot ? 'fb-open-root' : 'fb-open-o'}" />`;
+        svg += `<text x="${nutX - 18}" y="${y + 4}" text-anchor="middle" class="fb-open-text">${showNotes ? noteInfo.note : 'O'}</text>`;
+      } else if (fret <= fretsCount) {
+        const cx = (fretXs[fret - 1] + fretXs[fret]) / 2;
+        const label = showNotes ? noteInfo.note : finger > 0 ? String(finger) : '●';
+        svg += `<circle cx="${cx}" cy="${y}" r="12.5" class="${isRoot ? 'fb-dot-root' : 'fb-dot'}" />`;
+        svg += `<text x="${cx}" y="${y + 4.5}" text-anchor="middle" class="fb-dot-text">${label}</text>`;
+      }
+    }
+  }
+
+  // Game highlight target
+  if (highlightTarget) {
+    const { stringIndex, fret, revealNote } = highlightTarget;
+    const y = stringY(stringIndex);
+    const cx = fret === 0 ? nutX - 18 : (fretXs[fret - 1] + fretXs[fret]) / 2;
+    svg += `<circle cx="${cx}" cy="${y}" r="14" class="fb-game-target" />`;
+    svg += `<text x="${cx}" y="${y + 4.5}" text-anchor="middle" class="fb-dot-text">${revealNote || '?'}</text>`;
+  }
+
+  // Clickable transparent hit targets for every string & fret (0..maxClickableFret)
+  if (clickable) {
+    const limitFret = Math.min(fretsCount, maxClickableFret);
+    for (let s = 0; s < numStrings; s++) {
+      const y = stringY(s);
+      const midiBase = tuning[s].midi;
+
+      // Full open-string hit zone covering both the left tuning button and O/X slot
+      const openNote = midiToNoteName(midiBase);
+      svg += `<g class="fb-hit-zone fb-hit-open" data-string="${s}" data-fret="0" data-midi="${midiBase}" data-note="${openNote.note}" data-cx="${nutX - 18}" data-cy="${y}">
+        <rect x="4" y="${y - rowGap / 2}" width="${nutX - 8}" height="${rowGap}" rx="6" fill="transparent" />
+      </g>`;
+
+      for (let f = 1; f <= limitFret; f++) {
+        const x0 = fretXs[f - 1];
+        const w = fretXs[f] - x0;
+        const cx = (x0 + fretXs[f]) / 2;
+        const midi = midiBase + f;
+        const noteInfo = midiToNoteName(midi);
+        svg += `<g class="fb-hit-zone" data-string="${s}" data-fret="${f}" data-midi="${midi}" data-note="${noteInfo.note}" data-cx="${cx.toFixed(1)}" data-cy="${y}">
+          <rect x="${x0}" y="${y - rowGap / 2}" width="${w}" height="${rowGap}" fill="transparent" />
+        </g>`;
+      }
+    }
+  }
+
+  svg += `<g class="fb-slide-layer" pointer-events="none"></g>`;
+  svg += `</svg>`;
+  return svg;
+}

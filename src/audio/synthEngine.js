@@ -1,0 +1,382 @@
+/**
+ * Realistic zero-dependency Web Audio synthesizer for Guitar (warm steel acoustic)
+ * and Ukulele (bright nylon) using fractional-delay Karplus-Strong plucked string synthesis,
+ * plus sample-accurate metronome clicks and percussive muted strums.
+ */
+
+import { getInstrumentTuning, midiToFreq } from '../data/musicData.js';
+
+export class SynthEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.guitarBus = null;
+    this.ukuleleBus = null;
+    this.bufferCache = new Map();
+    this.chuckBuffer = null;
+    this.volume = 0.75;
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+
+      const compressor = this.ctx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.004;
+      compressor.release.value = 0.15;
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.volume;
+
+      this.masterGain.connect(compressor);
+      compressor.connect(this.ctx.destination);
+
+      // Guitar warm wooden body EQ
+      this.guitarBus = this.ctx.createBiquadFilter();
+      this.guitarBus.type = 'peaking';
+      this.guitarBus.frequency.value = 185;
+      this.guitarBus.Q.value = 1.2;
+      this.guitarBus.gain.value = 3.2;
+      this.guitarBus.connect(this.masterGain);
+
+      // Ukulele bright resonant nylon EQ
+      this.ukuleleBus = this.ctx.createBiquadFilter();
+      this.ukuleleBus.type = 'peaking';
+      this.ukuleleBus.frequency.value = 460;
+      this.ukuleleBus.Q.value = 1.4;
+      this.ukuleleBus.gain.value = 2.8;
+      this.ukuleleBus.connect(this.masterGain);
+    }
+
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+    return this.ctx;
+  }
+
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, val));
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.015);
+    }
+  }
+
+  /**
+   * Generates a fractional-delay Karplus-Strong plucked string AudioBuffer.
+   */
+  getPluckedBuffer(freq, instrumentId = 'guitar') {
+    const ctx = this.ensureContext();
+    const key = `${instrumentId}:${Math.round(freq * 10)}`;
+    if (this.bufferCache.has(key)) {
+      return this.bufferCache.get(key);
+    }
+
+    const sr = ctx.sampleRate;
+    const isUke = instrumentId === 'ukulele';
+    const duration = isUke ? 2.1 : 2.8;
+    const totalSamples = Math.floor(sr * duration);
+    const buffer = ctx.createBuffer(1, totalSamples, sr);
+    const out = buffer.getChannelData(0);
+
+    // Exact period with phase compensation for 2-point averaging filter (0.5 sample delay)
+    const exactPeriod = sr / freq - 0.5;
+    const intPeriod = Math.floor(exactPeriod);
+    const frac = exactPeriod - intPeriod;
+    const bufLen = intPeriod + 2;
+    const ring = new Float32Array(bufLen);
+
+    // Filtered noise burst excitation with pick-position comb filtering (warmth!)
+    let prevNoise = 0;
+    const pickRatio = isUke ? 0.27 : 0.21;
+    const pickOffset = Math.max(1, Math.round(intPeriod * pickRatio));
+    const rawBurst = new Float32Array(bufLen);
+
+    for (let i = 0; i < bufLen; i++) {
+      const white = Math.random() * 2 - 1;
+      // Gentle pink/lowpass smoothing for finger/nylon softness
+      const smooth = isUke ? 0.62 * prevNoise + 0.38 * white : 0.45 * prevNoise + 0.55 * white;
+      prevNoise = smooth;
+      rawBurst[i] = smooth;
+    }
+
+    // Apply pick-position comb & remove DC offset
+    let mean = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const comb = i >= pickOffset ? rawBurst[i] - 0.55 * rawBurst[i - pickOffset] : rawBurst[i];
+      ring[i] = comb;
+      mean += comb;
+    }
+    mean /= bufLen;
+    for (let i = 0; i < bufLen; i++) {
+      ring[i] = (ring[i] - mean) * 0.9;
+    }
+
+    // Decay factor tuned by pitch so high notes don't vanish too fast and bass doesn't drone forever
+    const baseDecay = isUke ? 0.9936 : 0.9968;
+    const decay = Math.min(0.9987, baseDecay + (freq > 320 ? 0.0015 : 0));
+    const blend = isUke ? 0.42 : 0.5; // smoothing weight
+
+    let writeIdx = 0;
+    let prevOut = 0;
+
+    for (let i = 0; i < totalSamples; i++) {
+      const idx0 = (writeIdx - intPeriod + bufLen) % bufLen;
+      const idx1 = (writeIdx - intPeriod - 1 + bufLen) % bufLen;
+      // Fractional delay linear interpolation for accurate pitch
+      const delayed = ring[idx0] * (1 - frac) + ring[idx1] * frac;
+      const nextIdx = (idx0 + 1) % bufLen;
+      const avg = delayed * (1 - blend) + ring[nextIdx] * blend;
+      const sample = avg * decay;
+
+      ring[writeIdx] = sample;
+      writeIdx = (writeIdx + 1) % bufLen;
+
+      // Soft attack ramp (~2.5ms) to avoid harsh click
+      const env = i < 110 ? i / 110 : 1;
+      // Gentle tail fade in last 80ms
+      const tailStart = totalSamples - Math.floor(sr * 0.08);
+      const tail = i > tailStart ? (totalSamples - i) / (totalSamples - tailStart) : 1;
+
+      const shaped = isUke ? 0.72 * sample + 0.28 * prevOut : sample;
+      prevOut = sample;
+      out[i] = shaped * env * tail;
+    }
+
+    // Limit cache size safely
+    if (this.bufferCache.size > 160) {
+      const firstKey = this.bufferCache.keys().next().value;
+      this.bufferCache.delete(firstKey);
+    }
+    this.bufferCache.set(key, buffer);
+    return buffer;
+  }
+
+  getChuckBuffer() {
+    const ctx = this.ensureContext();
+    if (this.chuckBuffer) return this.chuckBuffer;
+    const len = Math.floor(ctx.sampleRate * 0.085);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const env = Math.exp(-i / (len * 0.22));
+      const white = Math.random() * 2 - 1;
+      lp = 0.55 * lp + 0.45 * white;
+      data[i] = lp * env * 0.65;
+    }
+    this.chuckBuffer = buf;
+    return buf;
+  }
+
+  /**
+   * Subtle acoustic finger-on-string friction transient heard when sliding across frets.
+   */
+  getFretZipBuffer() {
+    const ctx = this.ensureContext();
+    if (this.fretZipBuffer) return this.fretZipBuffer;
+    const len = Math.floor(ctx.sampleRate * 0.036);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let prev = 0;
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((Math.PI * i) / len);
+      const white = Math.random() * 2 - 1;
+      const hp = white - 0.6 * prev;
+      prev = white;
+      data[i] = hp * env * 0.35;
+    }
+    this.fretZipBuffer = buf;
+    return buf;
+  }
+
+  playFretZip(instrumentId = 'guitar', when = 0) {
+    const ctx = this.ensureContext();
+    const startTime = when > 0 ? when : ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.getFretZipBuffer();
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = instrumentId === 'ukulele' ? 2100 : 2850;
+    bp.Q.value = 2.4;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(instrumentId === 'ukulele' ? 0.055 : 0.085, startTime);
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(startTime);
+  }
+
+  playNoteMidi(midi, instrumentId = 'guitar', when = 0, velocity = 0.78) {
+    const ctx = this.ensureContext();
+    const freq = midiToFreq(midi);
+    const buffer = this.getPluckedBuffer(freq, instrumentId);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const gain = ctx.createGain();
+    const startTime = when > 0 ? when : ctx.currentTime;
+    gain.gain.setValueAtTime(velocity, startTime);
+
+    src.connect(gain);
+    gain.connect(instrumentId === 'ukulele' ? this.ukuleleBus : this.guitarBus);
+    src.start(startTime);
+  }
+
+  /**
+   * Starts a live plucked string handle that supports smooth real-time pitch slides
+   * via Web Audio playbackRate exponential ramping + subtle fret friction transients.
+   */
+  startSlideNote(baseMidi, instrumentId = 'guitar', velocity = 0.88) {
+    const ctx = this.ensureContext();
+    const freq = midiToFreq(baseMidi);
+    const buffer = this.getPluckedBuffer(freq, instrumentId);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(velocity, now);
+
+    src.connect(gain);
+    gain.connect(instrumentId === 'ukulele' ? this.ukuleleBus : this.guitarBus);
+    src.start(now);
+
+    let currentMidi = baseMidi;
+    let currentRate = 1.0;
+
+    return {
+      baseMidi,
+      get currentMidi() {
+        return currentMidi;
+      },
+      slideTo(targetMidi, glideSec = 0.058, when = 0) {
+        if (targetMidi === currentMidi) return;
+        const t0 = when > 0 ? when : ctx.currentTime;
+        const targetRate = Math.pow(2, (targetMidi - baseMidi) / 12);
+        src.playbackRate.cancelScheduledValues(t0);
+        src.playbackRate.setValueAtTime(Math.max(0.25, currentRate), t0);
+        src.playbackRate.exponentialRampToValueAtTime(Math.max(0.25, targetRate), t0 + glideSec);
+        this.playZip(t0);
+        currentMidi = targetMidi;
+        currentRate = targetRate;
+      },
+      playZip: (t0) => this.playFretZip(instrumentId, t0),
+      release() {
+        // Let the plucked string ring out naturally with a soft sustain tail
+      },
+    };
+  }
+
+  /**
+   * Plays an expressive automated slide from startMidi to endMidi (e.g. fret 1 -> fret 4)
+   * and invokes onStep(midi, stepIndex, totalSteps) for synchronized fretboard animation.
+   */
+  playAutoSlide(startMidi, endMidi, instrumentId = 'guitar', stepMs = 88, onStep = null) {
+    const handle = this.startSlideNote(startMidi, instrumentId, 0.9);
+    const delta = endMidi - startMidi;
+    const steps = Math.abs(delta);
+    const dir = delta >= 0 ? 1 : -1;
+
+    if (onStep) onStep(startMidi, 0, steps);
+    const timers = [];
+
+    for (let i = 1; i <= steps; i++) {
+      const targetMidi = startMidi + i * dir;
+      const tid = setTimeout(() => {
+        handle.slideTo(targetMidi, Math.max(0.045, (stepMs * 0.72) / 1000));
+        if (onStep) onStep(targetMidi, i, steps);
+      }, i * stepMs);
+      timers.push(tid);
+    }
+
+    return () => timers.forEach((id) => clearTimeout(id));
+  }
+
+  /**
+   * Strums a chord object with realistic per-string stagger.
+   * mode: 'down' | 'up' | 'arpeggio' | 'chuck'
+   */
+  strumChord(chord, instrumentId = 'guitar', options = {}) {
+    const ctx = this.ensureContext();
+    const {
+      mode = 'down',
+      when = 0,
+      lowG = false,
+      velocity = 0.68,
+    } = options;
+
+    const startTime = when > 0 ? when : ctx.currentTime;
+
+    if (mode === 'chuck') {
+      const src = ctx.createBufferSource();
+      src.buffer = this.getChuckBuffer();
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(velocity * 0.85, startTime);
+      src.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(startTime);
+      return;
+    }
+
+    const tuning = getInstrumentTuning(instrumentId, lowG);
+    const activeNotes = [];
+    chord.frets.forEach((fret, idx) => {
+      if (fret >= 0 && tuning[idx]) {
+        activeNotes.push({
+          stringIndex: idx,
+          midi: tuning[idx].midi + fret,
+        });
+      }
+    });
+
+    if (mode === 'up') {
+      activeNotes.reverse();
+    }
+
+    const spacing =
+      mode === 'arpeggio'
+        ? 0.14
+        : mode === 'up'
+          ? 0.021
+          : instrumentId === 'ukulele'
+            ? 0.022
+            : 0.026;
+
+    const perStringGain = (velocity / Math.sqrt(Math.max(1, activeNotes.length))) * 1.15;
+
+    activeNotes.forEach((item, i) => {
+      const velScale = mode === 'up' ? 0.86 : 1 - i * 0.03;
+      this.playNoteMidi(item.midi, instrumentId, startTime + i * spacing, perStringGain * velScale);
+    });
+  }
+
+  /**
+   * Crisp woodblock metronome click scheduled at exact Web Audio time.
+   */
+  playClick(accent = false, when = 0) {
+    const ctx = this.ensureContext();
+    const startTime = when > 0 ? when : ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(accent ? 1040 : 720, startTime);
+    osc.frequency.exponentialRampToValueAtTime(accent ? 520 : 380, startTime + 0.035);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(accent ? 0.42 : 0.24, startTime + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.045);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(startTime);
+    osc.stop(startTime + 0.05);
+  }
+}
