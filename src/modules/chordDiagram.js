@@ -97,7 +97,7 @@ export function renderHorizontalFretboardSVG({
   const width = 820;
   const rowGap = numStrings === 6 ? 34 : 44;
   const padTop = 34;
-  const padBottom = 30;
+  const padBottom = 42;
   const height = padTop + (numStrings - 1) * rowGap + padBottom;
 
   const nutX = 96;
@@ -142,13 +142,13 @@ export function renderHorizontalFretboardSVG({
   }
 
   // Fret 0 (Open String) column label + Fret wires & fret numbers
-  svg += `<text x="32" y="${height - 8}" text-anchor="middle" class="fb-fret-num is-marker">0 (空弦)</text>`;
+  svg += `<text x="32" y="${height - 10}" text-anchor="middle" class="fb-fret-num is-marker">0 (空弦)</text>`;
   for (let f = 1; f <= fretsCount; f++) {
     const x = fretXs[f];
     svg += `<line x1="${x}" y1="${padTop - 16}" x2="${x}" y2="${padTop + (numStrings - 1) * rowGap + 16}" class="fb-fret-wire" />`;
     const numX = (fretXs[f - 1] + fretXs[f]) / 2;
     const highlightFretNum = inlayFrets.includes(f);
-    svg += `<text x="${numX}" y="${height - 8}" text-anchor="middle" class="fb-fret-num ${highlightFretNum ? 'is-marker' : ''}">${f}</text>`;
+    svg += `<text x="${numX}" y="${height - 10}" text-anchor="middle" class="fb-fret-num ${highlightFretNum ? 'is-marker' : ''}">${f}</text>`;
   }
 
   // Bone nut
