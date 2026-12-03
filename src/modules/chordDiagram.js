@@ -14,10 +14,16 @@ export function renderChordBoxSVG(chord, instrumentId, options = {}) {
   const numStrings = tuning.length;
   const numFrets = 4;
 
+  // Automatically shift fret window for high-position custom chords (e.g. frets 5..8)
+  const fretted = (chord.frets || []).filter((f) => f > 0);
+  const maxFret = fretted.length ? Math.max(...fretted) : 0;
+  const minFret = fretted.length ? Math.min(...fretted) : 1;
+  const baseFret = maxFret > numFrets ? minFret : 1;
+
   const width = compact ? 132 : 168;
   const height = compact ? 156 : 196;
-  const padLeft = compact ? 22 : 28;
-  const padRight = compact ? 22 : 28;
+  const padLeft = compact ? 24 : 30;
+  const padRight = compact ? 20 : 26;
   const padTop = compact ? 30 : 36;
   const padBottom = compact ? 22 : 26;
 
@@ -31,8 +37,13 @@ export function renderChordBoxSVG(chord, instrumentId, options = {}) {
 
   let svg = `<svg viewBox="0 0 ${width} ${height}" class="chord-box-svg" role="img" aria-label="${getChordName(chord, lang)}">`;
 
-  // Nut (thick bar at top)
-  svg += `<rect x="${padLeft - 1.5}" y="${padTop - 3}" width="${gridW + 3}" height="5" rx="1.5" class="cb-nut" />`;
+  // Nut (thick bar at top only when baseFret === 1; otherwise fret line + baseFret marker)
+  if (baseFret === 1) {
+    svg += `<rect x="${padLeft - 1.5}" y="${padTop - 3}" width="${gridW + 3}" height="5" rx="1.5" class="cb-nut" />`;
+  } else {
+    svg += `<line x1="${padLeft}" y1="${padTop}" x2="${padLeft + gridW}" y2="${padTop}" class="cb-fret" />`;
+    svg += `<text x="${padLeft - 6}" y="${padTop + fretGap * 0.62}" text-anchor="end" class="cb-base-fret">${baseFret}fr</text>`;
+  }
 
   // Fret lines
   for (let f = 1; f <= numFrets; f++) {
@@ -49,10 +60,10 @@ export function renderChordBoxSVG(chord, instrumentId, options = {}) {
   const dotR = compact ? 8.5 : 10.5;
   for (let s = 0; s < numStrings; s++) {
     const fret = chord.frets[s];
-    const finger = chord.fingers[s];
+    const finger = chord.fingers?.[s] || 0;
     const x = stringXs[s];
     const noteInfo = midiToNoteName(tuning[s].midi + Math.max(0, fret));
-    const isRoot = fret >= 0 && noteInfo.note === chord.root;
+    const isRoot = fret >= 0 && chord.root && noteInfo.note === chord.root;
 
     if (fret < 0) {
       // Muted X
@@ -60,12 +71,15 @@ export function renderChordBoxSVG(chord, instrumentId, options = {}) {
     } else if (fret === 0) {
       // Open O
       svg += `<circle cx="${x}" cy="${padTop - 14}" r="4.8" class="${isRoot ? 'cb-open-root' : 'cb-open'}" />`;
-    } else if (fret <= numFrets) {
-      const cy = padTop + (fret - 0.5) * fretGap;
-      const label = showNotes ? noteInfo.note : finger > 0 ? String(finger) : '';
-      svg += `<circle cx="${x}" cy="${cy}" r="${dotR}" class="${isRoot ? 'cb-dot-root' : 'cb-dot'}" />`;
-      if (label) {
-        svg += `<text x="${x}" y="${cy + 3.8}" text-anchor="middle" class="cb-dot-text">${label}</text>`;
+    } else {
+      const relFret = fret - baseFret + 1;
+      if (relFret >= 1 && relFret <= numFrets) {
+        const cy = padTop + (relFret - 0.5) * fretGap;
+        const label = showNotes ? noteInfo.note : finger > 0 ? String(finger) : '';
+        svg += `<circle cx="${x}" cy="${cy}" r="${dotR}" class="${isRoot ? 'cb-dot-root' : 'cb-dot'}" />`;
+        if (label) {
+          svg += `<text x="${x}" y="${cy + 3.8}" text-anchor="middle" class="cb-dot-text">${label}</text>`;
+        }
       }
     }
 
@@ -136,18 +150,14 @@ export function renderHorizontalFretboardSVG({
   // Wood fingerboard backdrop
   svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" class="fb-wood" />`;
 
-  // Right-hand acoustic body & soundhole Strum Zone
+  // Right-hand acoustic body & centered symmetric soundhole Strum Zone
   if (showStrumZone) {
-    const clipId = `fb-strum-clip-${instrumentId}`;
-    const holeCx = strumZoneX + strumZoneW * 0.62;
-    const holeR = Math.min(boardH * 0.34, 62);
-    svg += `<defs><clipPath id="${clipId}"><rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" /></clipPath></defs>`;
+    const holeCx = strumZoneX + strumZoneW / 2;
+    const holeR = Math.min(strumZoneW * 0.34, boardH * 0.27);
     svg += `<rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" class="fb-strum-body" />`;
-    svg += `<g clip-path="url(#${clipId})">`;
-    svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR + 9}" class="fb-soundhole-ring" />`;
+    svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR + 6}" class="fb-soundhole-ring" />`;
     svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR}" class="fb-soundhole" />`;
-    svg += `</g>`;
-    svg += `<text x="${strumZoneX + strumZoneW / 2}" y="${height - 10}" text-anchor="middle" class="fb-fret-num fb-strum-label">${lang === 'en' ? 'Strum ↕' : '扫弦区 ↕'}</text>`;
+    svg += `<text x="${holeCx}" y="${height - 10}" text-anchor="middle" class="fb-fret-num fb-strum-label">${lang === 'en' ? 'Strum ↕' : '扫弦区 ↕'}</text>`;
   }
 
   // Inlay markers at frets 3, 5, 7, 9, 12

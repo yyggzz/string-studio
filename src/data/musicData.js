@@ -83,6 +83,7 @@ export function getStringFretMidi(instrumentId, stringIndex, fret, lowG = false)
  */
 export const CHORDS = {
   guitar: [
+    // Level 1: Essential 8 Open Triads
     {
       id: 'C',
       name: 'C',
@@ -103,9 +104,9 @@ export const CHORDS = {
       level: 1,
       root: 'G',
       frets: [3, 2, 0, 0, 0, 3],
-      fingers: [2, 1, 0, 0, 0, 3],
-      tipZh: '中指按6弦3品、食指按5弦2品、无名指按1弦3品，手腕微微前探更轻松。',
-      tipEn: 'Middle on 6th/3rd, index on 5th/2nd, ring on 1st/3rd. Keep middle strings open.',
+      fingers: [3, 2, 0, 0, 0, 4],
+      tipZh: '推荐用 2-3-4 指（中指5弦2品、无名指6弦3品、小指1弦3品），腾出食指换 C/G7 最顺！纯新手也可先用 1-2-3 指过渡。',
+      tipEn: 'Recommended 2-3-4 fingering (middle on 5th/2nd, ring on 6th/3rd, pinky on 1st/3rd) frees your index finger for fast switches to C & G7 (1-2-3 also works).',
     },
     {
       id: 'D',
@@ -128,8 +129,8 @@ export const CHORDS = {
       root: 'E',
       frets: [0, 2, 2, 0, 0, 0],
       fingers: [0, 2, 3, 0, 0, 0],
-      tipZh: '吉他最容易上手的和弦！只需2根手指按5、4弦2品，6根弦全部可扫。',
-      tipEn: 'The easiest guitar chord! Just two fingers on strings 5 & 4, strum all 6 strings.',
+      tipZh: '吉他最容易上手的和弦！推荐用中指+无名指按5、4弦2品（方便秒变 E 和弦），6根弦全部可扫。',
+      tipEn: 'The easiest guitar chord! Use middle & ring on strings 5 & 4 so your index is ready for E major.',
     },
     {
       id: 'Am',
@@ -151,9 +152,9 @@ export const CHORDS = {
       level: 1,
       root: 'A',
       frets: [-1, 0, 2, 2, 2, 0],
-      fingers: [0, 0, 1, 2, 3, 0],
-      tipZh: '三根手指紧凑排在2品，尽量靠近右侧品丝，不要挡住1弦空弦。',
-      tipEn: 'Tuck three fingers neatly into fret 2, keeping string 1 ringing open.',
+      fingers: [0, 0, 2, 1, 3, 0],
+      tipZh: '推荐用 2-1-3 指（食指3弦、中指4弦、无名指2弦）或 1-2-3 并排按在2品，保持1弦空弦通透。',
+      tipEn: 'Use 2-1-3 (index tucked on string 3) or 1-2-3 across fret 2 so string 1 rings cleanly.',
     },
     {
       id: 'E',
@@ -172,13 +173,14 @@ export const CHORDS = {
       name: 'Dm',
       qualityZh: '小三和弦',
       qualityEn: 'Minor',
-      level: 2,
+      level: 1,
       root: 'D',
       frets: [-1, -1, 0, 2, 3, 1],
       fingers: [0, 0, 0, 2, 3, 1],
-      tipZh: '只扫4弦到1弦，带着淡淡的忧郁感，常见于民谣和流行慢歌。',
-      tipEn: 'Strum strings 4–1 only. Warm melancholic tone used in countless folk songs.',
+      tipZh: '只扫4弦到1弦（无名指或小指按2弦3品皆可），带着淡淡的忧郁感，民谣必备。',
+      tipEn: 'Strum strings 4–1 only (ring or pinky on 2nd/3rd). Warm melancholic tone for folk songs.',
     },
+    // Level 2: Pop, 7th, Sus & Barre Essentials
     {
       id: 'F',
       name: 'F (简易)',
@@ -189,8 +191,93 @@ export const CHORDS = {
       root: 'F',
       frets: [-1, -1, 3, 2, 1, 1],
       fingers: [0, 0, 3, 2, 1, 1],
-      tipZh: '新手友好版 F 和弦！食指轻轻同时按住1、2弦1品，先不用大横按。',
-      tipEn: 'Beginner-friendly F! Mini-barre strings 1 & 2 with your index finger—no full barre needed yet.',
+      tipZh: '新手友好版 F 和弦！食指轻轻同时按住1、2弦1品，先不用大横按，只扫4到1弦。',
+      tipEn: 'Beginner-friendly F! Mini-barre strings 1 & 2 with your index finger and strum strings 4–1.',
+    },
+    {
+      id: 'F_barre',
+      name: 'F (大横按)',
+      nameEn: 'F (Barre)',
+      qualityZh: '大横按大三',
+      qualityEn: 'Major Barre',
+      level: 2,
+      root: 'F',
+      frets: [1, 3, 3, 2, 1, 1],
+      fingers: [1, 3, 4, 2, 1, 1],
+      tipZh: '经典 E 型大横按！食指略微外侧滚转贴近1品品丝，大拇指抵在琴颈背面正中借力。',
+      tipEn: 'Classic E-shape barre! Roll your index slightly onto its bony edge right behind fret 1.',
+    },
+    {
+      id: 'Bm',
+      name: 'Bm',
+      qualityZh: '小横按/大横按',
+      qualityEn: 'Minor Barre',
+      level: 2,
+      root: 'B',
+      frets: [-1, 2, 4, 4, 3, 2],
+      fingers: [0, 1, 3, 4, 2, 1],
+      tipZh: 'D 调与 G 调流行歌高频和弦！食指横按 5–1 弦 2 品，其余三指呈 Am 指型。',
+      tipEn: 'Essential for songs in D & G! Barre strings 5–1 at fret 2 with an Am shape above it.',
+    },
+    {
+      id: 'Cadd9',
+      name: 'Cadd9',
+      qualityZh: '加九和弦',
+      qualityEn: 'Add9',
+      level: 2,
+      root: 'C',
+      frets: [-1, 3, 2, 0, 3, 3],
+      fingers: [0, 2, 1, 0, 3, 4],
+      tipZh: '现代流行民谣神器！无名指和小指稳稳锚定在1、2弦3品，与 G / Em7 / D 切换行云流水。',
+      tipEn: 'Modern acoustic staple! Anchor ring & pinky on strings 2 & 1 (fret 3) for effortless G/D switches.',
+    },
+    {
+      id: 'Em7',
+      name: 'Em7',
+      qualityZh: '小七和弦',
+      qualityEn: 'Minor 7th',
+      level: 2,
+      root: 'E',
+      frets: [0, 2, 2, 0, 3, 3],
+      fingers: [0, 1, 2, 0, 3, 4],
+      tipZh: '流行版 Em7，音色比普通 Em 更开阔晶莹，和 Cadd9、G 共用 3、4 指锚点！',
+      tipEn: 'Lush pop voicing of Em7—shares your ring & pinky anchor on fret 3 with G and Cadd9.',
+    },
+    {
+      id: 'Am7',
+      name: 'Am7',
+      qualityZh: '小七和弦',
+      qualityEn: 'Minor 7th',
+      level: 2,
+      root: 'A',
+      frets: [-1, 0, 2, 0, 1, 0],
+      fingers: [0, 0, 2, 0, 1, 0],
+      tipZh: '从 Am 抬起无名指就是 Am7！只需 2 根手指，声音温柔治愈。',
+      tipEn: 'Simply lift your ring finger off Am—only two fingers for a warm, dreamy minor 7th.',
+    },
+    {
+      id: 'Cmaj7',
+      name: 'Cmaj7',
+      qualityZh: '大七和弦',
+      qualityEn: 'Major 7th',
+      level: 2,
+      root: 'C',
+      frets: [-1, 3, 2, 0, 0, 0],
+      fingers: [0, 3, 2, 0, 0, 0],
+      tipZh: '从 C 和弦抬起食指就是 Cmaj7！浪漫抒情和日系/Indie 流行曲超常用。',
+      tipEn: 'Just lift your index finger from C! Effortless dreamy color for ballads and indie pop.',
+    },
+    {
+      id: 'Dsus4',
+      name: 'Dsus4',
+      qualityZh: '挂四和弦',
+      qualityEn: 'Sus4',
+      level: 2,
+      root: 'D',
+      frets: [-1, -1, 0, 2, 3, 3],
+      fingers: [0, 0, 0, 1, 3, 4],
+      tipZh: '在 D 和弦基础上把小指落在1弦3品即可，和 D 交替弹立刻有专业前奏感。',
+      tipEn: 'Drop your pinky onto string 1, fret 3 from a D chord for instant acoustic shimmer.',
     },
     {
       id: 'G7',
@@ -201,8 +288,8 @@ export const CHORDS = {
       root: 'G',
       frets: [3, 2, 0, 0, 0, 1],
       fingers: [3, 2, 0, 0, 0, 1],
-      tipZh: '带有很强的“想回到 C 和弦”的推进感，常放在段落结尾过渡。',
-      tipEn: 'Creates a strong musical pull back to C—great for turnarounds and endings.',
+      tipZh: '带有强烈的“想回到 C 和弦”的推进感；如果你 G 和弦用 2-3-4 指，换 G7 只需抬小指落食指！',
+      tipEn: 'Strong pull back to C—if you play G with fingers 2-3-4, just swap pinky for index on 1st/1st!',
     },
     {
       id: 'D7',
@@ -221,15 +308,52 @@ export const CHORDS = {
       name: 'A7',
       qualityZh: '属七和弦',
       qualityEn: 'Dominant 7th',
-      level: 1,
+      level: 2,
       root: 'A',
       frets: [-1, 0, 2, 0, 2, 0],
       fingers: [0, 0, 2, 0, 3, 0],
-      tipZh: '只需两根手指！比 A 和弦更宽松，声音带有清脆的蓝调色彩。',
+      tipZh: '只需两根手指（2、3指或1、2指均可）！比 A 和弦更宽松，带有清脆蓝调味。',
       tipEn: 'Only two fingers needed! Gives an instant bluesy, bright color.',
+    },
+    {
+      id: 'E7',
+      name: 'E7',
+      qualityZh: '属七和弦',
+      qualityEn: 'Dominant 7th',
+      level: 2,
+      root: 'E',
+      frets: [0, 2, 0, 1, 0, 0],
+      fingers: [0, 2, 0, 1, 0, 0],
+      tipZh: '在 E 和弦基础上抬起无名指即可！只要两根手指，蓝调和复古民谣神器。',
+      tipEn: 'Lift your ring finger off E major—just two fingers for a classic blues/folk turnaround.',
+    },
+    {
+      id: 'B7',
+      name: 'B7',
+      qualityZh: '属七和弦',
+      qualityEn: 'Dominant 7th',
+      level: 2,
+      root: 'B',
+      frets: [-1, 2, 1, 2, 0, 2],
+      fingers: [0, 2, 1, 3, 0, 4],
+      tipZh: 'E 调歌曲必学开放七和弦！2弦保持空弦，中指、无名指、小指分占5、3、1弦2品。',
+      tipEn: 'Must-know open chord for songs in E—keep string 2 open while 2-3-4 sit on fret 2.',
+    },
+    {
+      id: 'F#m',
+      name: 'F#m',
+      qualityZh: '大横按小三',
+      qualityEn: 'Minor Barre',
+      level: 2,
+      root: 'F#',
+      frets: [2, 4, 4, 2, 2, 2],
+      fingers: [1, 3, 4, 1, 1, 1],
+      tipZh: 'A 调与 D 调常用和弦！食指横按2品，无名指和小指按5、4弦4品（中指可轻压食指辅助发力）。',
+      tipEn: 'Staple of A & D major songs—barre fret 2 and stack ring & pinky on strings 5 & 4 (fret 4).',
     },
   ],
   ukulele: [
+    // Level 1: Essential Ukulele Chords
     {
       id: 'C',
       name: 'C',
@@ -239,7 +363,7 @@ export const CHORDS = {
       root: 'C',
       frets: [0, 0, 0, 3],
       fingers: [0, 0, 0, 3],
-      tipZh: '尤克里里第一课！只用无名指按1弦3品，留出食指和中指方便后续换和弦。',
+      tipZh: '尤克里里第一课！用无名指按1弦3品，留出食指和中指方便后续换 F、Am 和 G。',
       tipEn: 'Your very first ukulele chord! Use your ring finger on 1st string/3rd fret for easy switches.',
     },
     {
@@ -275,8 +399,8 @@ export const CHORDS = {
       root: 'G',
       frets: [0, 2, 3, 2],
       fingers: [0, 1, 3, 2],
-      tipZh: '经典小三角指型（和吉他 D 和弦形状相同），练熟它就能弹几百首流行歌！',
-      tipEn: 'Classic triangle shape—master this and you unlock hundreds of pop songs!',
+      tipZh: '经典小三角指型（食指3弦2品、中指1弦2品、无名指2弦3品），练熟它就能弹几百首流行歌！',
+      tipEn: 'Classic triangle shape (index 3rd/2nd, middle 1st/2nd, ring 2nd/3rd)—unlocks hundreds of songs!',
     },
     {
       id: 'Dm',
@@ -315,6 +439,19 @@ export const CHORDS = {
       tipEn: 'Middle on 4th/2nd, index on 3rd/1st—bright and effortless.',
     },
     {
+      id: 'C7',
+      name: 'C7',
+      qualityZh: '属七和弦',
+      qualityEn: 'Dominant 7th',
+      level: 1,
+      root: 'C',
+      frets: [0, 0, 0, 1],
+      fingers: [0, 0, 0, 1],
+      tipZh: '只需食指按1弦1品！夏威夷风情和 C → C7 → F 过渡超常用。',
+      tipEn: 'Just one index finger on 1st/1st! Iconic Hawaiian & C → C7 → F turnaround.',
+    },
+    // Level 2: Pop, 7th & Barre Ukulele Chords
+    {
       id: 'D',
       name: 'D',
       qualityZh: '大三和弦',
@@ -323,8 +460,8 @@ export const CHORDS = {
       root: 'D',
       frets: [2, 2, 2, 0],
       fingers: [1, 2, 3, 0],
-      tipZh: '三根手指并排按在4、3、2弦2品，注意别碰到最下面的1弦空弦。',
-      tipEn: 'Stack fingers 1-2-3 on fret 2 across strings 4, 3, and 2 while keeping string 1 open.',
+      tipZh: '三根手指并排按在4、3、2弦2品（或用2、3、4指），注意别碰到1弦空弦。',
+      tipEn: 'Stack fingers 1-2-3 (or 2-3-4) on fret 2 across strings 4, 3, 2 while keeping string 1 open.',
     },
     {
       id: 'Em',
@@ -339,6 +476,30 @@ export const CHORDS = {
       tipEn: 'A neat diagonal staircase across frets 2, 3, and 4—feels natural after a few reps.',
     },
     {
+      id: 'Cmaj7',
+      name: 'Cmaj7',
+      qualityZh: '大七和弦',
+      qualityEn: 'Major 7th',
+      level: 2,
+      root: 'C',
+      frets: [0, 0, 0, 2],
+      fingers: [0, 0, 0, 2],
+      tipZh: '只需中指按1弦2品！比 C 更柔和浪漫，非常适合抒情小清新歌曲。',
+      tipEn: 'One finger on string 1, fret 2—instantly dreamy and mellow.',
+    },
+    {
+      id: 'A7',
+      name: 'A7',
+      qualityZh: '属七和弦',
+      qualityEn: 'Dominant 7th',
+      level: 2,
+      root: 'A',
+      frets: [0, 1, 0, 0],
+      fingers: [0, 1, 0, 0],
+      tipZh: '只需食指按3弦1品！D 调和复古爵士/民谣高频过渡和弦。',
+      tipEn: 'Just one finger on string 3, fret 1—super handy for D-key and jazz turnarounds.',
+    },
+    {
       id: 'E7',
       name: 'E7',
       qualityZh: '属七和弦',
@@ -349,6 +510,30 @@ export const CHORDS = {
       fingers: [1, 2, 0, 3],
       tipZh: '比 E 大三和弦简单太多！夏威夷风情和复古流行歌超常用。',
       tipEn: 'Way easier than regular E major! Staple of Hawaiian and vintage pop grooves.',
+    },
+    {
+      id: 'D7',
+      name: 'D7',
+      qualityZh: '属七和弦',
+      qualityEn: 'Dominant 7th',
+      level: 2,
+      root: 'D',
+      frets: [2, 2, 2, 3],
+      fingers: [1, 1, 1, 2],
+      tipZh: '食指横按2品 + 中指按1弦3品，G 调歌曲结尾回 G 和弦超有味道！',
+      tipEn: 'Barre fret 2 with your index and add middle on 1st/3rd—classic pull back to G.',
+    },
+    {
+      id: 'Fm',
+      name: 'Fm',
+      qualityZh: '小三和弦',
+      qualityEn: 'Minor',
+      level: 2,
+      root: 'F',
+      frets: [1, 0, 1, 3],
+      fingers: [1, 0, 2, 4],
+      tipZh: 'C 调歌曲超催泪的离调和弦（F → Fm → C）！食指4弦1品、中指2弦1品、小指1弦3品。',
+      tipEn: 'Iconic emotional color (F → Fm → C)! Index 4th/1st, middle 2nd/1st, pinky 1st/3rd.',
     },
     {
       id: 'Bb',
@@ -362,6 +547,18 @@ export const CHORDS = {
       fingers: [3, 2, 1, 1],
       tipZh: '食指轻轻小横按1、2弦1品，搭配中指和无名指，F 调歌曲必学和弦。',
       tipEn: 'Mini-barre strings 1 & 2 at fret 1 with your index finger—key chord for songs in F.',
+    },
+    {
+      id: 'Bm',
+      name: 'Bm',
+      qualityZh: '大横按小三',
+      qualityEn: 'Minor Barre',
+      level: 2,
+      root: 'B',
+      frets: [4, 2, 2, 2],
+      fingers: [3, 1, 1, 1],
+      tipZh: '食指横按2品 + 无名指按4弦4品，D 调与 G 调流行歌高频和弦。',
+      tipEn: 'Barre fret 2 with index and place ring finger on string 4, fret 4.',
     },
   ],
 };
@@ -584,4 +781,133 @@ export function getChordName(chord, lang = 'zh') {
 export function getStringLabel(str, lang = 'zh') {
   if (!str) return '';
   return lang === 'en' && str.labelEn ? str.labelEn : str.label;
+}
+
+const CHORD_FORMULAS = [
+  // Triads & Power
+  { suffix: '', qualityZh: '大三和弦', qualityEn: 'Major', intervals: [0, 4, 7], priority: 1 },
+  { suffix: 'm', qualityZh: '小三和弦', qualityEn: 'Minor', intervals: [0, 3, 7], priority: 1 },
+  { suffix: '5', qualityZh: '强力五和弦', qualityEn: 'Power Chord', intervals: [0, 7], priority: 2 },
+  { suffix: 'sus2', qualityZh: '挂二和弦', qualityEn: 'Suspended 2nd', intervals: [0, 2, 7], priority: 2 },
+  { suffix: 'sus4', qualityZh: '挂四和弦', qualityEn: 'Suspended 4th', intervals: [0, 5, 7], priority: 2 },
+  { suffix: 'dim', qualityZh: '减三和弦', qualityEn: 'Diminished', intervals: [0, 3, 6], priority: 3 },
+  { suffix: 'aug', qualityZh: '增三和弦', qualityEn: 'Augmented', intervals: [0, 4, 8], priority: 3 },
+  // 7th, 6th, Add9
+  { suffix: '7', qualityZh: '属七和弦', qualityEn: 'Dominant 7th', intervals: [0, 4, 7, 10], priority: 2 },
+  { suffix: 'maj7', qualityZh: '大七和弦', qualityEn: 'Major 7th', intervals: [0, 4, 7, 11], priority: 2 },
+  { suffix: 'm7', qualityZh: '小七和弦', qualityEn: 'Minor 7th', intervals: [0, 3, 7, 10], priority: 2 },
+  { suffix: 'add9', qualityZh: '加九和弦', qualityEn: 'Add9', intervals: [0, 2, 4, 7], priority: 3 },
+  { suffix: 'madd9', qualityZh: '小加九和弦', qualityEn: 'Minor Add9', intervals: [0, 2, 3, 7], priority: 3 },
+  { suffix: '6', qualityZh: '大六和弦', qualityEn: 'Major 6th', intervals: [0, 4, 7, 9], priority: 3 },
+  { suffix: 'm6', qualityZh: '小六和弦', qualityEn: 'Minor 6th', intervals: [0, 3, 7, 9], priority: 3 },
+  { suffix: '7sus4', qualityZh: '属七挂四', qualityEn: '7sus4', intervals: [0, 5, 7, 10], priority: 3 },
+  { suffix: 'mMaj7', qualityZh: '小大七和弦', qualityEn: 'Minor Major 7th', intervals: [0, 3, 7, 11], priority: 4 },
+  { suffix: 'm7b5', qualityZh: '半减七和弦', qualityEn: 'Half-Diminished 7th', intervals: [0, 3, 6, 10], priority: 4 },
+  { suffix: 'dim7', qualityZh: '减七和弦', qualityEn: 'Diminished 7th', intervals: [0, 3, 6, 9], priority: 4 },
+  // 9th chords
+  { suffix: '9', qualityZh: '属九和弦', qualityEn: 'Dominant 9th', intervals: [0, 2, 4, 7, 10], priority: 4 },
+  { suffix: 'maj9', qualityZh: '大九和弦', qualityEn: 'Major 9th', intervals: [0, 2, 4, 7, 11], priority: 4 },
+  { suffix: 'm9', qualityZh: '小九和弦', qualityEn: 'Minor 9th', intervals: [0, 2, 3, 7, 10], priority: 4 },
+  // Common shell (no-5) 7th voicings on guitar & 4-string ukulele
+  { suffix: 'maj7', qualityZh: '大七和弦 (省五音)', qualityEn: 'Major 7th (no5)', intervals: [0, 4, 11], priority: 5 },
+  { suffix: '7', qualityZh: '属七和弦 (省五音)', qualityEn: 'Dominant 7th (no5)', intervals: [0, 4, 10], priority: 5 },
+  { suffix: 'm7', qualityZh: '小七和弦 (省五音)', qualityEn: 'Minor 7th (no5)', intervals: [0, 3, 10], priority: 5 },
+];
+
+/**
+ * Automatically identifies a chord name, root, bass note, and constituent notes
+ * from an arbitrary frets array (e.g. [-1, 3, 2, 0, 0, 0] -> Cmaj7).
+ */
+export function identifyChord(frets, instrumentId, lowG = false) {
+  const tuning = getInstrumentTuning(instrumentId, lowG);
+  const midis = [];
+  frets.forEach((f, idx) => {
+    if (f >= 0 && tuning[idx]) {
+      midis.push(tuning[idx].midi + f);
+    }
+  });
+
+  if (midis.length === 0) {
+    return {
+      matched: false,
+      empty: true,
+      name: '—',
+      root: '',
+      bass: '',
+      notes: [],
+      qualityZh: '全部闷音',
+      qualityEn: 'All Muted',
+    };
+  }
+
+  midis.sort((a, b) => a - b);
+  const bassPc = ((midis[0] % 12) + 12) % 12;
+  const bassNote = NOTE_NAMES[bassPc];
+
+  const uniquePcs = [];
+  for (const m of midis) {
+    const pc = ((m % 12) + 12) % 12;
+    if (!uniquePcs.includes(pc)) uniquePcs.push(pc);
+  }
+  const notes = uniquePcs.map((pc) => NOTE_NAMES[pc]);
+
+  if (uniquePcs.length === 1) {
+    return {
+      matched: true,
+      empty: false,
+      name: bassNote,
+      root: bassNote,
+      bass: bassNote,
+      notes,
+      qualityZh: '单音 / 八度',
+      qualityEn: 'Single Note / Octave',
+    };
+  }
+
+  const useSlashBass = !(instrumentId === 'ukulele' && !lowG);
+
+  let best = null;
+  for (const candidateRoot of uniquePcs) {
+    const relSet = uniquePcs
+      .map((pc) => (pc - candidateRoot + 12) % 12)
+      .sort((a, b) => a - b);
+    const relKey = relSet.join(',');
+
+    for (const form of CHORD_FORMULAS) {
+      if (form.intervals.join(',') === relKey) {
+        const isRootBass = candidateRoot === bassPc;
+        // Prefer exact root-in-bass voicings and simpler chord types
+        const score = form.priority * 10 + (isRootBass ? 0 : useSlashBass ? 18 : 4);
+        if (!best || score < best.score) {
+          const rootName = NOTE_NAMES[candidateRoot];
+          const baseName = `${rootName}${form.suffix}`;
+          const isSlash = useSlashBass && !isRootBass;
+          best = {
+            score,
+            matched: true,
+            empty: false,
+            name: isSlash ? `${baseName}/${bassNote}` : baseName,
+            root: rootName,
+            bass: bassNote,
+            notes,
+            qualityZh: isSlash ? `${form.qualityZh} · ${bassNote} 低音转位` : form.qualityZh,
+            qualityEn: isSlash ? `${form.qualityEn} (${bassNote} Bass)` : form.qualityEn,
+          };
+        }
+      }
+    }
+  }
+
+  if (best) return best;
+
+  return {
+    matched: false,
+    empty: false,
+    name: notes.join(' · '),
+    root: bassNote,
+    bass: bassNote,
+    notes,
+    qualityZh: '自定义自由和声',
+    qualityEn: 'Custom Voicing',
+  };
 }

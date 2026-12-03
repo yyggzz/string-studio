@@ -1,33 +1,99 @@
 /**
- * Tab 1: Interactive Playable Fretboard & Beginner Chord Library
+ * Tab 1: Interactive Playable Fretboard, Expanded Chord Library & Custom Chord Builder
  * Clean real-guitar two-zone physics:
- * - Left-Hand Fretboard (0..12 frets): click any fret to hear that exact note, drag ↔ to slide,
- *   or swipe ↕ to sweep across those exact frets.
+ * - Left-Hand Fretboard (0..12 frets):
+ *     * Normal/Free Play: click any fret to hear that exact note, drag ↔ to slide, swipe ↕ to sweep frets.
+ *     * Custom Chord Builder: click any fret to place/remove finger dots, click column 0 to toggle Open/Muted,
+ *       with real-time music-theory chord identification and local custom chord saving.
  * - Right-Hand Soundhole Strum Zone: tap or swipe ↕ across any subset of strings to strum
- *   the active chord (or open strings in Free Play mode) cleanly from the very first string.
+ *   the active/custom chord (or open strings in Free Play mode) cleanly from the very first string.
  */
 
-import { CHORDS, findChord, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+import {
+  CHORDS,
+  findChord,
+  getChordName,
+  getInstrumentTuning,
+  identifyChord,
+  midiToNoteName,
+} from '../data/musicData.js';
 import { renderChordBoxSVG, renderHorizontalFretboardSVG } from './chordDiagram.js';
+
+const CUSTOM_CHORDS_KEY = 'fretflow_custom_chords_v1';
 
 export function createFretboardView(app) {
   let selectedChordId = 'C';
-  let freePlayMode = false;
+  let viewMode = 'chord'; // 'chord' | 'free' | 'custom'
   let showNotes = false;
   let lastPluckedLabel = '';
   let lastLang = app.state.lang;
 
+  // Custom chord frets per instrument
+  const customFretsByInst = {
+    guitar: [-1, 3, 2, 0, 0, 0], // Cmaj7 starter example when user enters Custom mode from blank
+    ukulele: [0, 0, 0, 2],
+  };
+
+  function loadCustomChords() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CHORDS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function persistCustomChords(list) {
+    try {
+      localStorage.setItem(CUSTOM_CHORDS_KEY, JSON.stringify(list));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function getSavedCustomChords(inst) {
+    return loadCustomChords().filter((c) => c.instrument === inst);
+  }
+
+  function buildCustomChordObj(inst) {
+    const frets = customFretsByInst[inst];
+    const detected = identifyChord(frets, inst, app.state.lowG);
+    return {
+      id: '__custom_draft__',
+      name: detected.name,
+      nameEn: detected.name,
+      qualityZh: detected.qualityZh,
+      qualityEn: detected.qualityEn,
+      root: detected.root,
+      frets: [...frets],
+      fingers: Array(frets.length).fill(0),
+      detected,
+    };
+  }
+
   function getActiveChord() {
-    if (freePlayMode) return null;
-    const list = CHORDS[app.state.instrument];
+    const inst = app.state.instrument;
+    if (viewMode === 'free') return null;
+    if (viewMode === 'custom') return buildCustomChordObj(inst);
+
+    const saved = getSavedCustomChords(inst);
+    const savedHit = saved.find((c) => c.id === selectedChordId);
+    if (savedHit) {
+      const detected = identifyChord(savedHit.frets, inst, app.state.lowG);
+      return { ...savedHit, detected };
+    }
+
+    const list = CHORDS[inst];
     if (!list.some((c) => c.id === selectedChordId)) {
       selectedChordId = list[0].id;
     }
-    return findChord(app.state.instrument, selectedChordId);
+    const base = findChord(inst, selectedChordId);
+    const detected = identifyChord(base.frets, inst, app.state.lowG);
+    return { ...base, detected };
   }
 
   function stop() {
-    // No persistent timers to clean up
+    // No persistent timers
   }
 
   function render(container) {
@@ -40,6 +106,7 @@ export function createFretboardView(app) {
     }
     const inst = app.state.instrument;
     const chords = CHORDS[inst];
+    const savedCustom = getSavedCustomChords(inst);
     const activeChord = getActiveChord();
     const tuning = getInstrumentTuning(inst, app.state.lowG);
 
@@ -49,13 +116,30 @@ export function createFretboardView(app) {
     const renderChordButtons = (items) =>
       items
         .map((c) => {
-          const isActive = !freePlayMode && activeChord && activeChord.id === c.id;
+          const isActive = viewMode === 'chord' && activeChord && activeChord.id === c.id;
           return `<button type="button" class="chord-chip ${isActive ? 'is-active' : ''}" data-chord-id="${c.id}">
             <span class="chord-chip-name">${getChordName(c, lang)}</span>
             <span class="chord-chip-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
           </button>`;
         })
         .join('');
+
+    const renderSavedCustomButtons = (items) =>
+      items
+        .map((c) => {
+          const isActive = viewMode === 'chord' && activeChord && activeChord.id === c.id;
+          return `<div class="chord-chip-wrap">
+            <button type="button" class="chord-chip ${isActive ? 'is-active' : ''}" data-chord-id="${c.id}">
+              <span class="chord-chip-name">${c.name}</span>
+              <span class="chord-chip-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
+            </button>
+            <button type="button" class="chord-chip-del" data-del-custom="${c.id}" title="Delete" aria-label="Delete">×</button>
+          </div>`;
+        })
+        .join('');
+
+    const defaultHint = viewMode === 'custom' ? t.customHint : t.openStringHint;
+    const detectedNotesStr = activeChord?.detected?.notes?.length ? activeChord.detected.notes.join(' · ') : '—';
 
     container.innerHTML = `
       <div class="section-header">
@@ -66,13 +150,14 @@ export function createFretboardView(app) {
         <div class="toolbar-pills">
           <button type="button" class="btn-pill ${!showNotes ? 'is-active' : ''}" id="fb-mode-fingers">${t.showFingers}</button>
           <button type="button" class="btn-pill ${showNotes ? 'is-active' : ''}" id="fb-mode-notes">${t.showNotes}</button>
-          <button type="button" class="btn-pill ${freePlayMode ? 'is-active' : ''}" id="fb-mode-free">${t.clearFret}</button>
+          <button type="button" class="btn-pill ${viewMode === 'custom' ? 'is-active' : ''}" id="fb-mode-custom">✦ ${t.customMode}</button>
+          <button type="button" class="btn-pill ${viewMode === 'free' ? 'is-active' : ''}" id="fb-mode-free">${t.clearFret}</button>
         </div>
       </div>
 
       <div class="fretboard-stage card">
         <div class="fretboard-topbar">
-          <span class="hint-text">${lastPluckedLabel || t.openStringHint}</span>
+          <span class="hint-text">${lastPluckedLabel || defaultHint}</span>
           <div class="strum-actions">
             <button type="button" class="btn-primary" id="fb-strum-down">${t.strumDown}</button>
             <button type="button" class="btn-secondary" id="fb-strum-up">${t.strumUp}</button>
@@ -85,7 +170,7 @@ export function createFretboardView(app) {
             instrumentId: inst,
             lowG: app.state.lowG,
             activeChord,
-            showNotes,
+            showNotes: viewMode === 'custom' ? true : showNotes,
             clickable: true,
             showStrumZone: true,
             lang,
@@ -101,32 +186,68 @@ export function createFretboardView(app) {
       <div class="fretboard-bottom-grid">
         <div class="card chord-detail-card">
           ${
-            activeChord
+            viewMode === 'custom'
               ? `
                 <div class="chord-detail-head">
                   <div>
-                    <div class="chord-big-title">${getChordName(activeChord, lang)}</div>
+                    <div class="chord-big-title">${activeChord.name}</div>
                     <div class="chord-quality">${lang === 'zh' ? activeChord.qualityZh : activeChord.qualityEn}</div>
                   </div>
                   <div class="chord-diagram-wrap">
-                    ${renderChordBoxSVG(activeChord, inst, { showNotes, lowG: app.state.lowG, lang })}
+                    ${renderChordBoxSVG(activeChord, inst, { showNotes: true, lowG: app.state.lowG, lang })}
                   </div>
                 </div>
+                <div class="detected-notes-line">${t.notesLabel}: <strong>${detectedNotesStr}</strong></div>
                 <div class="tip-box">
-                  <div class="tip-label">${t.beginnerTip}</div>
-                  <p class="tip-body">${lang === 'zh' ? activeChord.tipZh : activeChord.tipEn}</p>
+                  <div class="tip-label">${t.customTipTitle}</div>
+                  <p class="tip-body">${t.customHint}</p>
+                  <div class="custom-builder-actions">
+                    <button type="button" class="btn-pill" id="fb-custom-open">${t.allOpen}</button>
+                    <button type="button" class="btn-pill" id="fb-custom-mute">${t.allMuted}</button>
+                  </div>
+                  <div class="custom-save-row">
+                    <input type="text" id="fb-custom-name" class="text-input" placeholder="${t.customNamePlaceholder}" maxlength="20" />
+                    <button type="button" class="btn-primary" id="fb-custom-save">${t.saveCustom}</button>
+                  </div>
                 </div>
               `
-              : `
-                <div class="freeplay-notice">
-                  <div class="chord-big-title">${t.clearFret}</div>
-                  <p class="tip-body">${t.openStringHint}</p>
-                </div>
-              `
+              : activeChord
+                ? `
+                  <div class="chord-detail-head">
+                    <div>
+                      <div class="chord-big-title">${getChordName(activeChord, lang)}</div>
+                      <div class="chord-quality">${lang === 'zh' ? activeChord.qualityZh : activeChord.qualityEn}</div>
+                    </div>
+                    <div class="chord-diagram-wrap">
+                      ${renderChordBoxSVG(activeChord, inst, { showNotes, lowG: app.state.lowG, lang })}
+                    </div>
+                  </div>
+                  <div class="detected-notes-line">${t.notesLabel}: <strong>${detectedNotesStr}</strong></div>
+                  <div class="tip-box">
+                    <div class="tip-label">${t.beginnerTip}</div>
+                    <p class="tip-body">${(lang === 'zh' ? activeChord.tipZh : activeChord.tipEn) || t.openStringHint}</p>
+                  </div>
+                `
+                : `
+                  <div class="freeplay-notice">
+                    <div class="chord-big-title">${t.clearFret}</div>
+                    <p class="tip-body">${t.openStringHint}</p>
+                  </div>
+                `
           }
         </div>
 
         <div class="card chord-library-card">
+          ${
+            savedCustom.length
+              ? `
+                <div class="library-group">
+                  <div class="group-label">${t.myCustomChords}</div>
+                  <div class="chord-grid">${renderSavedCustomButtons(savedCustom)}</div>
+                </div>
+              `
+              : ''
+          }
           <div class="library-group">
             <div class="group-label">${t.level1}</div>
             <div class="chord-grid">${renderChordButtons(lvl1)}</div>
@@ -226,11 +347,79 @@ export function createFretboardView(app) {
       render(container);
     });
     container.querySelector('#fb-mode-free')?.addEventListener('click', () => {
-      freePlayMode = !freePlayMode;
+      viewMode = viewMode === 'free' ? 'chord' : 'free';
+      lastPluckedLabel = '';
+      render(container);
+    });
+    container.querySelector('#fb-mode-custom')?.addEventListener('click', () => {
+      if (viewMode === 'custom') {
+        viewMode = 'chord';
+      } else {
+        // Seed custom builder from currently selected chord if coming from chord mode
+        if (viewMode === 'chord' && activeChord) {
+          customFretsByInst[inst] = [...activeChord.frets];
+        } else if (viewMode === 'free') {
+          customFretsByInst[inst] = Array(totalStrings).fill(0);
+        }
+        viewMode = 'custom';
+      }
+      lastPluckedLabel = '';
       render(container);
     });
 
-    // Bind strum controls (works in both Chord mode and Free Play open-strings mode)
+    // Custom builder quick buttons
+    container.querySelector('#fb-custom-open')?.addEventListener('click', () => {
+      customFretsByInst[inst] = Array(totalStrings).fill(0);
+      lastPluckedLabel = '';
+      render(container);
+    });
+    container.querySelector('#fb-custom-mute')?.addEventListener('click', () => {
+      customFretsByInst[inst] = Array(totalStrings).fill(-1);
+      lastPluckedLabel = '';
+      render(container);
+    });
+    container.querySelector('#fb-custom-save')?.addEventListener('click', () => {
+      const draft = buildCustomChordObj(inst);
+      if (draft.detected.empty) return;
+      const input = container.querySelector('#fb-custom-name');
+      const customName = (input?.value || '').trim() || draft.name;
+      const list = loadCustomChords();
+      const newChord = {
+        id: `custom_${Date.now()}`,
+        instrument: inst,
+        name: customName,
+        nameEn: customName,
+        qualityZh: draft.qualityZh,
+        qualityEn: draft.qualityEn,
+        root: draft.root,
+        frets: [...draft.frets],
+        fingers: Array(totalStrings).fill(0),
+        tipZh: `自定义和弦 · 组成音：${draft.detected.notes.join(' · ')}`,
+        tipEn: `Custom chord · Notes: ${draft.detected.notes.join(' · ')}`,
+      };
+      list.unshift(newChord);
+      persistCustomChords(list.slice(0, 30));
+      selectedChordId = newChord.id;
+      viewMode = 'chord';
+      lastPluckedLabel = '';
+      render(container);
+    });
+
+    // Delete saved custom chord
+    container.querySelectorAll('[data-del-custom]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const delId = btn.dataset.delCustom;
+        const filtered = loadCustomChords().filter((c) => c.id !== delId);
+        persistCustomChords(filtered);
+        if (selectedChordId === delId) {
+          selectedChordId = CHORDS[inst][0].id;
+        }
+        render(container);
+      });
+    });
+
+    // Bind strum controls (works in Chord, Custom, and Free Play modes!)
     const playActive = (mode) => {
       const chord = getActiveChord();
       const targetChord = chord || { frets: Array(totalStrings).fill(0) };
@@ -240,7 +429,7 @@ export function createFretboardView(app) {
         onStringTrigger: (sIdx) => vibrateString(sIdx),
       });
       app.recordPractice(2);
-      if (chord) {
+      if (chord && viewMode === 'chord' && !chord.id.startsWith('custom_')) {
         app.trackChordStrum?.(chord.id);
       }
     };
@@ -252,7 +441,8 @@ export function createFretboardView(app) {
     container.querySelectorAll('[data-chord-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedChordId = btn.dataset.chordId;
-        freePlayMode = false;
+        viewMode = 'chord';
+        lastPluckedLabel = '';
         const chord = getActiveChord();
         if (chord) {
           app.synth.strumChord(chord, inst, {
@@ -261,7 +451,9 @@ export function createFretboardView(app) {
             onStringTrigger: (sIdx) => vibrateString(sIdx),
           });
           app.recordPractice(1);
-          app.trackChordStrum?.(chord.id);
+          if (!chord.id.startsWith('custom_')) {
+            app.trackChordStrum?.(chord.id);
+          }
         }
         render(container);
       });
@@ -269,12 +461,6 @@ export function createFretboardView(app) {
 
     // =========================================================================
     // Two-Zone Real-Guitar Pointer Handling
-    // 1) Right-Hand Soundhole Strum Zone (.fb-strum-hit):
-    //    Always plays active chord's voicing (or open strings in Free Play mode),
-    //    skipping muted X strings, with vertical swipe across any subset of strings!
-    // 2) Left-Hand Fretboard (.fb-hit-zone, frets 0..12):
-    //    Always plays the exact pressed fret (e.g. 5th string 5th fret = D3),
-    //    supports horizontal drag-to-slide and vertical sweep across those frets!
     // =========================================================================
     let gesture = null;
 
@@ -324,7 +510,7 @@ export function createFretboardView(app) {
     function pluckRightHandString(stringIdx, goingTowardTreble, strumSvgX) {
       const chord = getActiveChord();
       const fretToPlay = chord ? chord.frets[stringIdx] : 0;
-      if (fretToPlay < 0) return null; // muted string in active chord
+      if (fretToPlay < 0) return null;
 
       const midi = tuning[stringIdx].midi + fretToPlay;
       const noteInfo = midiToNoteName(midi);
@@ -397,7 +583,7 @@ export function createFretboardView(app) {
       });
     });
 
-    // --- Zone 2: Left-Hand Fretboard (exact frets 0..12) ---
+    // --- Zone 2: Left-Hand Fretboard ---
     container.querySelectorAll('.fb-hit-zone').forEach((zone) => {
       zone.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -406,8 +592,30 @@ export function createFretboardView(app) {
         const startFret = Number(zone.dataset.fret);
         const startMidi = Number(zone.dataset.midi);
         const displayString = totalStrings - stringIdx;
-        const startInfo = midiToNoteName(startMidi);
 
+        // Custom Chord Builder Mode: click fret to toggle finger dot, click col 0 to toggle Open/Muted!
+        if (viewMode === 'custom') {
+          const curFret = customFretsByInst[inst][stringIdx];
+          let nextFret;
+          if (startFret === 0) {
+            nextFret = curFret === 0 ? -1 : 0;
+          } else {
+            nextFret = curFret === startFret ? 0 : startFret;
+          }
+          customFretsByInst[inst][stringIdx] = nextFret;
+          if (nextFret >= 0) {
+            app.synth.playNoteMidi(tuning[stringIdx].midi + nextFret, inst, 0, 0.85);
+          }
+          const updated = buildCustomChordObj(inst);
+          lastPluckedLabel =
+            lang === 'zh'
+              ? `已更新 ${displayString}弦 → 识别和弦：${updated.name}（${updated.qualityZh}）`
+              : `Updated String ${displayString} → Detected: ${updated.name} (${updated.qualityEn})`;
+          render(container);
+          return;
+        }
+
+        const startInfo = midiToNoteName(startMidi);
         const handle = app.synth.startSlideNote(startMidi, inst, 0.86);
         vibrateString(stringIdx);
         drawSlideOverlay(stringIdx, startFret, startFret, startInfo.note);
@@ -422,7 +630,7 @@ export function createFretboardView(app) {
         gesture = {
           pointerId: e.pointerId,
           zone: 'fret',
-          mode: 'pending', // 'pending' | 'slide' | 'fretStrum'
+          mode: 'pending',
           startX: e.clientX,
           startY: e.clientY,
           strumSvgX: startSvgX,
@@ -457,7 +665,7 @@ export function createFretboardView(app) {
         if (curStr === null || curStr === gesture.lastStrumString) return;
 
         const fromIdx = gesture.lastStrumString;
-        const step = curStr > fromIdx ? 1 : -1; // +1 = thick->thin (downstroke), -1 = thin->thick (upstroke)
+        const step = curStr > fromIdx ? 1 : -1;
         const goingTowardTreble = step > 0;
 
         for (let s = fromIdx + step; step > 0 ? s <= curStr : s >= curStr; s += step) {
@@ -548,7 +756,8 @@ export function createFretboardView(app) {
           drawStrumOverlay(gesture.strumPoints);
           const endDisplay = totalStrings - toIdx;
           const dirIcon = goingTowardTreble ? '↓' : '↑';
-          const fretLbl = hit.fret === 0 ? (lang === 'zh' ? '空弦' : 'Open') : lang === 'zh' ? `${hit.fret}品` : `Fret ${hit.fret}`;
+          const fretLbl =
+            hit.fret === 0 ? (lang === 'zh' ? '空弦' : 'Open') : lang === 'zh' ? `${hit.fret}品` : `Fret ${hit.fret}`;
           setHint(
             lang === 'zh'
               ? `品格扫弦 ${dirIcon}（${fretLbl}）：${gesture.firstStrumDisplay}弦 → ${endDisplay}弦（共 ${gesture.strumCount} 根弦）`
@@ -564,7 +773,9 @@ export function createFretboardView(app) {
       if ((gesture.zone === 'strum' || gesture.mode === 'fretStrum') && gesture.strumCount >= 2) {
         app.recordPractice(1);
         const ch = getActiveChord();
-        if (ch && gesture.zone === 'strum') app.trackChordStrum?.(ch.id);
+        if (ch && gesture.zone === 'strum' && viewMode === 'chord' && !ch.id.startsWith('custom_')) {
+          app.trackChordStrum?.(ch.id);
+        }
       }
       gesture = null;
       setTimeout(() => {
@@ -581,7 +792,7 @@ export function createFretboardView(app) {
     stop,
     selectChord(chordId) {
       selectedChordId = chordId;
-      freePlayMode = false;
+      viewMode = 'chord';
     },
   };
 }
