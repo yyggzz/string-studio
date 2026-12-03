@@ -1,8 +1,10 @@
 /**
  * Tab 1: Interactive Playable Fretboard & Beginner Chord Library
- * Supports single-note plucking, open strings (0品), horizontal drag-to-slide along a string,
- * vertical swipe-to-strum across any subset of strings, and Down/Up/Arpeggio playback in both
- * Chord and Free Play modes.
+ * Clean real-guitar two-zone physics:
+ * - Left-Hand Fretboard (0..12 frets): click any fret to hear that exact note, drag ↔ to slide,
+ *   or swipe ↕ to sweep across those exact frets.
+ * - Right-Hand Soundhole Strum Zone: tap or swipe ↕ across any subset of strings to strum
+ *   the active chord (or open strings in Free Play mode) cleanly from the very first string.
  */
 
 import { CHORDS, findChord, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
@@ -85,6 +87,7 @@ export function createFretboardView(app) {
             activeChord,
             showNotes,
             clickable: true,
+            showStrumZone: true,
             lang,
           })}
         </div>
@@ -167,6 +170,20 @@ export function createFretboardView(app) {
       return { cx: Number(z.dataset.cx), cy: Number(z.dataset.cy) };
     }
 
+    function clientXToSvgX(clientX) {
+      if (!svgEl) return 0;
+      const rect = svgEl.getBoundingClientRect();
+      const vb = svgEl.viewBox?.baseVal;
+      const vbW = vb && vb.width ? vb.width : 908;
+      if (!rect.width) return 0;
+      return Math.max(16, Math.min(vbW - 16, ((clientX - rect.left) / rect.width) * vbW));
+    }
+
+    function getStringY(stringIdx) {
+      const z = svgEl?.querySelector(`.fb-hit-zone[data-string="${stringIdx}"]`);
+      return z ? Number(z.dataset.cy) : null;
+    }
+
     function drawSlideOverlay(stringIdx, startFret, currentFret, labelText) {
       if (!slideLayer) return;
       const p0 = getZoneCenter(stringIdx, startFret);
@@ -213,7 +230,7 @@ export function createFretboardView(app) {
       render(container);
     });
 
-    // Bind strum controls (works in both Chord mode and Free Play open-strings mode!)
+    // Bind strum controls (works in both Chord mode and Free Play open-strings mode)
     const playActive = (mode) => {
       const chord = getActiveChord();
       const targetChord = chord || { frets: Array(totalStrings).fill(0) };
@@ -250,13 +267,30 @@ export function createFretboardView(app) {
       });
     });
 
-    // Smart pointer interaction:
-    // - Tap/click any fret -> pluck that exact note
-    // - Drag horizontally along a string -> smooth Slide
-    // - Swipe vertically across strings -> real-time Strum across ONLY the strings you cross!
+    // =========================================================================
+    // Two-Zone Real-Guitar Pointer Handling
+    // 1) Right-Hand Soundhole Strum Zone (.fb-strum-hit):
+    //    Always plays active chord's voicing (or open strings in Free Play mode),
+    //    skipping muted X strings, with vertical swipe across any subset of strings!
+    // 2) Left-Hand Fretboard (.fb-hit-zone, frets 0..12):
+    //    Always plays the exact pressed fret (e.g. 5th string 5th fret = D3),
+    //    supports horizontal drag-to-slide and vertical sweep across those frets!
+    // =========================================================================
     let gesture = null;
 
-    function findHitAtPoint(clientX, clientY) {
+    function findStringAtClientY(clientY) {
+      if (!svgEl) return null;
+      const zones = svgEl.querySelectorAll('.fb-strum-hit');
+      for (const z of zones) {
+        const rect = z.getBoundingClientRect();
+        if (clientY >= rect.top && clientY <= rect.bottom) {
+          return Number(z.dataset.string);
+        }
+      }
+      return null;
+    }
+
+    function findFretHitAtPoint(clientX, clientY) {
       if (!svgEl) return null;
       const zones = svgEl.querySelectorAll('.fb-hit-zone');
       for (const z of zones) {
@@ -287,38 +321,83 @@ export function createFretboardView(app) {
       return null;
     }
 
-    function clientXToSvgX(clientX) {
-      if (!svgEl) return 0;
-      const rect = svgEl.getBoundingClientRect();
-      const vb = svgEl.viewBox?.baseVal;
-      const vbW = vb && vb.width ? vb.width : 820;
-      if (!rect.width) return 0;
-      return Math.max(16, Math.min(vbW - 16, ((clientX - rect.left) / rect.width) * vbW));
-    }
-
-    function getStringY(stringIdx) {
-      const z = svgEl?.querySelector(`.fb-hit-zone[data-string="${stringIdx}"]`);
-      return z ? Number(z.dataset.cy) : null;
-    }
-
-    function pluckStringInStrum(stringIdx, pointerFret, goingTowardTreble, strumSvgX) {
+    function pluckRightHandString(stringIdx, goingTowardTreble, strumSvgX) {
       const chord = getActiveChord();
-      // In Chord mode, follow active chord voicing (respecting muted X strings);
-      // in Free Play mode, play the exact fret column under the finger/mouse!
-      const fretToPlay = chord ? chord.frets[stringIdx] : pointerFret;
-      if (fretToPlay < 0) return null; // muted string in chord
+      const fretToPlay = chord ? chord.frets[stringIdx] : 0;
+      if (fretToPlay < 0) return null; // muted string in active chord
 
       const midi = tuning[stringIdx].midi + fretToPlay;
       const noteInfo = midiToNoteName(midi);
-      // Sweeping from thin->thick (goingTowardTreble === false) gets bright upstroke character
+      const isUpstroke = !goingTowardTreble;
+      const velocity = isUpstroke ? 0.72 : 0.82;
+      app.synth.playNoteMidi(midi, inst, 0, velocity, isUpstroke ? 0.85 : 0);
+      vibrateString(stringIdx);
+      const cy = getStringY(stringIdx);
+      return cy !== null ? { cx: strumSvgX, cy, note: noteInfo.note, stringIdx, noteFull: noteInfo.full } : null;
+    }
+
+    function pluckFretboardString(stringIdx, fretToPlay, goingTowardTreble, strumSvgX) {
+      const midi = tuning[stringIdx].midi + fretToPlay;
+      const noteInfo = midiToNoteName(midi);
       const isUpstroke = !goingTowardTreble;
       const velocity = isUpstroke ? 0.68 : 0.78;
       app.synth.playNoteMidi(midi, inst, 0, velocity, isUpstroke ? 0.85 : 0);
       vibrateString(stringIdx);
       const cy = getStringY(stringIdx);
-      return cy !== null ? { cx: strumSvgX, cy, note: noteInfo.note, stringIdx } : null;
+      return cy !== null ? { cx: strumSvgX, cy, note: noteInfo.note, stringIdx, noteFull: noteInfo.full } : null;
     }
 
+    // --- Zone 1: Right-Hand Soundhole Strum Zone ---
+    container.querySelectorAll('.fb-strum-hit').forEach((zone) => {
+      zone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        stop();
+        const stringIdx = Number(zone.dataset.string);
+        const displayString = totalStrings - stringIdx;
+        const strumSvgX = clientXToSvgX(e.clientX);
+        const chord = getActiveChord();
+        const chordLabel = chord ? getChordName(chord, lang) : lang === 'zh' ? '空弦' : 'Open';
+
+        const pt = pluckRightHandString(stringIdx, true, strumSvgX);
+        const points = pt ? [pt] : [];
+        if (points.length) {
+          drawStrumOverlay(points);
+          setHint(
+            lang === 'zh'
+              ? `右手拨弦（${chordLabel}）：${displayString}弦 → ${pt.noteFull}（上下划扫任意几根弦）`
+              : `Right-Hand Pluck (${chordLabel}): String ${displayString} → ${pt.noteFull} (swipe ↕ to strum)`
+          );
+        } else {
+          setHint(
+            lang === 'zh'
+              ? `${chordLabel} 和弦的 ${displayString}弦 为闷音 (×)，继续上下划扫其他弦`
+              : `String ${displayString} is muted (×) in ${chordLabel} — swipe ↕ across active strings`
+          );
+        }
+
+        gesture = {
+          pointerId: e.pointerId,
+          zone: 'strum',
+          mode: 'strum',
+          strumSvgX,
+          chordLabel,
+          lastStrumString: stringIdx,
+          firstStrumDisplay: displayString,
+          strumPoints: points,
+          strumCount: points.length,
+        };
+
+        if (svgEl?.setPointerCapture) {
+          try {
+            svgEl.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+        }
+      });
+    });
+
+    // --- Zone 2: Left-Hand Fretboard (exact frets 0..12) ---
     container.querySelectorAll('.fb-hit-zone').forEach((zone) => {
       zone.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -329,38 +408,21 @@ export function createFretboardView(app) {
         const displayString = totalStrings - stringIdx;
         const startInfo = midiToNoteName(startMidi);
 
-        // If clicking the open-string column while a chord is active, sound the chord's actual note for that string
-        const chord = getActiveChord();
-        let initialFret = startFret;
-        let initialMidi = startMidi;
-        if (chord && startFret === 0) {
-          if (chord.frets[stringIdx] >= 0) {
-            initialFret = chord.frets[stringIdx];
-            initialMidi = tuning[stringIdx].midi + initialFret;
-          }
-        }
-        const initialInfo = midiToNoteName(initialMidi);
-
-        const handle =
-          chord && startFret === 0 && chord.frets[stringIdx] < 0
-            ? null
-            : app.synth.startSlideNote(initialMidi, inst, 0.86);
-
-        if (handle) {
-          vibrateString(stringIdx);
-          drawSlideOverlay(stringIdx, initialFret, initialFret, initialInfo.note);
-          setHint(
-            lang === 'zh'
-              ? `刚弹响：${displayString}弦 ${initialFret === 0 ? '空弦' : `${initialFret}品`} → ${initialInfo.full}（左右拖滑弦 · 上下划扫弦）`
-              : `Played: String ${displayString}, ${initialFret === 0 ? 'Open' : `Fret ${initialFret}`} → ${initialInfo.full} (drag ↔ slide · swipe ↕ strum)`
-          );
-        }
+        const handle = app.synth.startSlideNote(startMidi, inst, 0.86);
+        vibrateString(stringIdx);
+        drawSlideOverlay(stringIdx, startFret, startFret, startInfo.note);
+        setHint(
+          lang === 'zh'
+            ? `指板单音：${displayString}弦 ${startFret === 0 ? '空弦' : `${startFret}品`} → ${startInfo.full}（左右拖滑弦 · 右侧扫弦区扫和弦）`
+            : `Fret Note: String ${displayString}, ${startFret === 0 ? 'Open' : `Fret ${startFret}`} → ${startInfo.full} (drag ↔ slide · right zone to strum chord)`
+        );
 
         const startSvgX = clientXToSvgX(e.clientX);
         const startCy = getStringY(stringIdx);
         gesture = {
           pointerId: e.pointerId,
-          mode: 'pending', // 'pending' | 'slide' | 'strum'
+          zone: 'fret',
+          mode: 'pending', // 'pending' | 'slide' | 'fretStrum'
           startX: e.clientX,
           startY: e.clientY,
           strumSvgX: startSvgX,
@@ -372,9 +434,8 @@ export function createFretboardView(app) {
           currentFret: startFret,
           startInfo,
           handle,
-          strumPoints:
-            handle && startCy !== null ? [{ cx: startSvgX, cy: startCy, note: initialInfo.note, stringIdx }] : [],
-          strumCount: handle ? 1 : 0,
+          strumPoints: startCy !== null ? [{ cx: startSvgX, cy: startCy, note: startInfo.note, stringIdx }] : [],
+          strumCount: 1,
         };
 
         if (svgEl?.setPointerCapture) {
@@ -390,14 +451,44 @@ export function createFretboardView(app) {
     svgEl?.addEventListener('pointermove', (e) => {
       if (!gesture || e.pointerId !== gesture.pointerId) return;
 
+      // Zone 1: Right-Hand Soundhole Strum
+      if (gesture.zone === 'strum') {
+        const curStr = findStringAtClientY(e.clientY);
+        if (curStr === null || curStr === gesture.lastStrumString) return;
+
+        const fromIdx = gesture.lastStrumString;
+        const step = curStr > fromIdx ? 1 : -1; // +1 = thick->thin (downstroke), -1 = thin->thick (upstroke)
+        const goingTowardTreble = step > 0;
+
+        for (let s = fromIdx + step; step > 0 ? s <= curStr : s >= curStr; s += step) {
+          const pt = pluckRightHandString(s, goingTowardTreble, gesture.strumSvgX);
+          if (pt) {
+            gesture.strumPoints.push(pt);
+            gesture.strumCount++;
+          }
+        }
+        gesture.lastStrumString = curStr;
+        if (gesture.strumPoints.length > 0) {
+          drawStrumOverlay(gesture.strumPoints);
+          const endDisplay = totalStrings - curStr;
+          const dirIcon = goingTowardTreble ? '↓' : '↑';
+          setHint(
+            lang === 'zh'
+              ? `右手扫弦 ${dirIcon}（${gesture.chordLabel}）：${gesture.firstStrumDisplay}弦 → ${endDisplay}弦（共 ${gesture.strumCount} 根弦）`
+              : `Strum ${dirIcon} (${gesture.chordLabel}): String ${gesture.firstStrumDisplay} → ${endDisplay} (${gesture.strumCount} strings)`
+          );
+        }
+        return;
+      }
+
+      // Zone 2: Left-Hand Fretboard (horizontal Slide OR vertical Fret Sweep)
       const dx = e.clientX - gesture.startX;
       const dy = e.clientY - gesture.startY;
-      const hit = findHitAtPoint(e.clientX, e.clientY);
+      const hit = findFretHitAtPoint(e.clientX, e.clientY);
 
-      // Decide between horizontal slide vs vertical strum on first clear movement
       if (gesture.mode === 'pending') {
         if (hit && hit.stringIdx !== gesture.lastStrumString && Math.abs(dy) >= Math.abs(dx) * 0.85) {
-          gesture.mode = 'strum';
+          gesture.mode = 'fretStrum';
           gesture.handle?.release();
           gesture.handle = null;
         } else if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 1.15 && gesture.handle) {
@@ -439,14 +530,14 @@ export function createFretboardView(app) {
         return;
       }
 
-      if (gesture.mode === 'strum' && hit && hit.stringIdx !== gesture.lastStrumString) {
+      if (gesture.mode === 'fretStrum' && hit && hit.stringIdx !== gesture.lastStrumString) {
         const fromIdx = gesture.lastStrumString;
         const toIdx = hit.stringIdx;
-        const step = toIdx > fromIdx ? 1 : -1; // +1 = low->high (downstroke), -1 = high->low (upstroke)
+        const step = toIdx > fromIdx ? 1 : -1;
         const goingTowardTreble = step > 0;
 
         for (let s = fromIdx + step; step > 0 ? s <= toIdx : s >= toIdx; s += step) {
-          const pt = pluckStringInStrum(s, hit.fret, goingTowardTreble, gesture.strumSvgX);
+          const pt = pluckFretboardString(s, hit.fret, goingTowardTreble, gesture.strumSvgX);
           if (pt) {
             gesture.strumPoints.push(pt);
             gesture.strumCount++;
@@ -457,10 +548,11 @@ export function createFretboardView(app) {
           drawStrumOverlay(gesture.strumPoints);
           const endDisplay = totalStrings - toIdx;
           const dirIcon = goingTowardTreble ? '↓' : '↑';
+          const fretLbl = hit.fret === 0 ? (lang === 'zh' ? '空弦' : 'Open') : lang === 'zh' ? `${hit.fret}品` : `Fret ${hit.fret}`;
           setHint(
             lang === 'zh'
-              ? `手势扫弦 ${dirIcon}：${gesture.firstStrumDisplay}弦 → ${endDisplay}弦（共 ${gesture.strumCount} 根弦）`
-              : `Swipe Strum ${dirIcon}: String ${gesture.firstStrumDisplay} → ${endDisplay} (${gesture.strumCount} strings)`
+              ? `品格扫弦 ${dirIcon}（${fretLbl}）：${gesture.firstStrumDisplay}弦 → ${endDisplay}弦（共 ${gesture.strumCount} 根弦）`
+              : `Fret Sweep ${dirIcon} (${fretLbl}): String ${gesture.firstStrumDisplay} → ${endDisplay} (${gesture.strumCount} strings)`
           );
         }
       }
@@ -469,10 +561,10 @@ export function createFretboardView(app) {
     const endGesture = (e) => {
       if (!gesture || (e && e.pointerId !== gesture.pointerId)) return;
       gesture.handle?.release();
-      if (gesture.mode === 'strum' && gesture.strumCount >= 2) {
+      if ((gesture.zone === 'strum' || gesture.mode === 'fretStrum') && gesture.strumCount >= 2) {
         app.recordPractice(1);
         const ch = getActiveChord();
-        if (ch) app.trackChordStrum?.(ch.id);
+        if (ch && gesture.zone === 'strum') app.trackChordStrum?.(ch.id);
       }
       gesture = null;
       setTimeout(() => {

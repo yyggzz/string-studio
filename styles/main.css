@@ -433,6 +433,38 @@ input {
   fill: var(--wood-bg);
 }
 
+.fb-strum-body {
+  fill: #e8d2b4;
+  stroke: #cbb08c;
+  stroke-width: 1.4;
+}
+
+.fb-soundhole-ring {
+  fill: none;
+  stroke: #b58752;
+  stroke-width: 4;
+  stroke-dasharray: 6 3;
+  opacity: 0.7;
+}
+
+.fb-soundhole {
+  fill: #2d2016;
+  opacity: 0.92;
+}
+
+.fb-strum-label {
+  fill: var(--accent);
+  font-weight: 700;
+}
+
+.fb-strum-hit {
+  cursor: ns-resize;
+}
+
+.fb-strum-hit:hover rect {
+  fill: rgba(184, 92, 40, 0.14);
+}
+
 .fb-inlay {
   fill: var(--wood-inlay);
   opacity: 0.55;

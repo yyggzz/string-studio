@@ -90,20 +90,27 @@ export function renderHorizontalFretboardSVG({
   highlightTarget = null, // { stringIndex, fret } for Note Hunter game
   clickable = true,
   maxClickableFret = 12,
+  showStrumZone = false,
   lang = 'zh',
 }) {
   const tuning = getInstrumentTuning(instrumentId, lowG);
   const numStrings = tuning.length;
 
-  const width = 820;
+  const nutX = 96;
+  const neckW = 700;
+  const neckEndX = nutX + neckW;
+  const strumZoneGap = 8;
+  const strumZoneX = neckEndX + strumZoneGap;
+  const strumZoneW = 92;
+  const rightPad = showStrumZone ? 14 : 24;
+  const width = showStrumZone ? strumZoneX + strumZoneW + rightPad : neckEndX + rightPad;
+
   const rowGap = numStrings === 6 ? 34 : 44;
   const padTop = 34;
   const padBottom = 42;
   const height = padTop + (numStrings - 1) * rowGap + padBottom;
-
-  const nutX = 96;
-  const rightPad = 24;
-  const neckW = width - nutX - rightPad;
+  const boardTop = padTop - 16;
+  const boardH = (numStrings - 1) * rowGap + 32;
 
   // Slightly tapered realistic fret spacing
   const fretXs = [nutX];
@@ -122,15 +129,29 @@ export function renderHorizontalFretboardSVG({
 
   // Visual row y for a tuning stringIndex (0=thickest -> bottom row, numStrings-1=thinnest -> top row)
   const stringY = (stringIndex) => padTop + (numStrings - 1 - stringIndex) * rowGap;
+  const midY = padTop + ((numStrings - 1) * rowGap) / 2;
 
   let svg = `<svg viewBox="0 0 ${width} ${height}" class="fretboard-svg" data-instrument="${instrumentId}">`;
 
   // Wood fingerboard backdrop
-  svg += `<rect x="${nutX}" y="${padTop - 16}" width="${neckW}" height="${(numStrings - 1) * rowGap + 32}" rx="6" class="fb-wood" />`;
+  svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" class="fb-wood" />`;
+
+  // Right-hand acoustic body & soundhole Strum Zone
+  if (showStrumZone) {
+    const clipId = `fb-strum-clip-${instrumentId}`;
+    const holeCx = strumZoneX + strumZoneW * 0.62;
+    const holeR = Math.min(boardH * 0.34, 62);
+    svg += `<defs><clipPath id="${clipId}"><rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" /></clipPath></defs>`;
+    svg += `<rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" class="fb-strum-body" />`;
+    svg += `<g clip-path="url(#${clipId})">`;
+    svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR + 9}" class="fb-soundhole-ring" />`;
+    svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR}" class="fb-soundhole" />`;
+    svg += `</g>`;
+    svg += `<text x="${strumZoneX + strumZoneW / 2}" y="${height - 10}" text-anchor="middle" class="fb-fret-num fb-strum-label">${lang === 'en' ? 'Strum ↕' : '扫弦区 ↕'}</text>`;
+  }
 
   // Inlay markers at frets 3, 5, 7, 9, 12
   const inlayFrets = [3, 5, 7, 9, 12];
-  const midY = padTop + ((numStrings - 1) * rowGap) / 2;
   for (const f of inlayFrets) {
     if (f > fretsCount) continue;
     const cx = (fretXs[f - 1] + fretXs[f]) / 2;
@@ -146,21 +167,22 @@ export function renderHorizontalFretboardSVG({
   svg += `<text x="32" y="${height - 10}" text-anchor="middle" class="fb-fret-num is-marker">${lang === 'en' ? '0 (Open)' : '0 (空弦)'}</text>`;
   for (let f = 1; f <= fretsCount; f++) {
     const x = fretXs[f];
-    svg += `<line x1="${x}" y1="${padTop - 16}" x2="${x}" y2="${padTop + (numStrings - 1) * rowGap + 16}" class="fb-fret-wire" />`;
+    svg += `<line x1="${x}" y1="${boardTop}" x2="${x}" y2="${boardTop + boardH}" class="fb-fret-wire" />`;
     const numX = (fretXs[f - 1] + fretXs[f]) / 2;
     const highlightFretNum = inlayFrets.includes(f);
     svg += `<text x="${numX}" y="${height - 10}" text-anchor="middle" class="fb-fret-num ${highlightFretNum ? 'is-marker' : ''}">${f}</text>`;
   }
 
   // Bone nut
-  svg += `<rect x="${nutX - 4}" y="${padTop - 16}" width="7" height="${(numStrings - 1) * rowGap + 32}" rx="2" class="fb-nut" />`;
+  svg += `<rect x="${nutX - 4}" y="${boardTop}" width="7" height="${boardH}" rx="2" class="fb-nut" />`;
 
   // Strings & clickable open-string tuning buttons on the left
+  const stringEndX = showStrumZone ? strumZoneX + strumZoneW - 2 : neckEndX;
   for (let s = 0; s < numStrings; s++) {
     const y = stringY(s);
     const gauge = instrumentId === 'guitar' ? 3.0 - s * 0.36 : 2.1 - s * 0.16;
     const isMuted = activeChord && activeChord.frets[s] < 0;
-    svg += `<line x1="${nutX - 4}" y1="${y}" x2="${width - rightPad}" y2="${y}" stroke-width="${gauge.toFixed(2)}" class="fb-string ${isMuted ? 'is-muted' : ''}" data-string-line="${s}" />`;
+    svg += `<line x1="${nutX - 4}" y1="${y}" x2="${stringEndX}" y2="${y}" stroke-width="${gauge.toFixed(2)}" class="fb-string ${isMuted ? 'is-muted' : ''}" data-string-line="${s}" />`;
     svg += `<rect x="6" y="${y - 12}" width="52" height="24" rx="7" class="fb-open-btn" />`;
     svg += `<text x="32" y="${y + 4.5}" text-anchor="middle" class="fb-tuning-label">${tuning[s].note}${tuning[s].octave}</text>`;
   }
@@ -200,13 +222,14 @@ export function renderHorizontalFretboardSVG({
   // Clickable transparent hit targets for every string & fret (0..maxClickableFret)
   if (clickable) {
     const limitFret = Math.min(fretsCount, maxClickableFret);
+    const strumCenterX = (strumZoneX + strumZoneW / 2).toFixed(1);
     for (let s = 0; s < numStrings; s++) {
       const y = stringY(s);
       const midiBase = tuning[s].midi;
 
-      // Full open-string hit zone covering both the left tuning button and O/X slot
+      // Left open-string hit zone covering both the tuning button and O/X slot
       const openNote = midiToNoteName(midiBase);
-      svg += `<g class="fb-hit-zone fb-hit-open" data-string="${s}" data-fret="0" data-midi="${midiBase}" data-note="${openNote.note}" data-cx="${nutX - 18}" data-cy="${y}">
+      svg += `<g class="fb-hit-zone fb-hit-open" data-zone="fret" data-string="${s}" data-fret="0" data-midi="${midiBase}" data-note="${openNote.note}" data-cx="${nutX - 18}" data-cy="${y}">
         <rect x="4" y="${y - rowGap / 2}" width="${nutX - 8}" height="${rowGap}" rx="6" fill="transparent" />
       </g>`;
 
@@ -216,8 +239,15 @@ export function renderHorizontalFretboardSVG({
         const cx = (x0 + fretXs[f]) / 2;
         const midi = midiBase + f;
         const noteInfo = midiToNoteName(midi);
-        svg += `<g class="fb-hit-zone" data-string="${s}" data-fret="${f}" data-midi="${midi}" data-note="${noteInfo.note}" data-cx="${cx.toFixed(1)}" data-cy="${y}">
+        svg += `<g class="fb-hit-zone" data-zone="fret" data-string="${s}" data-fret="${f}" data-midi="${midi}" data-note="${noteInfo.note}" data-cx="${cx.toFixed(1)}" data-cy="${y}">
           <rect x="${x0}" y="${y - rowGap / 2}" width="${w}" height="${rowGap}" fill="transparent" />
+        </g>`;
+      }
+
+      // Dedicated right-hand Soundhole Strum Zone hit targets (100% active-chord or open-string strumming)
+      if (showStrumZone) {
+        svg += `<g class="fb-strum-hit" data-zone="strum" data-string="${s}" data-cx="${strumCenterX}" data-cy="${y}">
+          <rect x="${strumZoneX}" y="${y - rowGap / 2}" width="${strumZoneW}" height="${rowGap}" fill="transparent" />
         </g>`;
       }
     }
