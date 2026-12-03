@@ -650,10 +650,30 @@ input {
   gap: 12px;
 }
 
+.chord-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .chord-big-title {
   font-size: 32px;
   font-weight: 800;
   line-height: 1.1;
+  white-space: nowrap;
+}
+
+.chord-title-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .chord-quality {

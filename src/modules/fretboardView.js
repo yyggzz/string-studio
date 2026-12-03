@@ -141,6 +141,12 @@ export function createFretboardView(app) {
     const defaultHint = viewMode === 'custom' ? t.customHint : t.openStringHint;
     const detectedNotesStr = activeChord?.detected?.notes?.length ? activeChord.detected.notes.join(' · ') : '—';
 
+    const formatChordTitle = (rawName) => {
+      const m = String(rawName || '').match(/^(.+?)\s*\((.+?)\)$/);
+      if (!m) return `<div class="chord-big-title">${rawName}</div>`;
+      return `<div class="chord-title-row"><span class="chord-big-title">${m[1]}</span><span class="chord-title-badge">${m[2]}</span></div>`;
+    };
+
     container.innerHTML = `
       <div class="section-header">
         <div>
@@ -190,7 +196,7 @@ export function createFretboardView(app) {
               ? `
                 <div class="chord-detail-head">
                   <div>
-                    <div class="chord-big-title">${activeChord.name}</div>
+                    ${formatChordTitle(activeChord.name)}
                     <div class="chord-quality">${lang === 'zh' ? activeChord.qualityZh : activeChord.qualityEn}</div>
                   </div>
                   <div class="chord-diagram-wrap">
@@ -215,7 +221,7 @@ export function createFretboardView(app) {
                 ? `
                   <div class="chord-detail-head">
                     <div>
-                      <div class="chord-big-title">${getChordName(activeChord, lang)}</div>
+                      ${formatChordTitle(getChordName(activeChord, lang))}
                       <div class="chord-quality">${lang === 'zh' ? activeChord.qualityZh : activeChord.qualityEn}</div>
                     </div>
                     <div class="chord-diagram-wrap">

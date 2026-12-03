@@ -150,13 +150,17 @@ export function renderHorizontalFretboardSVG({
   // Wood fingerboard backdrop
   svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" class="fb-wood" />`;
 
-  // Right-hand acoustic body & centered symmetric soundhole Strum Zone
+  // Right-hand acoustic body & large strictly symmetric soundhole Strum Zone
   if (showStrumZone) {
+    const clipId = `fb-strum-clip-${instrumentId}`;
     const holeCx = strumZoneX + strumZoneW / 2;
-    const holeR = Math.min(strumZoneW * 0.34, boardH * 0.27);
+    const holeR = Math.min(boardH * 0.34, 60);
+    svg += `<defs><clipPath id="${clipId}"><rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" /></clipPath></defs>`;
     svg += `<rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" class="fb-strum-body" />`;
-    svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR + 6}" class="fb-soundhole-ring" />`;
+    svg += `<g clip-path="url(#${clipId})">`;
+    svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR + 9}" class="fb-soundhole-ring" />`;
     svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR}" class="fb-soundhole" />`;
+    svg += `</g>`;
     svg += `<text x="${holeCx}" y="${height - 10}" text-anchor="middle" class="fb-fret-num fb-strum-label">${lang === 'en' ? 'Strum ↕' : '扫弦区 ↕'}</text>`;
   }
 
