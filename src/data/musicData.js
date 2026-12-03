@@ -477,8 +477,8 @@ export const CHORDS = {
     {
       id: 'Fadd9',
       name: 'Fadd9',
-      qualityZh: '加九和弦 (单指)',
-      qualityEn: 'Add9 (1-Finger)',
+      qualityZh: '加九和弦',
+      qualityEn: 'Add9',
       level: 1,
       root: 'F',
       frets: [0, 0, 1, 0],
@@ -573,8 +573,8 @@ export const CHORDS = {
     {
       id: 'Am7',
       name: 'Am7',
-      qualityZh: '小七和弦 (空弦)',
-      qualityEn: 'Minor 7th (Open)',
+      qualityZh: '小七和弦',
+      qualityEn: 'Minor 7th',
       level: 1,
       root: 'A',
       frets: [0, 0, 0, 0],
