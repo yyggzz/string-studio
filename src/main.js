@@ -38,10 +38,34 @@ function saveProgress(progress) {
   }
 }
 
+function isDevEnvironment() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('dev') === '1') return true;
+    if (params.get('dev') === '0') return false;
+    const host = window.location.hostname || '';
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.startsWith('dev.') ||
+      host.startsWith('dev-') ||
+      host.endsWith('.workers.dev')
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function initStudio(mountEl) {
+  const isDev = isDevEnvironment();
+  const visibleTabs = isDev
+    ? ['fretboard', 'practice', 'games', 'tuner', 'coach']
+    : ['fretboard', 'practice', 'games', 'tuner'];
+
   const progress = loadProgress();
   const telemetry = loadTelemetry();
   const state = {
+    isDev,
     lang: 'zh',
     instrument: 'guitar', // 'guitar' | 'ukulele'
     lowG: false,
@@ -120,6 +144,7 @@ export function initStudio(mountEl) {
       if (!action || !action.tab) return;
       stopAllActive();
       const targetTab = action.tab === 'looper' ? 'practice' : action.tab;
+      if (!visibleTabs.includes(targetTab)) return;
       if (targetTab === 'fretboard' && action.chordId) {
         views.fretboard.selectChord(action.chordId);
       } else if (targetTab === 'practice') {
@@ -150,7 +175,7 @@ export function initStudio(mountEl) {
   function renderShell() {
     const t = app.t();
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
-    document.title = `${t.appName} — ${t.appSubtitle}`;
+    document.title = `${isDev ? '[DEV] ' : ''}${t.appName} — ${t.appSubtitle}`;
 
     mountEl.innerHTML = `
       <header class="studio-header">
@@ -158,7 +183,7 @@ export function initStudio(mountEl) {
           <div class="brand-block">
             <div class="brand-mark" aria-hidden="true">♪</div>
             <div>
-              <h1 class="brand-title">${t.appName}</h1>
+              <h1 class="brand-title">${t.appName}${isDev ? ' <span class="env-dev-badge">DEV</span>' : ''}</h1>
               <p class="brand-sub">${t.appSubtitle}</p>
             </div>
           </div>
@@ -192,7 +217,7 @@ export function initStudio(mountEl) {
 
         <nav class="studio-nav" aria-label="Main Tabs">
           <div class="nav-inner">
-            ${['fretboard', 'practice', 'games', 'tuner', 'coach']
+            ${visibleTabs
               .map(
                 (tabId) => `<button type="button" class="nav-tab ${state.activeTab === tabId ? 'is-active' : ''}" data-tab="${tabId}">
                   ${t.tabs[tabId]}
