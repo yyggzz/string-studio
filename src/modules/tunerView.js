@@ -334,9 +334,7 @@ export function createTunerView(app) {
                 const thickness =
                   inst === 'guitar'
                     ? [6.0, 4.8, 3.8, 2.8, 1.9, 1.2][idx] || 2
-                    : app.state.lowG
-                      ? [5.0, 3.8, 2.6, 1.4][idx] || 2
-                      : [2.2, 4.4, 3.1, 1.4][idx] || 2;
+                    : [app.state.lowG ? 5.4 : 2.1, 4.2, 2.8, 1.4][idx] || 2;
                 return `<button type="button" class="tuning-peg-btn" data-peg-idx="${idx}" data-peg-midi="${str.midi}">
                   <span class="peg-str-badge ${lang === 'en' ? 'is-en' : ''}">${pegLabel}</span>
                   <strong class="peg-note">${str.note}<span class="peg-oct">${str.octave}</span></strong>
