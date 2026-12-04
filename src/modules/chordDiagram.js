@@ -101,7 +101,8 @@ export function renderHorizontalFretboardSVG({
   fretsCount = 12,
   activeChord = null,
   showNotes = false,
-  highlightTarget = null, // { stringIndex, fret } for Note Hunter game
+  highlightTarget = null, // { stringIndex, fret, revealNote, variant }
+  highlightTargets = null, // Array of { stringIndex, fret, revealNote, variant: 'target' | 'ok' | 'err' | 'ok-soft' }
   clickable = true,
   maxClickableFret = 12,
   showStrumZone = false,
@@ -111,7 +112,7 @@ export function renderHorizontalFretboardSVG({
   const numStrings = tuning.length;
 
   const nutX = 96;
-  const neckW = 700;
+  const neckW = fretsCount <= 5 ? 430 : 700;
   const neckEndX = nutX + neckW;
   const strumZoneGap = 8;
   const strumZoneX = neckEndX + strumZoneGap;
@@ -224,12 +225,27 @@ export function renderHorizontalFretboardSVG({
     }
   }
 
-  // Game highlight target
-  if (highlightTarget) {
-    const { stringIndex, fret, revealNote } = highlightTarget;
+  // Game highlight targets (single or array for showing clicked + all valid answer positions)
+  const targetsToDraw = Array.isArray(highlightTargets)
+    ? highlightTargets
+    : highlightTarget
+      ? [highlightTarget]
+      : [];
+  for (const item of targetsToDraw) {
+    const { stringIndex, fret, revealNote, variant = 'target' } = item;
+    if (fret < 0 || fret > fretsCount || stringIndex < 0 || stringIndex >= numStrings) continue;
     const y = stringY(stringIndex);
     const cx = fret === 0 ? nutX - 18 : (fretXs[fret - 1] + fretXs[fret]) / 2;
-    svg += `<circle cx="${cx}" cy="${y}" r="14" class="fb-game-target" />`;
+    const cls =
+      variant === 'ok'
+        ? 'fb-game-target is-ok'
+        : variant === 'err'
+          ? 'fb-game-target is-err'
+          : variant === 'ok-soft'
+            ? 'fb-game-target is-ok-soft'
+            : 'fb-game-target';
+    const r = variant === 'ok-soft' ? 12 : 14;
+    svg += `<circle cx="${cx}" cy="${y}" r="${r}" class="${cls}" />`;
     svg += `<text x="${cx}" y="${y + 4.5}" text-anchor="middle" class="fb-dot-text">${revealNote || '?'}</text>`;
   }
 
