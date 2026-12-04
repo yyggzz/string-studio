@@ -740,23 +740,54 @@ export class SynthEngine {
       return;
     }
 
-    // Default 'wood': warm acoustic woodblock
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    const startFreq = sub ? 580 : accent ? 1080 : 740;
-    const endFreq = sub ? 340 : accent ? 540 : 390;
-    osc.frequency.setValueAtTime(startFreq, startTime);
-    osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + 0.034);
+    // Default 'wood': authentic hollow temple woodblock (fixed-pitch wooden cavity resonance + inharmonic overtone + mallet tap)
+    const f1 = sub ? 1120 : accent ? 920 : 690;
+    const bodyDur = sub ? 0.024 : accent ? 0.056 : 0.048;
+    const bodyPeak = sub ? 0.14 : accent ? 0.42 : 0.3;
 
-    const peak = sub ? 0.14 : accent ? 0.42 : 0.25;
-    gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.linearRampToValueAtTime(peak, startTime + 0.0025);
-    gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.045);
+    // 1) Primary hollow cavity resonance (pure fixed-pitch sine — no cartoon pitch drop)
+    const body = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    body.type = 'sine';
+    body.frequency.setValueAtTime(f1, startTime);
+    bodyGain.gain.setValueAtTime(0.001, startTime);
+    bodyGain.gain.linearRampToValueAtTime(bodyPeak, startTime + 0.0015);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0008, startTime + bodyDur);
+    body.connect(bodyGain);
+    bodyGain.connect(this.masterGain);
+    body.start(startTime);
+    body.stop(startTime + bodyDur + 0.006);
 
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(startTime);
-    osc.stop(startTime + 0.05);
+    // 2) Characteristic hollow hardwood overtone (~2.48x fundamental, faster decay)
+    const overtone = ctx.createOscillator();
+    const otGain = ctx.createGain();
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(f1 * 2.48, startTime);
+    const otDur = sub ? 0.012 : 0.019;
+    otGain.gain.setValueAtTime(0.001, startTime);
+    otGain.gain.linearRampToValueAtTime(bodyPeak * 0.24, startTime + 0.001);
+    otGain.gain.exponentialRampToValueAtTime(0.0008, startTime + otDur);
+    overtone.connect(otGain);
+    otGain.connect(this.masterGain);
+    overtone.start(startTime);
+    overtone.stop(startTime + otDur + 0.004);
+
+    // 3) Brief wooden mallet impact transient
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer();
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(f1 * 2.2, startTime);
+    bp.Q.setValueAtTime(2.4, startTime);
+    const nGain = ctx.createGain();
+    const nDur = sub ? 0.006 : 0.008;
+    nGain.gain.setValueAtTime(0.001, startTime);
+    nGain.gain.linearRampToValueAtTime(sub ? 0.07 : accent ? 0.2 : 0.14, startTime + 0.0008);
+    nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + nDur);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(this.masterGain);
+    noise.start(startTime);
+    noise.stop(startTime + nDur + 0.004);
   }
 }
