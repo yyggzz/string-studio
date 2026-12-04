@@ -1,8 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#b85c28"/>
-  <circle cx="24" cy="43" r="8" fill="#ffffff"/>
-  <rect x="29" y="16" width="5" height="27" rx="2.5" fill="#ffffff"/>
-  <path d="M29 18 L48 13 L48 22 L29 27 Z" fill="#faeae0"/>
-  <circle cx="43" cy="38" r="6" fill="#faeae0"/>
-  <rect x="46" y="15" width="4" height="23" rx="2" fill="#faeae0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d47238"/>
+      <stop offset="55%" stop-color="#b85c28"/>
+      <stop offset="100%" stop-color="#8f3f14"/>
+    </linearGradient>
+    <linearGradient id="noteGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8e6d8"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square backdrop for browser favicon -->
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <!-- Subtle acoustic rosette rings -->
+  <circle cx="64" cy="64" r="46" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2.5"/>
+  <circle cx="64" cy="64" r="39" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1.5"/>
+  <!-- Seamless, optically balanced beamed eighth-note (♫) -->
+  <g fill="url(#noteGrad)">
+    <!-- Unified top beam + two smooth stems (single seamless path) -->
+    <path d="M51 84 V39.5 C51 36.2 53.3 33.4 56.5 32.7 L91.5 25.2 C95.6 24.3 99.5 27.4 99.5 31.6 V74.5 C99.5 76.7 97.7 78.5 95.5 78.5 C93.3 78.5 91.5 76.7 91.5 74.5 V42.2 L59 49.2 V84 C59 86.2 57.2 88 55 88 C52.8 88 51 86.2 51 84 Z"/>
+    <!-- Left tilted elliptical notehead -->
+    <ellipse cx="45.5" cy="86.5" rx="13.5" ry="10.2" transform="rotate(-20 45.5 86.5)"/>
+    <!-- Right tilted elliptical notehead -->
+    <ellipse cx="86" cy="77.5" rx="13.5" ry="10.2" transform="rotate(-20 86 77.5)"/>
+  </g>
 </svg>
