@@ -410,7 +410,7 @@ export class SynthEngine {
 
   /**
    * Precision metronome click scheduled at exact Web Audio time.
-   * sound: 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'bongo' | 'cowbell' | 'digital'
+   * sound: 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'marimba' | 'cowbell' | 'digital'
    * sub: true for quieter subdivision sub-beat clicks
    */
   playClick(accent = false, when = 0, options = {}) {
@@ -418,55 +418,50 @@ export class SynthEngine {
     const startTime = when > 0 ? when : ctx.currentTime;
     const { sound = 'wood', sub = false } = options;
 
-    if (sound === 'bongo') {
-      // Authentic acoustic Bongo pair: high Macho on accent, warm low Hembra on weak beats, fingertip tap on sub
-      const baseFreq = sub ? 390 : accent ? 320 : 225;
-      const startFreq = baseFreq * (sub ? 1.2 : 1.36);
-      const bodyDur = sub ? 0.036 : accent ? 0.115 : 0.13;
-      const peak = sub ? 0.16 : accent ? 0.48 : 0.38;
+    if (sound === 'marimba') {
+      // Warm concert rosewood Marimba: pure resonator fundamental + classic 4x undercut bar overtone + soft yarn mallet
+      const f1 = sub ? 659.25 : accent ? 523.25 : 392.0; // E5 sub, C5 accent, G4 normal
+      const bodyDur = sub ? 0.068 : accent ? 0.165 : 0.145;
+      const peak = sub ? 0.15 : accent ? 0.44 : 0.33;
 
-      // 1) Warm taut drumhead fundamental with natural slight tension settle
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(startFreq, startTime);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq, startTime + 0.022);
+      // 1) Warm resonator tube fundamental
+      const body = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      body.type = 'sine';
+      body.frequency.setValueAtTime(f1, startTime);
+      bodyGain.gain.setValueAtTime(0.001, startTime);
+      bodyGain.gain.linearRampToValueAtTime(peak, startTime + 0.0025);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0008, startTime + bodyDur);
+      body.connect(bodyGain);
+      bodyGain.connect(this.masterGain);
+      body.start(startTime);
+      body.stop(startTime + bodyDur + 0.008);
 
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.linearRampToValueAtTime(peak, startTime + 0.002);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + bodyDur);
+      // 2) Signature marimba 4x harmonic (two octaves up from undercut rosewood bar)
+      const h4 = ctx.createOscillator();
+      const h4Gain = ctx.createGain();
+      h4.type = 'sine';
+      h4.frequency.setValueAtTime(f1 * 4, startTime);
+      const h4Dur = sub ? 0.015 : 0.028;
+      h4Gain.gain.setValueAtTime(0.001, startTime);
+      h4Gain.gain.linearRampToValueAtTime(peak * 0.16, startTime + 0.0015);
+      h4Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + h4Dur);
+      h4.connect(h4Gain);
+      h4Gain.connect(this.masterGain);
+      h4.start(startTime);
+      h4.stop(startTime + h4Dur + 0.005);
 
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(startTime);
-      osc.stop(startTime + bodyDur + 0.008);
-
-      // 2) Circular drum membrane overtone mode (~1.58x fundamental, brief warm ring)
-      const mode2 = ctx.createOscillator();
-      const m2Gain = ctx.createGain();
-      mode2.type = 'sine';
-      mode2.frequency.setValueAtTime(startFreq * 1.58, startTime);
-      mode2.frequency.exponentialRampToValueAtTime(baseFreq * 1.58, startTime + 0.018);
-      const m2Dur = sub ? 0.016 : 0.032;
-      m2Gain.gain.setValueAtTime(0.001, startTime);
-      m2Gain.gain.linearRampToValueAtTime(peak * 0.22, startTime + 0.0015);
-      m2Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + m2Dur);
-      mode2.connect(m2Gain);
-      m2Gain.connect(this.masterGain);
-      mode2.start(startTime);
-      mode2.stop(startTime + m2Dur + 0.005);
-
-      // 3) Soft bare-finger skin-slap transient
+      // 3) Soft yarn-mallet wooden touch
       const noise = ctx.createBufferSource();
       noise.buffer = this.getNoiseBuffer();
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(sub ? 1800 : accent ? 1480 : 1120, startTime);
-      bp.Q.setValueAtTime(1.6, startTime);
+      bp.frequency.setValueAtTime(sub ? 1600 : accent ? 1450 : 1200, startTime);
+      bp.Q.setValueAtTime(1.5, startTime);
       const nGain = ctx.createGain();
-      const nDur = sub ? 0.008 : 0.012;
+      const nDur = 0.009;
       nGain.gain.setValueAtTime(0.001, startTime);
-      nGain.gain.linearRampToValueAtTime(sub ? 0.06 : accent ? 0.18 : 0.12, startTime + 0.001);
+      nGain.gain.linearRampToValueAtTime(sub ? 0.04 : accent ? 0.1 : 0.075, startTime + 0.0015);
       nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + nDur);
       noise.connect(bp);
       bp.connect(nGain);

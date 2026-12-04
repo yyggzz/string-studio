@@ -5,7 +5,7 @@
  * - Tap Tempo averaging (2–8 taps)
  * - 2/4, 3/4, 4/4, 6/8 time signatures with clickable per-beat accent / normal / mute states
  * - Quarter, eighth, triplet, and sixteenth subdivisions (1–4 clicks per beat)
- * - 8 synthesized click timbres: woodblock, kick & rim, mechanical, drumsticks, hi-hat, bongo, cowbell, digital
+ * - 8 synthesized click timbres: woodblock, kick & rim, mechanical, drumsticks, hi-hat, marimba, cowbell, digital
  */
 
 const TIME_SIG_CONFIGS = {
@@ -39,7 +39,7 @@ export function createMetronomeView(app) {
   let timeSig = '4/4';
   let beatLevels = [...TIME_SIG_CONFIGS['4/4'].defaultLevels]; // 2=accent, 1=normal, 0=mute
   let subdivision = 1; // 1=quarter, 2=eighth, 3=triplet, 4=sixteenth
-  let sound = 'wood'; // 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'bongo' | 'cowbell' | 'digital'
+  let sound = 'wood'; // 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'marimba' | 'cowbell' | 'digital'
 
   // Tap tempo timestamps
   let tapTimes = [];
@@ -318,7 +318,7 @@ export function createMetronomeView(app) {
               <button type="button" class="metro-opt-btn ${sound === 'mech' ? 'is-active' : ''}" data-metro-sound="mech">${t.soundMech}</button>
               <button type="button" class="metro-opt-btn ${sound === 'sticks' ? 'is-active' : ''}" data-metro-sound="sticks">${t.soundSticks}</button>
               <button type="button" class="metro-opt-btn ${sound === 'hihat' ? 'is-active' : ''}" data-metro-sound="hihat">${t.soundHihat}</button>
-              <button type="button" class="metro-opt-btn ${sound === 'bongo' ? 'is-active' : ''}" data-metro-sound="bongo">${t.soundBongo}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'marimba' ? 'is-active' : ''}" data-metro-sound="marimba">${t.soundMarimba}</button>
               <button type="button" class="metro-opt-btn ${sound === 'cowbell' ? 'is-active' : ''}" data-metro-sound="cowbell">${t.soundCowbell}</button>
               <button type="button" class="metro-opt-btn ${sound === 'digital' ? 'is-active' : ''}" data-metro-sound="digital">${t.soundDigital}</button>
             </div>
