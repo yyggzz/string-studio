@@ -2623,3 +2623,394 @@ input {
     flex-wrap: wrap;
   }
 }
+
+/* Mobile-only helper elements stay hidden on desktop */
+.lbl-short,
+.nav-tab-icon,
+.nav-tab-short {
+  display: none;
+}
+
+/* Native-App-Style Mobile Experience (<= 768px) — Desktop (> 768px) untouched */
+@media (max-width: 768px) {
+  /* 1. Ultra-slim 1-row Header (~50px instead of 203px) */
+  .studio-header {
+    box-shadow: 0 1px 6px rgba(31, 27, 24, 0.06);
+  }
+
+  .header-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+    border-radius: 8px;
+  }
+
+  .brand-title {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  .brand-sub,
+  .vol-control,
+  .streak-badge {
+    display: none;
+  }
+
+  .header-controls {
+    gap: 6px;
+  }
+
+  .lbl-full {
+    display: none;
+  }
+
+  .lbl-short {
+    display: inline;
+  }
+
+  .inst-btn {
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+
+  .lang-btn {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .lowg-toggle {
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+
+  /* 2. Native Fixed Bottom Tab Bar (all tabs visible, thumb-reachable) */
+  .studio-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -2px 14px rgba(31, 27, 24, 0.08);
+  }
+
+  .nav-inner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    padding: 0 4px;
+    gap: 0;
+    overflow: visible;
+  }
+
+  .nav-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 7px 2px 6px;
+    border-bottom: none;
+    border-top: 2px solid transparent;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .nav-tab.is-active {
+    border-top-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .nav-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-tab-full {
+    display: none;
+  }
+
+  .nav-tab-short {
+    display: inline;
+    line-height: 1.1;
+  }
+
+  /* 3. Compact Page Rhythm & Safe Bottom Padding */
+  .studio-main {
+    padding: 12px 12px calc(76px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .card {
+    padding: 12px;
+    border-radius: var(--radius-md);
+  }
+
+  .section-header {
+    gap: 8px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+
+  .section-subtitle {
+    display: none;
+  }
+
+  /* 4. Tab 1 (Fretboard) Mobile First-Screen Cleanup */
+  .section-header .toolbar-pills {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .section-header .toolbar-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .section-header .toolbar-pills .btn-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 6px 11px;
+    font-size: 12.5px;
+  }
+
+  .fretboard-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .fretboard-topbar .hint-text {
+    display: none;
+  }
+
+  .strum-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  .strum-actions button {
+    padding: 8px 6px;
+    font-size: 13px;
+  }
+
+  /* 5. Tab 2 (Rhythm & Jam) Mobile "One-Screen Playable" Redesign */
+  .pt-preset-strip {
+    padding: 8px 10px;
+  }
+
+  .pt-strip-label {
+    display: none;
+  }
+
+  .pt-preset-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  .pt-preset-tabs::-webkit-scrollbar,
+  .pt-preset-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pt-preset-tabs .btn-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .pt-preset-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    margin-top: 6px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .pt-preset-chip,
+  .pt-saved-chip {
+    flex: 0 0 172px;
+    scroll-snap-align: start;
+  }
+
+  .pt-preset-chip {
+    padding: 6px 9px;
+  }
+
+  /* Put Current Chord + Up Next side-by-side right above the live rhythm track */
+  .practice-stage-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  #pt-current-card {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 6px 6px;
+    gap: 1px;
+  }
+
+  #pt-next-card {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 6px 6px;
+    gap: 1px;
+  }
+
+  .pt-chord-card .pt-chord-name {
+    font-size: 17px;
+    line-height: 1.1;
+  }
+
+  .pt-chord-card .pt-chord-svg svg {
+    max-width: 98px;
+    max-height: 88px;
+    height: auto;
+  }
+
+  .pt-center-panel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .pt-rhythm-config {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+
+  .pt-row-tag {
+    min-width: 34px;
+    font-size: 11.5px;
+  }
+
+  .pt-sig-btn {
+    padding: 3px 9px;
+    font-size: 12px;
+  }
+
+  .pt-pat-pill {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .pt-track-section {
+    gap: 6px;
+  }
+
+  .strum-groups-track {
+    gap: 6px;
+  }
+
+  .strum-beat-group {
+    padding: 5px 5px 4px;
+    gap: 4px;
+  }
+
+  .beat-group-head {
+    font-size: 11px;
+  }
+
+  .strum-slot {
+    padding: 6px 2px;
+    gap: 1px;
+  }
+
+  .slot-arrow {
+    font-size: 19px;
+  }
+
+  .slot-label {
+    font-size: 10.5px;
+  }
+
+  .pt-track-foot .pattern-desc {
+    display: none;
+  }
+
+  .practice-controls-row {
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .pt-transport-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pt-transport-group .btn-primary {
+    flex: 1;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .slider-control {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  /* 6. Tab 3 (Games) & Tab 4 (Tuner) Mobile Refinement */
+  .games-toolbar .toolbar-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .games-toolbar .toolbar-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .games-toolbar .toolbar-pills .btn-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tuner-svg-wrap {
+    max-width: 245px;
+  }
+
+  .tuner-note-big {
+    font-size: 44px;
+  }
+}
+
+/* Landscape phone optimization: sleeker bottom nav for full-width fretboard */
+@media (max-height: 480px) and (orientation: landscape) and (max-width: 960px) {
+  .studio-nav .nav-tab {
+    flex-direction: row;
+    gap: 5px;
+    padding: 6px 6px;
+  }
+
+  .studio-main {
+    padding-bottom: calc(52px + env(safe-area-inset-bottom));
+  }
+}
+

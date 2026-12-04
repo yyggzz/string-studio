@@ -172,6 +172,14 @@ export function initStudio(mountEl) {
     Object.values(views).forEach((v) => v.stop && v.stop());
   }
 
+  const TAB_ICONS = {
+    fretboard: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/></svg>`,
+    practice: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+    games: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/><circle cx="17.5" cy="13.5" r="1" fill="currentColor"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>`,
+    tuner: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 0 1 16 0"/><line x1="12" y1="17" x2="16" y2="11"/><circle cx="12" cy="17" r="1.5" fill="currentColor"/></svg>`,
+    coach: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>`,
+  };
+
   function renderShell() {
     const t = app.t();
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
@@ -190,8 +198,12 @@ export function initStudio(mountEl) {
 
           <div class="header-controls">
             <div class="instrument-switch" role="group" aria-label="Instrument">
-              <button type="button" class="inst-btn ${state.instrument === 'guitar' ? 'is-active' : ''}" id="btn-inst-guitar">${t.guitar}</button>
-              <button type="button" class="inst-btn ${state.instrument === 'ukulele' ? 'is-active' : ''}" id="btn-inst-uke">${t.ukulele}</button>
+              <button type="button" class="inst-btn ${state.instrument === 'guitar' ? 'is-active' : ''}" id="btn-inst-guitar">
+                <span class="lbl-full">${t.guitar}</span><span class="lbl-short">${t.guitarShort}</span>
+              </button>
+              <button type="button" class="inst-btn ${state.instrument === 'ukulele' ? 'is-active' : ''}" id="btn-inst-uke">
+                <span class="lbl-full">${t.ukulele}</span><span class="lbl-short">${t.ukuleleShort}</span>
+              </button>
             </div>
 
             ${
@@ -220,7 +232,9 @@ export function initStudio(mountEl) {
             ${visibleTabs
               .map(
                 (tabId) => `<button type="button" class="nav-tab ${state.activeTab === tabId ? 'is-active' : ''}" data-tab="${tabId}">
-                  ${t.tabs[tabId]}
+                  <span class="nav-tab-icon" aria-hidden="true">${TAB_ICONS[tabId] || ''}</span>
+                  <span class="nav-tab-full">${t.tabs[tabId]}</span>
+                  <span class="nav-tab-short">${t.tabsShort[tabId] || t.tabs[tabId]}</span>
                 </button>`
               )
               .join('')}
@@ -273,6 +287,7 @@ export function initStudio(mountEl) {
           el.classList.toggle('is-active', el.dataset.tab === nextTab);
         });
         renderActiveTab();
+        window.scrollTo({ top: 0 });
       });
     });
 
