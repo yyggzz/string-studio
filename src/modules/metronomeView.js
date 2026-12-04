@@ -1,11 +1,11 @@
 /**
  * Tab 5: Standalone Studio Metronome
  * Precision Web Audio lookahead scheduler with:
- * - 40–220 BPM fine adjustment (-5 / -1 / +1 / +5 + slider) & musical tempo markings
+ * - 30–240 BPM fine adjustment (-5 / -1 / +1 / +5 + slider) & musical tempo markings
  * - Tap Tempo averaging (2–8 taps)
  * - 2/4, 3/4, 4/4, 6/8 time signatures with clickable per-beat accent / normal / mute states
- * - Quarter, eighth, triplet, and sixteenth subdivisions
- * - Woodblock, mechanical pendulum, and digital click timbres
+ * - Quarter, eighth, triplet, and sixteenth subdivisions (1–4 clicks per beat)
+ * - 6 synthesized click timbres: woodblock, mechanical, digital, drumsticks, hi-hat, kick & rim
  */
 
 const TIME_SIG_CONFIGS = {
@@ -23,13 +23,15 @@ const QUICK_TEMPOS = [
 ];
 
 function getTempoMarking(bpm, lang) {
+  if (bpm < 44) return lang === 'zh' ? '庄板 · Grave' : 'Grave';
   if (bpm < 60) return lang === 'zh' ? '广板 · Largo' : 'Largo';
   if (bpm < 76) return lang === 'zh' ? '慢板 · Adagio' : 'Adagio';
   if (bpm < 96) return lang === 'zh' ? '行板 · Andante' : 'Andante';
   if (bpm < 116) return lang === 'zh' ? '中板 · Moderato' : 'Moderato';
   if (bpm < 144) return lang === 'zh' ? '快板 · Allegro' : 'Allegro';
   if (bpm < 176) return lang === 'zh' ? '急快板 · Vivace' : 'Vivace';
-  return lang === 'zh' ? '急板 · Presto' : 'Presto';
+  if (bpm < 200) return lang === 'zh' ? '急板 · Presto' : 'Presto';
+  return lang === 'zh' ? '最急板 · Prestissimo' : 'Prestissimo';
 }
 
 export function createMetronomeView(app) {
@@ -37,7 +39,7 @@ export function createMetronomeView(app) {
   let timeSig = '4/4';
   let beatLevels = [...TIME_SIG_CONFIGS['4/4'].defaultLevels]; // 2=accent, 1=normal, 0=mute
   let subdivision = 1; // 1=quarter, 2=eighth, 3=triplet, 4=sixteenth
-  let sound = 'wood'; // 'wood' | 'mech' | 'digital'
+  let sound = 'wood'; // 'wood' | 'mech' | 'digital' | 'sticks' | 'hihat' | 'drum'
 
   // Tap tempo timestamps
   let tapTimes = [];
@@ -51,7 +53,7 @@ export function createMetronomeView(app) {
   let rootEl = null;
 
   function clampBpm(val) {
-    return Math.max(40, Math.min(220, Math.round(val)));
+    return Math.max(30, Math.min(240, Math.round(val)));
   }
 
   function setBpm(nextBpm) {
@@ -169,7 +171,7 @@ export function createMetronomeView(app) {
 
   function handleTapTempo() {
     const now = performance.now();
-    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2400) {
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2600) {
       tapTimes = [];
     }
     tapTimes.push(now);
@@ -184,7 +186,7 @@ export function createMetronomeView(app) {
         sum += tapTimes[i] - tapTimes[i - 1];
       }
       const avgMs = sum / (tapTimes.length - 1);
-      if (avgMs > 180 && avgMs < 2000) {
+      if (avgMs > 240 && avgMs < 2100) {
         setBpm(60000 / avgMs);
       }
     }
@@ -260,7 +262,7 @@ export function createMetronomeView(app) {
               <button type="button" class="metro-step-btn" data-bpm-delta="5">+5</button>
             </div>
 
-            <input type="range" class="metro-bpm-slider" id="metro-bpm-slider" min="40" max="220" value="${bpm}" aria-label="BPM" />
+            <input type="range" class="metro-bpm-slider" id="metro-bpm-slider" min="30" max="240" value="${bpm}" aria-label="BPM" />
           </div>
 
           <!-- Tap Tempo Action -->
@@ -287,7 +289,10 @@ export function createMetronomeView(app) {
           </div>
 
           <div class="metro-config-block">
-            <div class="metro-config-label">${t.subdivTitle}</div>
+            <div class="metro-config-head">
+              <span class="metro-config-label">${t.subdivTitle}</span>
+              <span class="metro-config-hint">${t.subdivHint}</span>
+            </div>
             <div class="metro-option-grid is-cols-4">
               <button type="button" class="metro-opt-btn ${subdivision === 1 ? 'is-active' : ''}" data-metro-sub="1">
                 <span class="metro-sub-sym">♩</span>
@@ -314,6 +319,9 @@ export function createMetronomeView(app) {
               <button type="button" class="metro-opt-btn ${sound === 'wood' ? 'is-active' : ''}" data-metro-sound="wood">${t.soundWood}</button>
               <button type="button" class="metro-opt-btn ${sound === 'mech' ? 'is-active' : ''}" data-metro-sound="mech">${t.soundMech}</button>
               <button type="button" class="metro-opt-btn ${sound === 'digital' ? 'is-active' : ''}" data-metro-sound="digital">${t.soundDigital}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'sticks' ? 'is-active' : ''}" data-metro-sound="sticks">${t.soundSticks}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'hihat' ? 'is-active' : ''}" data-metro-sound="hihat">${t.soundHihat}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'drum' ? 'is-active' : ''}" data-metro-sound="drum">${t.soundDrum}</button>
             </div>
           </div>
 

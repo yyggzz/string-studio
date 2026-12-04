@@ -14,6 +14,7 @@ export class SynthEngine {
     this.ukuleleBus = null;
     this.bufferCache = new Map();
     this.chuckBuffer = null;
+    this.noiseBuffer = null;
     this.volume = 0.75;
   }
 
@@ -394,15 +395,178 @@ export class SynthEngine {
     });
   }
 
+  getNoiseBuffer() {
+    const ctx = this.ensureContext();
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const len = Math.floor(ctx.sampleRate * 0.25);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buf;
+    return buf;
+  }
+
   /**
    * Precision metronome click scheduled at exact Web Audio time.
-   * sound: 'wood' | 'mech' | 'digital'
+   * sound: 'wood' | 'mech' | 'digital' | 'sticks' | 'hihat' | 'drum'
    * sub: true for quieter subdivision sub-beat clicks
    */
   playClick(accent = false, when = 0, options = {}) {
     const ctx = this.ensureContext();
     const startTime = when > 0 ? when : ctx.currentTime;
     const { sound = 'wood', sub = false } = options;
+
+    if (sound === 'sticks') {
+      // Hickory drumstick click: crisp dual-wood tone + short woody transient
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'triangle';
+      const baseFreq = sub ? 1480 : accent ? 2320 : 1860;
+      osc.frequency.setValueAtTime(baseFreq, startTime);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.68, startTime + 0.022);
+
+      const tonePeak = sub ? 0.14 : accent ? 0.36 : 0.25;
+      oscGain.gain.setValueAtTime(0.001, startTime);
+      oscGain.gain.linearRampToValueAtTime(tonePeak, startTime + 0.0012);
+      oscGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.028);
+
+      osc.connect(oscGain);
+      oscGain.connect(this.masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + 0.032);
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(sub ? 2200 : accent ? 3100 : 2600, startTime);
+      bp.Q.setValueAtTime(3.2, startTime);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, startTime);
+      nGain.gain.linearRampToValueAtTime(sub ? 0.12 : accent ? 0.42 : 0.28, startTime + 0.001);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.018);
+
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + 0.022);
+      return;
+    }
+
+    if (sound === 'hihat') {
+      // Soft closed hi-hat / shaker pulse: airy, gentle on the ears for acoustic practice
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(sub ? 7800 : accent ? 6200 : 7200, startTime);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'peaking';
+      bp.frequency.setValueAtTime(9200, startTime);
+      bp.gain.setValueAtTime(4, startTime);
+
+      const dur = sub ? 0.024 : accent ? 0.062 : 0.038;
+      const peak = sub ? 0.12 : accent ? 0.34 : 0.22;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+
+      noise.connect(hp);
+      hp.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + dur + 0.008);
+      return;
+    }
+
+    if (sound === 'drum') {
+      if (sub) {
+        // Soft ghost hi-hat tick for subdivisions
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.getNoiseBuffer();
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(7500, startTime);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.11, startTime + 0.002);
+        gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.024);
+        noise.connect(hp);
+        hp.connect(gain);
+        gain.connect(this.masterGain);
+        noise.start(startTime);
+        noise.stop(startTime + 0.03);
+        return;
+      }
+
+      if (accent) {
+        // Warm acoustic kick drum ("boom") on accented beats
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(148, startTime);
+        osc.frequency.exponentialRampToValueAtTime(48, startTime + 0.085);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.68, startTime + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.145);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(startTime);
+        osc.stop(startTime + 0.155);
+
+        // Subtle beater attack for phone speakers
+        const click = ctx.createOscillator();
+        const cGain = ctx.createGain();
+        click.type = 'triangle';
+        click.frequency.setValueAtTime(340, startTime);
+        click.frequency.exponentialRampToValueAtTime(120, startTime + 0.016);
+        cGain.gain.setValueAtTime(0.24, startTime);
+        cGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.018);
+        click.connect(cGain);
+        cGain.connect(this.masterGain);
+        click.start(startTime);
+        click.stop(startTime + 0.022);
+        return;
+      }
+
+      // Crisp cross-stick / snare rim tap on weak beats
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(980, startTime);
+      osc.frequency.exponentialRampToValueAtTime(380, startTime + 0.024);
+      oGain.gain.setValueAtTime(0.001, startTime);
+      oGain.gain.linearRampToValueAtTime(0.26, startTime + 0.0015);
+      oGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.03);
+      osc.connect(oGain);
+      oGain.connect(this.masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + 0.035);
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.setValueAtTime(2400, startTime);
+      hp.Q.setValueAtTime(1.4, startTime);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, startTime);
+      nGain.gain.linearRampToValueAtTime(0.24, startTime + 0.0015);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.042);
+      noise.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + 0.048);
+      return;
+    }
 
     if (sound === 'mech') {
       // Classic mechanical pendulum tick-tock: crisp filtered noise burst + resonant wood ping
