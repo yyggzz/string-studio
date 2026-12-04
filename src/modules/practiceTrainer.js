@@ -433,9 +433,8 @@ export function createPracticeTrainer(app) {
               <div class="pt-pattern-row-grid is-pat-cols-${patternsForTimeSig.length}">
                 ${patternsForTimeSig
                   .map(
-                    (p) => `<button type="button" class="pt-pat-pill ${p.id === cfg.patternId && !isCustomPattern ? 'is-active' : ''}" data-pattern-id="${p.id}">
+                    (p) => `<button type="button" class="pt-pat-pill ${p.id === cfg.patternId && !isCustomPattern ? 'is-active' : ''}" data-pattern-id="${p.id}" title="${formatArrows(p.slots)}">
                       <span class="pt-pat-name">${lang === 'zh' ? p.nameZh : p.nameEn}</span>
-                      <code class="pt-pat-arrows">${formatArrows(p.slots)}</code>
                     </button>`
                   )
                   .join('')}
