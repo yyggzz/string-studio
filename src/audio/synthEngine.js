@@ -410,7 +410,7 @@ export class SynthEngine {
 
   /**
    * Precision metronome click scheduled at exact Web Audio time.
-   * sound: 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'clap' | 'cowbell' | 'digital'
+   * sound: 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'bongo' | 'cowbell' | 'digital'
    * sub: true for quieter subdivision sub-beat clicks
    */
   playClick(accent = false, when = 0, options = {}) {
@@ -418,64 +418,61 @@ export class SynthEngine {
     const startTime = when > 0 ? when : ctx.currentTime;
     const { sound = 'wood', sub = false } = options;
 
-    if (sound === 'clap') {
-      // Natural studio handclap: broadband skin-snap + warm cupped-palm resonance + organic micro-flam timing
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(680, startTime);
+    if (sound === 'bongo') {
+      // Authentic acoustic Bongo pair: high Macho on accent, warm low Hembra on weak beats, fingertip tap on sub
+      const baseFreq = sub ? 390 : accent ? 320 : 225;
+      const startFreq = baseFreq * (sub ? 1.2 : 1.36);
+      const bodyDur = sub ? 0.036 : accent ? 0.115 : 0.13;
+      const peak = sub ? 0.16 : accent ? 0.48 : 0.38;
 
-      const peakEq = ctx.createBiquadFilter();
-      peakEq.type = 'peaking';
-      peakEq.frequency.setValueAtTime(sub ? 1850 : accent ? 1420 : 1220, startTime);
-      peakEq.Q.setValueAtTime(1.1, startTime);
-      peakEq.gain.setValueAtTime(5.5, startTime);
+      // 1) Warm taut drumhead fundamental with natural slight tension settle
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startFreq, startTime);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq, startTime + 0.022);
 
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(sub ? 4200 : accent ? 5400 : 4400, startTime);
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + bodyDur);
 
-      hp.connect(peakEq);
-      peakEq.connect(lp);
-      lp.connect(this.masterGain);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + bodyDur + 0.008);
 
-      const noiseBuf = this.getNoiseBuffer();
-      const bursts = sub
-        ? [{ delay: 0, dur: 0.018, peak: 0.12, offset: 0.03 }]
-        : [
-            { delay: 0.0, dur: 0.01, peak: accent ? 0.24 : 0.17, offset: 0.0 },
-            { delay: 0.0065, dur: 0.011, peak: accent ? 0.28 : 0.2, offset: 0.09 },
-            { delay: 0.0145, dur: 0.012, peak: accent ? 0.26 : 0.18, offset: 0.19 },
-            { delay: 0.0205, dur: accent ? 0.062 : 0.038, peak: accent ? 0.34 : 0.22, offset: 0.31 },
-          ];
+      // 2) Circular drum membrane overtone mode (~1.58x fundamental, brief warm ring)
+      const mode2 = ctx.createOscillator();
+      const m2Gain = ctx.createGain();
+      mode2.type = 'sine';
+      mode2.frequency.setValueAtTime(startFreq * 1.58, startTime);
+      mode2.frequency.exponentialRampToValueAtTime(baseFreq * 1.58, startTime + 0.018);
+      const m2Dur = sub ? 0.016 : 0.032;
+      m2Gain.gain.setValueAtTime(0.001, startTime);
+      m2Gain.gain.linearRampToValueAtTime(peak * 0.22, startTime + 0.0015);
+      m2Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + m2Dur);
+      mode2.connect(m2Gain);
+      m2Gain.connect(this.masterGain);
+      mode2.start(startTime);
+      mode2.stop(startTime + m2Dur + 0.005);
 
-      for (const b of bursts) {
-        const src = ctx.createBufferSource();
-        src.buffer = noiseBuf;
-        const g = ctx.createGain();
-        const t0 = startTime + b.delay;
-        g.gain.setValueAtTime(0.001, t0);
-        g.gain.linearRampToValueAtTime(b.peak, t0 + 0.001);
-        g.gain.exponentialRampToValueAtTime(0.0008, t0 + b.dur);
-        src.connect(g);
-        g.connect(hp);
-        src.start(t0, b.offset, b.dur + 0.006);
-      }
-
-      // Subtle fleshy cupped-palm air pop on main beats
-      if (!sub) {
-        const palm = ctx.createOscillator();
-        const pGain = ctx.createGain();
-        palm.type = 'sine';
-        palm.frequency.setValueAtTime(accent ? 360 : 310, startTime + 0.012);
-        palm.frequency.exponentialRampToValueAtTime(190, startTime + 0.028);
-        pGain.gain.setValueAtTime(0.001, startTime + 0.012);
-        pGain.gain.linearRampToValueAtTime(accent ? 0.11 : 0.075, startTime + 0.014);
-        pGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.03);
-        palm.connect(pGain);
-        pGain.connect(this.masterGain);
-        palm.start(startTime + 0.012);
-        palm.stop(startTime + 0.034);
-      }
+      // 3) Soft bare-finger skin-slap transient
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(sub ? 1800 : accent ? 1480 : 1120, startTime);
+      bp.Q.setValueAtTime(1.6, startTime);
+      const nGain = ctx.createGain();
+      const nDur = sub ? 0.008 : 0.012;
+      nGain.gain.setValueAtTime(0.001, startTime);
+      nGain.gain.linearRampToValueAtTime(sub ? 0.06 : accent ? 0.18 : 0.12, startTime + 0.001);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + nDur);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + nDur + 0.004);
       return;
     }
 
