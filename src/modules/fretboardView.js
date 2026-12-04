@@ -27,6 +27,7 @@ export function createFretboardView(app) {
   let showNotes = false;
   let lastPluckedLabel = '';
   let lastLang = app.state.lang;
+  let savedScrollRatio = 0;
 
   // Custom chord frets per instrument
   const customFretsByInst = {
@@ -183,6 +184,12 @@ export function createFretboardView(app) {
           })}
         </div>
 
+        <div class="fb-mobile-scrubber" aria-label="Fretboard position">
+          <button type="button" class="fb-pan-btn ${savedScrollRatio <= 0.15 ? 'is-active' : ''}" id="fb-pan-low">${t.panLow}</button>
+          <input type="range" class="fb-pan-slider" id="fb-pan-slider" min="0" max="100" value="${Math.round(savedScrollRatio * 100)}" />
+          <button type="button" class="fb-pan-btn ${savedScrollRatio >= 0.85 ? 'is-active' : ''}" id="fb-pan-high">${t.panHigh}</button>
+        </div>
+
         <div class="fretboard-footer">
           <span class="legend-text lbl-full">${t.fingerLegend}</span>
           <span class="legend-text lbl-short">${t.fingerLegendMobile}</span>
@@ -274,9 +281,60 @@ export function createFretboardView(app) {
     `;
 
     const svgEl = container.querySelector('.fretboard-svg');
+    const scrollHost = container.querySelector('#fb-svg-host');
+    const panSlider = container.querySelector('#fb-pan-slider');
+    const panLowBtn = container.querySelector('#fb-pan-low');
+    const panHighBtn = container.querySelector('#fb-pan-high');
     const slideLayer = svgEl?.querySelector('.fb-slide-layer');
     const hintEl = container.querySelector('.hint-text');
     const totalStrings = tuning.length;
+
+    function syncPanButtons(ratio) {
+      panLowBtn?.classList.toggle('is-active', ratio <= 0.15);
+      panHighBtn?.classList.toggle('is-active', ratio >= 0.85);
+    }
+
+    if (scrollHost && panSlider) {
+      requestAnimationFrame(() => {
+        const maxScroll = Math.max(0, scrollHost.scrollWidth - scrollHost.clientWidth);
+        if (maxScroll > 0 && savedScrollRatio > 0) {
+          scrollHost.scrollLeft = Math.round(savedScrollRatio * maxScroll);
+        }
+        syncPanButtons(savedScrollRatio);
+      });
+
+      panSlider.addEventListener('input', () => {
+        const maxScroll = Math.max(0, scrollHost.scrollWidth - scrollHost.clientWidth);
+        const ratio = Number(panSlider.value) / 100;
+        savedScrollRatio = ratio;
+        scrollHost.scrollLeft = Math.round(ratio * maxScroll);
+        syncPanButtons(ratio);
+      });
+
+      panLowBtn?.addEventListener('click', () => {
+        savedScrollRatio = 0;
+        panSlider.value = '0';
+        syncPanButtons(0);
+        scrollHost.scrollTo({ left: 0, behavior: 'smooth' });
+      });
+
+      panHighBtn?.addEventListener('click', () => {
+        const maxScroll = Math.max(0, scrollHost.scrollWidth - scrollHost.clientWidth);
+        savedScrollRatio = 1;
+        panSlider.value = '100';
+        syncPanButtons(1);
+        scrollHost.scrollTo({ left: maxScroll, behavior: 'smooth' });
+      });
+
+      scrollHost.addEventListener('scroll', () => {
+        const maxScroll = Math.max(1, scrollHost.scrollWidth - scrollHost.clientWidth);
+        const ratio = Math.max(0, Math.min(1, scrollHost.scrollLeft / maxScroll));
+        savedScrollRatio = ratio;
+        const pct = String(Math.round(ratio * 100));
+        if (panSlider.value !== pct) panSlider.value = pct;
+        syncPanButtons(ratio);
+      });
+    }
 
     function setHint(text) {
       lastPluckedLabel = text;

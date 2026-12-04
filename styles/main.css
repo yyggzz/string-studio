@@ -2627,7 +2627,8 @@ input {
 /* Mobile-only helper elements stay hidden on desktop */
 .lbl-short,
 .nav-tab-icon,
-.nav-tab-short {
+.nav-tab-short,
+.fb-mobile-scrubber {
   display: none;
 }
 
@@ -2813,6 +2814,46 @@ input {
   .strum-actions button {
     padding: 7px 6px;
     font-size: 13px;
+  }
+
+  .fb-mobile-scrubber {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .fb-pan-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .fb-pan-btn.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .fb-pan-slider {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    accent-color: var(--accent);
+    height: 22px;
+    cursor: pointer;
   }
 
   .fretboard-footer {
