@@ -208,7 +208,7 @@ export function initStudio(mountEl) {
 
             ${
               state.instrument === 'ukulele'
-                ? `<label class="lowg-toggle"><input type="checkbox" id="chk-lowg" ${state.lowG ? 'checked' : ''} /> ${t.lowG}</label>`
+                ? `<label class="lowg-toggle"><input type="checkbox" id="chk-lowg" ${state.lowG ? 'checked' : ''} /> <span class="lbl-full">${t.lowG}</span><span class="lbl-short">Low-G</span></label>`
                 : ''
             }
 
