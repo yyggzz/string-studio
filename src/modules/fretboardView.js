@@ -184,7 +184,8 @@ export function createFretboardView(app) {
         </div>
 
         <div class="fretboard-footer">
-          <span class="legend-text">${t.fingerLegend}</span>
+          <span class="legend-text lbl-full">${t.fingerLegend}</span>
+          <span class="legend-text lbl-short">${t.fingerLegendMobile}</span>
           <span class="root-legend"><i class="root-swatch"></i> ${t.rootBadge}</span>
         </div>
       </div>
@@ -195,15 +196,15 @@ export function createFretboardView(app) {
             viewMode === 'custom'
               ? `
                 <div class="chord-detail-head">
-                  <div>
+                  <div class="chord-detail-meta">
                     ${formatChordTitle(activeChord.name)}
                     <div class="chord-quality">${lang === 'zh' ? activeChord.qualityZh : activeChord.qualityEn}</div>
+                    <div class="detected-notes-line">${t.notesLabel}: <strong>${detectedNotesStr}</strong></div>
                   </div>
                   <div class="chord-diagram-wrap">
                     ${renderChordBoxSVG(activeChord, inst, { showNotes: true, lowG: app.state.lowG, lang })}
                   </div>
                 </div>
-                <div class="detected-notes-line">${t.notesLabel}: <strong>${detectedNotesStr}</strong></div>
                 <div class="tip-box">
                   <div class="tip-label">${t.customTipTitle}</div>
                   <p class="tip-body">${t.customHint}</p>
@@ -220,17 +221,17 @@ export function createFretboardView(app) {
               : activeChord
                 ? `
                   <div class="chord-detail-head">
-                    <div>
+                    <div class="chord-detail-meta">
                       ${formatChordTitle(getChordName(activeChord, lang))}
                       <div class="chord-quality">${lang === 'zh' ? activeChord.qualityZh : activeChord.qualityEn}</div>
+                      <div class="detected-notes-line">${t.notesLabel}: <strong>${detectedNotesStr}</strong></div>
                     </div>
                     <div class="chord-diagram-wrap">
                       ${renderChordBoxSVG(activeChord, inst, { showNotes, lowG: app.state.lowG, lang })}
                     </div>
                   </div>
-                  <div class="detected-notes-line">${t.notesLabel}: <strong>${detectedNotesStr}</strong></div>
                   <div class="tip-box">
-                    <div class="tip-label">${t.beginnerTip}</div>
+                    <span class="tip-label">${t.beginnerTip}</span>
                     <p class="tip-body">${(lang === 'zh' ? activeChord.tipZh : activeChord.tipEn) || t.openStringHint}</p>
                   </div>
                 `

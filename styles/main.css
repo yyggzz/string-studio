@@ -505,13 +505,13 @@ input {
   stroke-dasharray: 4 3;
 }
 
-@keyframes stringPluck {
+@keyframes fbStringPluck {
   0% { stroke: var(--accent); stroke-width: 4; }
   100% { stroke: var(--string-color); }
 }
 
 .fb-string.is-vibrating {
-  animation: stringPluck 0.32s ease-out;
+  animation: fbStringPluck 0.32s ease-out;
 }
 
 .fb-open-btn {
@@ -2303,7 +2303,7 @@ input {
   100% { border-color: var(--border); background: var(--surface-subtle); }
 }
 
-@keyframes stringPluck {
+@keyframes tunerStringPluck {
   0% { transform: translateY(0) scaleY(1.3); background: var(--accent); }
   20% { transform: translateY(-2.5px) scaleY(1.25); background: var(--accent); }
   45% { transform: translateY(2px) scaleY(1.15); background: var(--accent); }
@@ -2316,7 +2316,7 @@ input {
 }
 
 .tuning-peg-btn.is-ringing .peg-string-line {
-  animation: stringPluck 0.5s ease-out;
+  animation: tunerStringPluck 0.5s ease-out;
 }
 
 @media (max-width: 480px) {
@@ -2774,27 +2774,29 @@ input {
   /* 4. Tab 1 (Fretboard) Mobile First-Screen Cleanup */
   .section-header .toolbar-pills {
     width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-  }
-
-  .section-header .toolbar-pills::-webkit-scrollbar {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
 
   .section-header .toolbar-pills .btn-pill {
     white-space: nowrap;
-    flex-shrink: 0;
-    padding: 6px 11px;
-    font-size: 12.5px;
+    padding: 6px 4px;
+    font-size: 11.5px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fretboard-stage {
+    padding: 10px 10px 8px;
   }
 
   .fretboard-topbar {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
+    margin-bottom: 6px;
   }
 
   .fretboard-topbar .hint-text {
@@ -2804,13 +2806,84 @@ input {
   .strum-actions {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    gap: 7px;
     width: 100%;
   }
 
   .strum-actions button {
-    padding: 8px 6px;
+    padding: 7px 6px;
     font-size: 13px;
+  }
+
+  .fretboard-footer {
+    margin-top: 6px;
+    padding-top: 6px;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  /* Compact Chord Detail Card so Essential chords peek right onto Screen 1 */
+  .fretboard-bottom-grid {
+    gap: 10px;
+  }
+
+  .chord-detail-card {
+    padding: 10px 12px;
+  }
+
+  .chord-detail-head {
+    gap: 8px;
+  }
+
+  .chord-big-title {
+    font-size: 24px;
+  }
+
+  .chord-quality {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .detected-notes-line {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  .chord-box-svg {
+    width: 96px;
+  }
+
+  .chord-detail-card .tip-box {
+    margin-top: 6px;
+    padding: 7px 9px;
+  }
+
+  .chord-detail-card .tip-label {
+    display: inline;
+    font-size: 11.5px;
+    margin-right: 4px;
+  }
+
+  .chord-detail-card .tip-label::after {
+    content: ': ';
+  }
+
+  .chord-detail-card .tip-body {
+    display: inline;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .chord-library-card {
+    padding: 10px 12px;
+  }
+
+  .chord-grid {
+    gap: 7px;
+  }
+
+  .chord-chip {
+    padding: 8px 6px;
   }
 
   /* 5. Tab 2 (Rhythm & Jam) Mobile "One-Screen Playable" Redesign */
