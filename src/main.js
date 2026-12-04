@@ -57,7 +57,7 @@ function isDevEnvironment() {
 
 export function initStudio(mountEl) {
   const isDev = isDevEnvironment();
-  const visibleTabs = ['fretboard', 'practice', 'games', 'tuner', 'metronome'];
+  const visibleTabs = ['fretboard', 'practice', 'tuner', 'metronome', 'games'];
 
   const progress = loadProgress();
   const state = {

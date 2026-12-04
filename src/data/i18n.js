@@ -18,7 +18,7 @@ export const I18N = {
       fretboard: '指板和弦库',
       practice: '节奏与伴奏',
       games: '听音与指板游戏',
-      tuner: '实时调音器',
+      tuner: '调音器',
       metronome: '节拍器',
     },
     tabsShort: {
@@ -201,7 +201,7 @@ export const I18N = {
       fretboard: 'Fretboard & Chords',
       practice: 'Rhythm & Jam',
       games: 'Ear & Fret Games',
-      tuner: 'Live Tuner',
+      tuner: 'Tuner',
       metronome: 'Metronome',
     },
     tabsShort: {
