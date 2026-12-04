@@ -1,0 +1,407 @@
+/**
+ * Tab 5: Standalone Studio Metronome
+ * Precision Web Audio lookahead scheduler with:
+ * - 40–220 BPM fine adjustment (-5 / -1 / +1 / +5 + slider) & musical tempo markings
+ * - Tap Tempo averaging (2–8 taps)
+ * - 2/4, 3/4, 4/4, 6/8 time signatures with clickable per-beat accent / normal / mute states
+ * - Quarter, eighth, triplet, and sixteenth subdivisions
+ * - Woodblock, mechanical pendulum, and digital click timbres
+ */
+
+const TIME_SIG_CONFIGS = {
+  '2/4': { beats: 2, defaultLevels: [2, 1] },
+  '3/4': { beats: 3, defaultLevels: [2, 1, 1] },
+  '4/4': { beats: 4, defaultLevels: [2, 1, 1, 1] },
+  '6/8': { beats: 6, defaultLevels: [2, 1, 1, 2, 1, 1] },
+};
+
+const QUICK_TEMPOS = [
+  { bpm: 60, key: 'presetSlow' },
+  { bpm: 76, key: 'presetBallad' },
+  { bpm: 96, key: 'presetPop' },
+  { bpm: 120, key: 'presetUpbeat' },
+];
+
+function getTempoMarking(bpm, lang) {
+  if (bpm < 60) return lang === 'zh' ? '广板 · Largo' : 'Largo';
+  if (bpm < 76) return lang === 'zh' ? '慢板 · Adagio' : 'Adagio';
+  if (bpm < 96) return lang === 'zh' ? '行板 · Andante' : 'Andante';
+  if (bpm < 116) return lang === 'zh' ? '中板 · Moderato' : 'Moderato';
+  if (bpm < 144) return lang === 'zh' ? '快板 · Allegro' : 'Allegro';
+  if (bpm < 176) return lang === 'zh' ? '急快板 · Vivace' : 'Vivace';
+  return lang === 'zh' ? '急板 · Presto' : 'Presto';
+}
+
+export function createMetronomeView(app) {
+  let bpm = 92;
+  let timeSig = '4/4';
+  let beatLevels = [...TIME_SIG_CONFIGS['4/4'].defaultLevels]; // 2=accent, 1=normal, 0=mute
+  let subdivision = 1; // 1=quarter, 2=eighth, 3=triplet, 4=sixteenth
+  let sound = 'wood'; // 'wood' | 'mech' | 'digital'
+
+  // Tap tempo timestamps
+  let tapTimes = [];
+
+  // Scheduler state
+  let isRunning = false;
+  let timerId = null;
+  let nextStepTime = 0;
+  let currentBeat = 0;
+  let currentSub = 0;
+  let rootEl = null;
+
+  function clampBpm(val) {
+    return Math.max(40, Math.min(220, Math.round(val)));
+  }
+
+  function setBpm(nextBpm) {
+    bpm = clampBpm(nextBpm);
+    if (!rootEl) return;
+    const bpmNum = rootEl.querySelector('#metro-bpm-num');
+    const bpmMark = rootEl.querySelector('#metro-tempo-mark');
+    const slider = rootEl.querySelector('#metro-bpm-slider');
+    if (bpmNum) bpmNum.textContent = String(bpm);
+    if (bpmMark) bpmMark.textContent = getTempoMarking(bpm, app.state.lang);
+    if (slider && Number(slider.value) !== bpm) slider.value = String(bpm);
+    rootEl.querySelectorAll('[data-quick-bpm]').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.quickBpm) === bpm);
+    });
+  }
+
+  function stop() {
+    isRunning = false;
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+    if (rootEl) {
+      updateRunningUI();
+    }
+  }
+
+  function start() {
+    if (isRunning) return;
+    const ctx = app.synth.ensureContext();
+    isRunning = true;
+    currentBeat = 0;
+    currentSub = 0;
+    nextStepTime = ctx.currentTime + 0.06;
+
+    const scheduleAhead = 0.12;
+    timerId = setInterval(() => {
+      if (!isRunning) return;
+      // For 6/8, treat BPM as dotted-quarter-related eighth-note flow (2× eighth pulse at BPM)
+      const beatSec = timeSig === '6/8' ? 60 / bpm / 2 : 60 / bpm;
+      const stepSec = beatSec / subdivision;
+
+      while (nextStepTime < ctx.currentTime + scheduleAhead) {
+        scheduleStep(currentBeat, currentSub, nextStepTime);
+        nextStepTime += stepSec;
+        currentSub++;
+        if (currentSub >= subdivision) {
+          currentSub = 0;
+          currentBeat = (currentBeat + 1) % beatLevels.length;
+          if (currentBeat === 0) {
+            app.recordPractice(1);
+          }
+        }
+      }
+    }, 25);
+
+    updateRunningUI();
+  }
+
+  function scheduleStep(beatIdx, subIdx, audioTime) {
+    const level = beatLevels[beatIdx] ?? 1;
+    if (level > 0) {
+      if (subIdx === 0) {
+        app.synth.playClick(level === 2, audioTime, { sound, sub: false });
+      } else {
+        app.synth.playClick(false, audioTime, { sound, sub: true });
+      }
+    }
+
+    const delayMs = Math.max(0, (audioTime - app.synth.ctx.currentTime) * 1000);
+    setTimeout(() => {
+      if (!isRunning || !rootEl) return;
+      highlightBeat(beatIdx, subIdx, level);
+    }, delayMs);
+  }
+
+  function highlightBeat(beatIdx, subIdx, level) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('.metro-beat-btn').forEach((el, idx) => {
+      const isNow = idx === beatIdx;
+      el.classList.toggle('is-hitting', isNow && subIdx === 0);
+      el.classList.toggle('is-sub-hitting', isNow && subIdx > 0);
+    });
+    const dot = rootEl.querySelector('#metro-live-dot');
+    if (dot && subIdx === 0 && level > 0) {
+      dot.classList.remove('is-flash');
+      void dot.getBoundingClientRect();
+      dot.classList.add('is-flash');
+    }
+  }
+
+  function updateRunningUI() {
+    if (!rootEl) return;
+    const t = app.t().metronome;
+    const btn = rootEl.querySelector('#metro-toggle-btn');
+    const dot = rootEl.querySelector('#metro-live-dot');
+    const label = rootEl.querySelector('#metro-status-label');
+    if (btn) {
+      btn.textContent = isRunning ? `■ ${t.stop}` : `▶ ${t.start}`;
+      btn.classList.toggle('is-stop', isRunning);
+    }
+    if (dot) {
+      dot.classList.toggle('is-live', isRunning);
+      if (!isRunning) dot.classList.remove('is-flash');
+    }
+    if (label) {
+      label.textContent = isRunning ? t.statusOn : t.statusOff;
+    }
+    if (!isRunning) {
+      rootEl.querySelectorAll('.metro-beat-btn').forEach((el) => {
+        el.classList.remove('is-hitting', 'is-sub-hitting');
+      });
+    }
+  }
+
+  function handleTapTempo() {
+    const now = performance.now();
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2400) {
+      tapTimes = [];
+    }
+    tapTimes.push(now);
+    if (tapTimes.length > 8) tapTimes.shift();
+
+    // Give immediate crisp click feedback on tap
+    app.synth.playClick(tapTimes.length === 1, 0, { sound });
+
+    if (tapTimes.length >= 2) {
+      let sum = 0;
+      for (let i = 1; i < tapTimes.length; i++) {
+        sum += tapTimes[i] - tapTimes[i - 1];
+      }
+      const avgMs = sum / (tapTimes.length - 1);
+      if (avgMs > 180 && avgMs < 2000) {
+        setBpm(60000 / avgMs);
+      }
+    }
+
+    const tapBtn = rootEl?.querySelector('#metro-tap-btn');
+    if (tapBtn) {
+      tapBtn.classList.remove('is-tapped');
+      void tapBtn.getBoundingClientRect();
+      tapBtn.classList.add('is-tapped');
+    }
+  }
+
+  function levelLabel(lvl, t) {
+    if (lvl === 2) return t.beatAccent;
+    if (lvl === 1) return t.beatNormal;
+    return t.beatMute;
+  }
+
+  function render(container) {
+    rootEl = container;
+    const t = app.t().metronome;
+    const lang = app.state.lang;
+
+    container.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">${t.title}</h2>
+          <p class="section-subtitle">${t.subtitle}</p>
+        </div>
+      </div>
+
+      <div class="metro-layout-grid">
+        <!-- Main Metronome Stage Card -->
+        <div class="card metro-stage-card">
+          <div class="metro-card-topbar">
+            <div class="metro-live-status">
+              <span class="tuner-live-dot ${isRunning ? 'is-live' : ''}" id="metro-live-dot"></span>
+              <span class="tuner-live-label" id="metro-status-label">${isRunning ? t.statusOn : t.statusOff}</span>
+              <span class="metro-sig-chip">${timeSig}</span>
+            </div>
+            <button type="button" class="btn-primary ${isRunning ? 'is-stop' : ''}" id="metro-toggle-btn">
+              ${isRunning ? `■ ${t.stop}` : `▶ ${t.start}`}
+            </button>
+          </div>
+
+          <!-- Visual Clickable Beat Dots -->
+          <div class="metro-beats-section">
+            <div class="metro-beats-row is-beats-${beatLevels.length}">
+              ${beatLevels
+                .map((lvl, idx) => {
+                  const cls = lvl === 2 ? 'is-accent' : lvl === 1 ? 'is-normal' : 'is-muted';
+                  return `<button type="button" class="metro-beat-btn ${cls}" data-beat-idx="${idx}" title="${t.beatClickHint}">
+                    <span class="metro-beat-dot"></span>
+                    <span class="metro-beat-num">${idx + 1}</span>
+                    <span class="metro-beat-tag">${levelLabel(lvl, t)}</span>
+                  </button>`;
+                })
+                .join('')}
+            </div>
+            <div class="metro-beat-hint">${t.beatClickHint}</div>
+          </div>
+
+          <!-- Hero BPM Readout + Fine Controls -->
+          <div class="metro-bpm-stage">
+            <div class="metro-bpm-stepper">
+              <button type="button" class="metro-step-btn" data-bpm-delta="-5">-5</button>
+              <button type="button" class="metro-step-btn" data-bpm-delta="-1">-1</button>
+              <div class="metro-bpm-center">
+                <div class="metro-bpm-value"><span id="metro-bpm-num">${bpm}</span> <small>BPM</small></div>
+                <div class="metro-tempo-mark" id="metro-tempo-mark">${getTempoMarking(bpm, lang)}</div>
+              </div>
+              <button type="button" class="metro-step-btn" data-bpm-delta="1">+1</button>
+              <button type="button" class="metro-step-btn" data-bpm-delta="5">+5</button>
+            </div>
+
+            <input type="range" class="metro-bpm-slider" id="metro-bpm-slider" min="40" max="220" value="${bpm}" aria-label="BPM" />
+          </div>
+
+          <!-- Tap Tempo Action -->
+          <div class="metro-tap-row">
+            <button type="button" class="btn-secondary metro-tap-btn" id="metro-tap-btn">
+              <strong>${t.tapTempo}</strong>
+              <span>${t.tapTempoHint}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Settings Card -->
+        <div class="card metro-config-card">
+          <div class="metro-config-block">
+            <div class="metro-config-label">${t.timeSigTitle}</div>
+            <div class="metro-option-grid is-cols-4">
+              ${Object.keys(TIME_SIG_CONFIGS)
+                .map(
+                  (sig) =>
+                    `<button type="button" class="metro-opt-btn is-mono ${sig === timeSig ? 'is-active' : ''}" data-metro-sig="${sig}">${sig}</button>`
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="metro-config-block">
+            <div class="metro-config-label">${t.subdivTitle}</div>
+            <div class="metro-option-grid is-cols-4">
+              <button type="button" class="metro-opt-btn ${subdivision === 1 ? 'is-active' : ''}" data-metro-sub="1">
+                <span class="metro-sub-sym">♩</span>
+                <span>${t.sub1}</span>
+              </button>
+              <button type="button" class="metro-opt-btn ${subdivision === 2 ? 'is-active' : ''}" data-metro-sub="2">
+                <span class="metro-sub-sym">♫</span>
+                <span>${t.sub2}</span>
+              </button>
+              <button type="button" class="metro-opt-btn ${subdivision === 3 ? 'is-active' : ''}" data-metro-sub="3">
+                <span class="metro-sub-sym">³♪</span>
+                <span>${t.sub3}</span>
+              </button>
+              <button type="button" class="metro-opt-btn ${subdivision === 4 ? 'is-active' : ''}" data-metro-sub="4">
+                <span class="metro-sub-sym">♬</span>
+                <span>${t.sub4}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="metro-config-block">
+            <div class="metro-config-label">${t.soundTitle}</div>
+            <div class="metro-option-grid is-cols-3">
+              <button type="button" class="metro-opt-btn ${sound === 'wood' ? 'is-active' : ''}" data-metro-sound="wood">${t.soundWood}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'mech' ? 'is-active' : ''}" data-metro-sound="mech">${t.soundMech}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'digital' ? 'is-active' : ''}" data-metro-sound="digital">${t.soundDigital}</button>
+            </div>
+          </div>
+
+          <div class="metro-config-block">
+            <div class="metro-config-label">${t.quickTempoTitle}</div>
+            <div class="metro-option-grid is-cols-4">
+              ${QUICK_TEMPOS.map(
+                (q) => `<button type="button" class="metro-opt-btn ${bpm === q.bpm ? 'is-active' : ''}" data-quick-bpm="${q.bpm}">
+                  <strong>${q.bpm}</strong>
+                  <span class="metro-q-name">${t[q.key]}</span>
+                </button>`
+              ).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    container.querySelector('#metro-toggle-btn')?.addEventListener('click', () => {
+      if (isRunning) stop();
+      else start();
+    });
+
+    container.querySelector('#metro-bpm-slider')?.addEventListener('input', (e) => {
+      setBpm(Number(e.target.value));
+    });
+
+    container.querySelectorAll('[data-bpm-delta]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setBpm(bpm + Number(btn.dataset.bpmDelta));
+      });
+    });
+
+    container.querySelector('#metro-tap-btn')?.addEventListener('click', handleTapTempo);
+
+    container.querySelectorAll('[data-beat-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.beatIdx);
+        // Cycle: Accent (2) -> Normal (1) -> Mute (0) -> Accent (2)
+        const next = beatLevels[idx] === 2 ? 1 : beatLevels[idx] === 1 ? 0 : 2;
+        beatLevels[idx] = next;
+        if (!isRunning && next > 0) {
+          app.synth.playClick(next === 2, 0, { sound });
+        }
+        render(container);
+      });
+    });
+
+    container.querySelectorAll('[data-metro-sig]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sig = btn.dataset.metroSig;
+        if (sig === timeSig || !TIME_SIG_CONFIGS[sig]) return;
+        const wasRunning = isRunning;
+        stop();
+        timeSig = sig;
+        beatLevels = [...TIME_SIG_CONFIGS[sig].defaultLevels];
+        render(container);
+        if (wasRunning) start();
+      });
+    });
+
+    container.querySelectorAll('[data-metro-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        subdivision = Number(btn.dataset.metroSub);
+        currentSub = 0;
+        render(container);
+      });
+    });
+
+    container.querySelectorAll('[data-metro-sound]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound = btn.dataset.metroSound;
+        if (!isRunning) {
+          app.synth.playClick(true, 0, { sound });
+        }
+        render(container);
+      });
+    });
+
+    container.querySelectorAll('[data-quick-bpm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setBpm(Number(btn.dataset.quickBpm));
+      });
+    });
+  }
+
+  return {
+    render,
+    stop,
+  };
+}

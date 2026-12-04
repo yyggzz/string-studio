@@ -395,20 +395,73 @@ export class SynthEngine {
   }
 
   /**
-   * Crisp woodblock metronome click scheduled at exact Web Audio time.
+   * Precision metronome click scheduled at exact Web Audio time.
+   * sound: 'wood' | 'mech' | 'digital'
+   * sub: true for quieter subdivision sub-beat clicks
    */
-  playClick(accent = false, when = 0) {
+  playClick(accent = false, when = 0, options = {}) {
     const ctx = this.ensureContext();
     const startTime = when > 0 ? when : ctx.currentTime;
+    const { sound = 'wood', sub = false } = options;
 
+    if (sound === 'mech') {
+      // Classic mechanical pendulum tick-tock: crisp filtered noise burst + resonant wood ping
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      const freq = sub ? 860 : accent ? 1720 : 1220;
+      osc.frequency.setValueAtTime(freq, startTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.48, startTime + 0.018);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(freq, startTime);
+      filter.Q.setValueAtTime(2.4, startTime);
+
+      const peak = sub ? 0.14 : accent ? 0.36 : 0.24;
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.0015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.028);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + 0.032);
+      return;
+    }
+
+    if (sound === 'digital') {
+      // Sharp studio digital metronome beep
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(sub ? 660 : accent ? 1568 : 1046.5, startTime);
+
+      const peak = sub ? 0.12 : accent ? 0.34 : 0.21;
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.055);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + 0.06);
+      return;
+    }
+
+    // Default 'wood': warm acoustic woodblock
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(accent ? 1040 : 720, startTime);
-    osc.frequency.exponentialRampToValueAtTime(accent ? 520 : 380, startTime + 0.035);
+    const startFreq = sub ? 580 : accent ? 1080 : 740;
+    const endFreq = sub ? 340 : accent ? 540 : 390;
+    osc.frequency.setValueAtTime(startFreq, startTime);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + 0.034);
 
+    const peak = sub ? 0.14 : accent ? 0.42 : 0.25;
     gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.linearRampToValueAtTime(accent ? 0.42 : 0.24, startTime + 0.003);
+    gain.gain.linearRampToValueAtTime(peak, startTime + 0.0025);
     gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.045);
 
     osc.connect(gain);

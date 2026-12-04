@@ -1,17 +1,16 @@
 /**
  * FretFlow Studio (弦律工坊) main entry point.
  * Manages global app state, instrument toggle, Chinese/English i18n,
- * daily streak/XP & AI telemetry persistence, cross-tab AI launch actions, and routing.
+ * daily streak/XP persistence, and 5-tab studio routing.
  */
 
 import { I18N } from './data/i18n.js';
 import { SynthEngine } from './audio/synthEngine.js';
-import { ensureChordStat, loadTelemetry, saveTelemetry } from './ai/coachEngine.js';
 import { createFretboardView } from './modules/fretboardView.js';
 import { createPracticeTrainer } from './modules/practiceTrainer.js';
 import { createMiniGames } from './modules/miniGames.js';
 import { createTunerView } from './modules/tunerView.js';
-import { createAiCoachView } from './modules/aiCoachView.js';
+import { createMetronomeView } from './modules/metronomeView.js';
 
 const PROGRESS_KEY = 'fretflow_progress_v1';
 
@@ -58,12 +57,9 @@ function isDevEnvironment() {
 
 export function initStudio(mountEl) {
   const isDev = isDevEnvironment();
-  const visibleTabs = isDev
-    ? ['fretboard', 'practice', 'games', 'tuner', 'coach']
-    : ['fretboard', 'practice', 'games', 'tuner'];
+  const visibleTabs = ['fretboard', 'practice', 'games', 'tuner', 'metronome'];
 
   const progress = loadProgress();
-  const telemetry = loadTelemetry();
   const state = {
     isDev,
     lang: 'zh',
@@ -80,7 +76,6 @@ export function initStudio(mountEl) {
   const app = {
     state,
     synth,
-    telemetry,
     t() {
       return I18N[state.lang] || I18N.zh;
     },
@@ -100,64 +95,6 @@ export function initStudio(mountEl) {
       if (xpEl) xpEl.textContent = String(state.progress.xp);
       if (stEl) stEl.textContent = String(state.progress.streakDays);
     },
-    trackChordStrum(chordId) {
-      const st = ensureChordStat(telemetry, state.instrument, chordId);
-      st.strums += 1;
-      st.lastTs = Date.now();
-      saveTelemetry(telemetry);
-    },
-    trackDrillBar(chordId, bpm) {
-      const st = ensureChordStat(telemetry, state.instrument, chordId);
-      st.drillBars += 1;
-      st.lastTs = Date.now();
-      const bucket = telemetry[state.instrument];
-      bucket.totalBars += 1;
-      if (bpm > bucket.maxBpm) bucket.maxBpm = bpm;
-      saveTelemetry(telemetry);
-    },
-    trackEarResult(chordId, correct) {
-      const st = ensureChordStat(telemetry, state.instrument, chordId);
-      st.earAttempts += 1;
-      if (correct) st.earCorrect += 1;
-      st.lastTs = Date.now();
-      saveTelemetry(telemetry);
-    },
-    trackNoteMiss(note) {
-      const bucket = telemetry[state.instrument];
-      bucket.noteMisses[note] = (bucket.noteMisses[note] || 0) + 1;
-      saveTelemetry(telemetry);
-    },
-    trackSlide() {
-      telemetry[state.instrument].slides += 1;
-      saveTelemetry(telemetry);
-    },
-    togglePlanStep(stepId, done) {
-      telemetry.completedPlanIds = telemetry.completedPlanIds || {};
-      const wasDone = Boolean(telemetry.completedPlanIds[stepId]);
-      telemetry.completedPlanIds[stepId] = done;
-      saveTelemetry(telemetry);
-      if (done && !wasDone) {
-        this.recordPractice(15);
-      }
-    },
-    launchAction(action) {
-      if (!action || !action.tab) return;
-      stopAllActive();
-      const targetTab = action.tab === 'looper' ? 'practice' : action.tab;
-      if (!visibleTabs.includes(targetTab)) return;
-      if (targetTab === 'fretboard' && action.chordId) {
-        views.fretboard.selectChord(action.chordId);
-      } else if (targetTab === 'practice') {
-        views.practice.applyConfig(action);
-      } else if (targetTab === 'games' && action.mode) {
-        views.games.setMode(action.mode);
-      }
-      state.activeTab = targetTab;
-      mountEl.querySelectorAll('[data-tab]').forEach((el) => {
-        el.classList.toggle('is-active', el.dataset.tab === targetTab);
-      });
-      renderActiveTab();
-    },
   };
 
   const views = {
@@ -165,7 +102,7 @@ export function initStudio(mountEl) {
     practice: createPracticeTrainer(app),
     games: createMiniGames(app),
     tuner: createTunerView(app),
-    coach: createAiCoachView(app),
+    metronome: createMetronomeView(app),
   };
 
   function stopAllActive() {
@@ -177,7 +114,7 @@ export function initStudio(mountEl) {
     practice: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
     games: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/><circle cx="17.5" cy="13.5" r="1" fill="currentColor"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>`,
     tuner: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 0 1 16 0"/><line x1="12" y1="17" x2="16" y2="11"/><circle cx="12" cy="17" r="1.5" fill="currentColor"/></svg>`,
-    coach: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>`,
+    metronome: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20L10 4h4l4 16H6z"/><line x1="12" y1="17" x2="17" y2="8"/><circle cx="12" cy="17" r="1.4" fill="currentColor"/></svg>`,
   };
 
   function renderShell() {

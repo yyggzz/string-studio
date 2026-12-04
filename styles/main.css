@@ -2358,269 +2358,411 @@ input {
   }
 }
 
-/* Tab 6: AI Personal Practice Coach */
-.ai-mode-tag {
+/* Tab 5: Standalone Studio Metronome */
+.metro-layout-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.metro-stage-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.metro-card-topbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.metro-live-status {
   display: inline-flex;
   align-items: center;
-  padding: 5px 11px;
-  border-radius: 999px;
+  gap: 8px;
+}
+
+.metro-sig-chip {
+  font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 12px;
   font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   color: var(--fg-muted);
 }
 
-.ai-mode-tag.is-cloud {
-  background: var(--ok-soft);
-  border-color: var(--ok);
-  color: var(--ok);
+@keyframes metroDotFlash {
+  0% { transform: scale(1.45); box-shadow: 0 0 0 6px var(--ok-soft); }
+  100% { transform: scale(1); box-shadow: 0 0 0 2px var(--ok-soft); }
 }
 
-.ai-api-row {
-  margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+#metro-live-dot.is-flash {
+  animation: metroDotFlash 0.18s ease-out;
 }
 
-.ai-model-select {
-  flex: 0 0 180px;
-}
-
-.ai-diag-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.ai-diag-summary {
-  margin: 0;
-  font-size: 13.5px;
-  max-width: 640px;
-}
-
-.ai-weak-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.ai-metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-.ai-metric-box {
-  background: var(--surface-subtle);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-}
-
-.ai-metric-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  margin-bottom: 6px;
-}
-
-.ai-bar-track {
-  height: 7px;
-  border-radius: 999px;
-  background: var(--border);
-  overflow: hidden;
-}
-
-.ai-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
-}
-
-.ai-main-grid {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 16px;
-}
-
-.ai-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.ai-goal-row {
-  margin-bottom: 12px;
-}
-
-.ai-steps-list {
+.metro-beats-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.ai-step-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-}
-
-.ai-step-item.is-done {
-  opacity: 0.65;
-}
-
-.ai-step-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.ai-step-num {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-size: 12px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-}
-
-.ai-step-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.ai-step-title {
-  display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
-  margin-bottom: 2px;
 }
 
-.ai-step-min {
+.metro-beats-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metro-beats-row.is-beats-2 {
+  grid-template-columns: repeat(2, minmax(0, 180px));
+  justify-content: center;
+}
+
+.metro-beats-row.is-beats-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metro-beats-row.is-beats-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.metro-beat-btn {
+  border: 1.5px solid var(--border);
+  background: var(--surface-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.1s ease, border-color 0.12s ease, box-shadow 0.1s ease;
+}
+
+.metro-beat-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.metro-beat-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  transition: transform 0.08s ease, background 0.1s ease;
+}
+
+.metro-beat-btn.is-accent .metro-beat-dot {
+  width: 22px;
+  height: 22px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.metro-beat-btn.is-normal .metro-beat-dot {
+  background: var(--fg-muted);
+}
+
+.metro-beat-btn.is-muted {
+  border-style: dashed;
+  background: transparent;
+}
+
+.metro-beat-btn.is-muted .metro-beat-dot {
+  background: transparent;
+  border: 2px dashed var(--border-strong);
+}
+
+.metro-beat-num {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.metro-beat-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.metro-beat-btn.is-accent .metro-beat-tag {
+  color: var(--accent);
+}
+
+.metro-beat-btn.is-hitting {
+  background: var(--accent);
+  border-color: var(--accent);
+  border-style: solid;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.metro-beat-btn.is-hitting .metro-beat-dot {
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25);
+  transform: scale(1.12);
+}
+
+.metro-beat-btn.is-hitting .metro-beat-num,
+.metro-beat-btn.is-hitting .metro-beat-tag {
+  color: var(--accent-fg);
+}
+
+.metro-beat-btn.is-sub-hitting {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.metro-beat-hint {
   font-size: 11.5px;
   color: var(--fg-muted);
 }
 
-.ai-step-go {
-  flex-shrink: 0;
+.metro-bpm-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
-.ai-diff-badge {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-}
-
-.ai-diff-badge.is-ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.ai-diff-badge.is-warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.ai-diff-badge.is-err {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.ai-trans-selectors {
+.metro-bpm-stepper {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.ai-tips-list {
-  margin: 0 0 14px;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 13px;
-}
-
-.ai-quick-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-bottom: 12px;
-}
-
-.ai-chat-log {
-  max-height: 280px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+  justify-content: center;
   gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius-md);
+}
+
+.metro-step-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
   background: var(--surface-subtle);
-  margin-bottom: 12px;
-}
-
-.ai-msg {
-  max-width: 88%;
-  padding: 10px 13px;
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.ai-msg.is-coach {
-  align-self: flex-start;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.ai-msg.is-user {
-  align-self: flex-end;
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-
-.ai-msg-src {
-  display: inline-block;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: var(--accent);
-  margin-bottom: 3px;
+  color: var(--fg);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.12s, background 0.12s, transform 0.08s;
 }
 
-.ai-chat-form {
+.metro-step-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.metro-step-btn:active {
+  transform: scale(0.95);
+}
+
+.metro-bpm-center {
+  min-width: 152px;
+  text-align: center;
+}
+
+.metro-bpm-value {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.metro-bpm-value small {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  letter-spacing: 0.04em;
+}
+
+.metro-tempo-mark {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.metro-bpm-slider {
+  width: 100%;
+  max-width: 420px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.metro-tap-row {
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.metro-tap-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.metro-tap-btn strong {
+  font-size: 14.5px;
+  color: var(--fg);
+}
+
+.metro-tap-btn span {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+@keyframes tapBounce {
+  0% { transform: scale(0.975); border-color: var(--accent); background: var(--accent-soft); }
+  100% { transform: scale(1); }
+}
+
+.metro-tap-btn.is-tapped {
+  animation: tapBounce 0.22s ease-out;
+}
+
+/* Right Settings Card */
+.metro-config-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.metro-config-block {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+}
+
+.metro-config-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg-muted);
+}
+
+.metro-option-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.metro-option-grid.is-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.metro-option-grid.is-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metro-opt-btn {
+  border: 1.5px solid var(--border);
+  background: var(--surface-subtle);
+  border-radius: var(--radius-md);
+  padding: 11px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.metro-opt-btn.is-mono {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 14px;
+}
+
+.metro-opt-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.metro-opt-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.metro-sub-sym {
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.metro-q-name {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.78;
 }
 
 @media (max-width: 900px) {
-  .ai-metrics-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .ai-main-grid {
+  .metro-layout-grid {
     grid-template-columns: 1fr;
   }
-  .ai-step-item {
-    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .metro-stage-card {
+    gap: 12px;
+  }
+
+  .metro-beats-row {
+    gap: 7px;
+  }
+
+  .metro-beat-btn {
+    padding: 9px 4px 7px;
+    gap: 3px;
+  }
+
+  .metro-bpm-value {
+    font-size: 46px;
+  }
+
+  .metro-bpm-center {
+    min-width: 124px;
+  }
+
+  .metro-step-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 12.5px;
+  }
+
+  .metro-config-card {
+    gap: 12px;
+  }
+
+  .metro-opt-btn {
+    padding: 9px 4px;
+    font-size: 12px;
   }
 }
 
