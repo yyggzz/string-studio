@@ -162,7 +162,7 @@ export function createPracticeTrainer(app) {
 
     if (chordAudioOn && token !== '-') {
       const mode = token === 'D' ? 'down' : token === 'U' ? 'up' : 'chuck';
-      const velocity = token === 'X' ? 0.92 : isAccent ? 0.74 : token === 'U' ? 0.56 : 0.64;
+      const velocity = token === 'X' ? 0.72 : isAccent ? 0.74 : token === 'U' ? 0.56 : 0.64;
       app.synth.strumChord(chord, inst, {
         mode,
         when: audioTime,
@@ -293,14 +293,8 @@ export function createPracticeTrainer(app) {
         const tok = activeSlots[idx];
         const info = tokenSymbol(tok, t);
         const isFirstInGroup = idx === startIdx;
-        const subLabel = is68
-          ? pattern.labels[idx] || String(idx + 1)
-          : isFirstInGroup
-            ? t.beatDownLabel
-            : t.beatHalfLabel;
-
-        slotsHtml += `<button type="button" class="strum-slot ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}" title="${t.clickBeatHint}">
-          <span class="slot-beat">${subLabel}</span>
+        slotsHtml += `<button type="button" class="strum-slot ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}" title="${t.clickBeatTooltip}">
+          ${is68 ? `<span class="slot-beat">${pattern.labels[idx] || String(idx + 1)}</span>` : ''}
           <span class="slot-arrow">${info.arrow}</span>
           <span class="slot-label">${info.label}</span>
         </button>`;
@@ -638,7 +632,7 @@ export function createPracticeTrainer(app) {
           app.synth.strumChord(previewChord, inst, {
             mode,
             lowG: app.state.lowG,
-            velocity: nextTok === 'X' ? 0.92 : 0.65,
+            velocity: nextTok === 'X' ? 0.72 : 0.65,
           });
         }
         render(container);

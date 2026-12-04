@@ -776,8 +776,8 @@ export const STRUM_PATTERNS = [
     groupSize: 2,
     slots: ['D', '-', 'X', 'U', '-', 'U', 'X', 'U'],
     labels: ['1', '&', '2', '&', '3', '&', '4', '&'],
-    descZh: '在第 2、4 拍加入手掌轻触琴弦的切音 ×，立刻拥有打鼓般的节奏感。',
-    descEn: 'Add a percussive muted chuck (×) on beats 2 and 4 for instant groove.',
+    descZh: '第 2、4 拍加入手掌轻触琴弦的切音 ×，自带鼓点律动。',
+    descEn: 'Percussive muted chuck (×) on beats 2 & 4 for instant groove.',
   },
   {
     id: 'waltz',
@@ -817,8 +817,8 @@ export const STRUM_PATTERNS = [
     accentSlots: [0, 3],
     slots: ['D', '-', 'U', 'D', '-', 'U'],
     labels: ['1', '2', '3', '4', '5', '6'],
-    descZh: '六拍子（强-弱-弱、次强-弱-弱），第 1 与第 4 拍为律动重心，常用于深情慢歌。',
-    descEn: 'Classic compound 6/8 feel (1-2-3, 4-5-6) with accents on beats 1 and 4.',
+    descZh: '第 1 与第 4 拍为律动重心（强弱弱·次强弱弱），适合深情慢歌。',
+    descEn: 'Compound 6/8 feel (1-2-3, 4-5-6) with accents on beats 1 and 4.',
   },
   {
     id: 'slowrock-68',

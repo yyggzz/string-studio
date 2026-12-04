@@ -164,12 +164,12 @@ export class SynthEngine {
     let lp = 0;
     for (let i = 0; i < len; i++) {
       const t = i / ctx.sampleRate;
-      const env = Math.exp(-i / (len * 0.25));
+      const env = Math.exp(-i / (len * 0.24));
       const white = Math.random() * 2 - 1;
-      lp = 0.48 * lp + 0.52 * white;
-      // Add subtle damped string-slap wood thump around 170 Hz
-      const thump = Math.sin(2 * Math.PI * 170 * t) * Math.exp(-i / (len * 0.16)) * 0.35;
-      data[i] = Math.max(-1, Math.min(1, (lp * env * 0.92 + thump)));
+      lp = 0.5 * lp + 0.5 * white;
+      // Subtle damped string-slap wood thump around 170 Hz
+      const thump = Math.sin(2 * Math.PI * 170 * t) * Math.exp(-i / (len * 0.16)) * 0.22;
+      data[i] = Math.max(-1, Math.min(1, lp * env * 0.78 + thump));
     }
     this.chuckBuffer = buf;
     return buf;
@@ -339,7 +339,7 @@ export class SynthEngine {
       const src = ctx.createBufferSource();
       src.buffer = this.getChuckBuffer();
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(velocity * 1.45, startTime);
+      gain.gain.setValueAtTime(velocity * 1.0, startTime);
       src.connect(gain);
       gain.connect(this.masterGain);
       src.start(startTime);
