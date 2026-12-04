@@ -5,7 +5,7 @@
  * - Tap Tempo averaging (2–8 taps)
  * - 2/4, 3/4, 4/4, 6/8 time signatures with clickable per-beat accent / normal / mute states
  * - Quarter, eighth, triplet, and sixteenth subdivisions (1–4 clicks per beat)
- * - 6 synthesized click timbres: woodblock, mechanical, digital, drumsticks, hi-hat, kick & rim
+ * - 8 synthesized click timbres: woodblock, kick & rim, mechanical, drumsticks, hi-hat, handclap, cowbell, digital
  */
 
 const TIME_SIG_CONFIGS = {
@@ -39,7 +39,7 @@ export function createMetronomeView(app) {
   let timeSig = '4/4';
   let beatLevels = [...TIME_SIG_CONFIGS['4/4'].defaultLevels]; // 2=accent, 1=normal, 0=mute
   let subdivision = 1; // 1=quarter, 2=eighth, 3=triplet, 4=sixteenth
-  let sound = 'wood'; // 'wood' | 'mech' | 'digital' | 'sticks' | 'hihat' | 'drum'
+  let sound = 'wood'; // 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'clap' | 'cowbell' | 'digital'
 
   // Tap tempo timestamps
   let tapTimes = [];
@@ -312,13 +312,15 @@ export function createMetronomeView(app) {
 
           <div class="metro-config-block">
             <div class="metro-config-label">${t.soundTitle}</div>
-            <div class="metro-option-grid is-cols-3">
+            <div class="metro-option-grid is-cols-4">
               <button type="button" class="metro-opt-btn ${sound === 'wood' ? 'is-active' : ''}" data-metro-sound="wood">${t.soundWood}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'drum' ? 'is-active' : ''}" data-metro-sound="drum">${t.soundDrum}</button>
               <button type="button" class="metro-opt-btn ${sound === 'mech' ? 'is-active' : ''}" data-metro-sound="mech">${t.soundMech}</button>
-              <button type="button" class="metro-opt-btn ${sound === 'digital' ? 'is-active' : ''}" data-metro-sound="digital">${t.soundDigital}</button>
               <button type="button" class="metro-opt-btn ${sound === 'sticks' ? 'is-active' : ''}" data-metro-sound="sticks">${t.soundSticks}</button>
               <button type="button" class="metro-opt-btn ${sound === 'hihat' ? 'is-active' : ''}" data-metro-sound="hihat">${t.soundHihat}</button>
-              <button type="button" class="metro-opt-btn ${sound === 'drum' ? 'is-active' : ''}" data-metro-sound="drum">${t.soundDrum}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'clap' ? 'is-active' : ''}" data-metro-sound="clap">${t.soundClap}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'cowbell' ? 'is-active' : ''}" data-metro-sound="cowbell">${t.soundCowbell}</button>
+              <button type="button" class="metro-opt-btn ${sound === 'digital' ? 'is-active' : ''}" data-metro-sound="digital">${t.soundDigital}</button>
             </div>
           </div>
 

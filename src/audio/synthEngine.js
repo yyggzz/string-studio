@@ -398,7 +398,7 @@ export class SynthEngine {
   getNoiseBuffer() {
     const ctx = this.ensureContext();
     if (this.noiseBuffer) return this.noiseBuffer;
-    const len = Math.floor(ctx.sampleRate * 0.25);
+    const len = Math.floor(ctx.sampleRate * 0.5);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
@@ -410,13 +410,99 @@ export class SynthEngine {
 
   /**
    * Precision metronome click scheduled at exact Web Audio time.
-   * sound: 'wood' | 'mech' | 'digital' | 'sticks' | 'hihat' | 'drum'
+   * sound: 'wood' | 'drum' | 'mech' | 'sticks' | 'hihat' | 'clap' | 'cowbell' | 'digital'
    * sub: true for quieter subdivision sub-beat clicks
    */
   playClick(accent = false, when = 0, options = {}) {
     const ctx = this.ensureContext();
     const startTime = when > 0 ? when : ctx.currentTime;
     const { sound = 'wood', sub = false } = options;
+
+    if (sound === 'clap') {
+      // Layered acoustic handclap: 3 micro-flam noise bursts + warm room tail (distinct offsets prevent comb-filtering)
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(480, startTime);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(sub ? 1650 : accent ? 1340 : 1140, startTime);
+      bp.Q.setValueAtTime(1.35, startTime);
+
+      hp.connect(bp);
+      bp.connect(this.masterGain);
+
+      const noiseBuf = this.getNoiseBuffer();
+      const bursts = sub
+        ? [{ delay: 0, dur: 0.022, peak: 0.16, offset: 0.02 }]
+        : [
+            { delay: 0.0, dur: 0.012, peak: accent ? 0.34 : 0.23, offset: 0.0 },
+            { delay: 0.009, dur: 0.012, peak: accent ? 0.3 : 0.2, offset: 0.08 },
+            { delay: 0.018, dur: 0.013, peak: accent ? 0.28 : 0.19, offset: 0.16 },
+            { delay: 0.024, dur: accent ? 0.075 : 0.052, peak: accent ? 0.36 : 0.24, offset: 0.25 },
+          ];
+
+      for (const b of bursts) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const g = ctx.createGain();
+        const t0 = startTime + b.delay;
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(b.peak, t0 + 0.0012);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + b.dur);
+        src.connect(g);
+        g.connect(hp);
+        src.start(t0, b.offset, b.dur + 0.006);
+      }
+      return;
+    }
+
+    if (sound === 'cowbell') {
+      // Classic metallic cowbell: two inharmonic partials (1 : 1.504) through warm bandpass + crisp stick tap
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(sub ? 1350 : accent ? 1160 : 980, startTime);
+      bp.Q.setValueAtTime(1.85, startTime);
+
+      const toneGain = ctx.createGain();
+      const dur = sub ? 0.032 : accent ? 0.115 : 0.082;
+      const peak = sub ? 0.12 : accent ? 0.34 : 0.23;
+      toneGain.gain.setValueAtTime(0.001, startTime);
+      toneGain.gain.linearRampToValueAtTime(peak, startTime + 0.0015);
+      toneGain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+
+      bp.connect(toneGain);
+      toneGain.connect(this.masterGain);
+
+      const f1 = sub ? 760 : accent ? 630 : 540;
+      const f2 = f1 * 1.504;
+      for (const freq of [f1, f2]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.connect(bp);
+        osc.start(startTime);
+        osc.stop(startTime + dur + 0.008);
+      }
+
+      // Subtle stick attack transient
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const nBp = ctx.createBiquadFilter();
+      nBp.type = 'bandpass';
+      nBp.frequency.setValueAtTime(2800, startTime);
+      nBp.Q.setValueAtTime(2.0, startTime);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, startTime);
+      nGain.gain.linearRampToValueAtTime(sub ? 0.07 : accent ? 0.22 : 0.15, startTime + 0.001);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.011);
+      noise.connect(nBp);
+      nBp.connect(nGain);
+      nGain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + 0.015);
+      return;
+    }
 
     if (sound === 'sticks') {
       // Hickory drumstick click: crisp dual-wood tone + short woody transient
