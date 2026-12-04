@@ -419,27 +419,33 @@ export class SynthEngine {
     const { sound = 'wood', sub = false } = options;
 
     if (sound === 'clap') {
-      // Layered acoustic handclap: 3 micro-flam noise bursts + warm room tail (distinct offsets prevent comb-filtering)
+      // Natural studio handclap: broadband skin-snap + warm cupped-palm resonance + organic micro-flam timing
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.setValueAtTime(480, startTime);
+      hp.frequency.setValueAtTime(680, startTime);
 
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(sub ? 1650 : accent ? 1340 : 1140, startTime);
-      bp.Q.setValueAtTime(1.35, startTime);
+      const peakEq = ctx.createBiquadFilter();
+      peakEq.type = 'peaking';
+      peakEq.frequency.setValueAtTime(sub ? 1850 : accent ? 1420 : 1220, startTime);
+      peakEq.Q.setValueAtTime(1.1, startTime);
+      peakEq.gain.setValueAtTime(5.5, startTime);
 
-      hp.connect(bp);
-      bp.connect(this.masterGain);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(sub ? 4200 : accent ? 5400 : 4400, startTime);
+
+      hp.connect(peakEq);
+      peakEq.connect(lp);
+      lp.connect(this.masterGain);
 
       const noiseBuf = this.getNoiseBuffer();
       const bursts = sub
-        ? [{ delay: 0, dur: 0.022, peak: 0.16, offset: 0.02 }]
+        ? [{ delay: 0, dur: 0.018, peak: 0.12, offset: 0.03 }]
         : [
-            { delay: 0.0, dur: 0.012, peak: accent ? 0.34 : 0.23, offset: 0.0 },
-            { delay: 0.009, dur: 0.012, peak: accent ? 0.3 : 0.2, offset: 0.08 },
-            { delay: 0.018, dur: 0.013, peak: accent ? 0.28 : 0.19, offset: 0.16 },
-            { delay: 0.024, dur: accent ? 0.075 : 0.052, peak: accent ? 0.36 : 0.24, offset: 0.25 },
+            { delay: 0.0, dur: 0.01, peak: accent ? 0.24 : 0.17, offset: 0.0 },
+            { delay: 0.0065, dur: 0.011, peak: accent ? 0.28 : 0.2, offset: 0.09 },
+            { delay: 0.0145, dur: 0.012, peak: accent ? 0.26 : 0.18, offset: 0.19 },
+            { delay: 0.0205, dur: accent ? 0.062 : 0.038, peak: accent ? 0.34 : 0.22, offset: 0.31 },
           ];
 
       for (const b of bursts) {
@@ -448,11 +454,27 @@ export class SynthEngine {
         const g = ctx.createGain();
         const t0 = startTime + b.delay;
         g.gain.setValueAtTime(0.001, t0);
-        g.gain.linearRampToValueAtTime(b.peak, t0 + 0.0012);
+        g.gain.linearRampToValueAtTime(b.peak, t0 + 0.001);
         g.gain.exponentialRampToValueAtTime(0.0008, t0 + b.dur);
         src.connect(g);
         g.connect(hp);
         src.start(t0, b.offset, b.dur + 0.006);
+      }
+
+      // Subtle fleshy cupped-palm air pop on main beats
+      if (!sub) {
+        const palm = ctx.createOscillator();
+        const pGain = ctx.createGain();
+        palm.type = 'sine';
+        palm.frequency.setValueAtTime(accent ? 360 : 310, startTime + 0.012);
+        palm.frequency.exponentialRampToValueAtTime(190, startTime + 0.028);
+        pGain.gain.setValueAtTime(0.001, startTime + 0.012);
+        pGain.gain.linearRampToValueAtTime(accent ? 0.11 : 0.075, startTime + 0.014);
+        pGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.03);
+        palm.connect(pGain);
+        pGain.connect(this.masterGain);
+        palm.start(startTime + 0.012);
+        palm.stop(startTime + 0.034);
       }
       return;
     }
@@ -722,21 +744,32 @@ export class SynthEngine {
     }
 
     if (sound === 'digital') {
-      // Sharp studio digital metronome beep
+      // Classic quartz LCD digital metronome: crisp gated electronic square-wave pip (distinct from wooden clicks)
       const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(sub ? 660 : accent ? 1568 : 1046.5, startTime);
 
-      const peak = sub ? 0.12 : accent ? 0.34 : 0.21;
+      osc.type = 'square';
+      const freq = sub ? 880 : accent ? 2093 : 1318.5;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(sub ? 2600 : accent ? 4800 : 3600, startTime);
+
+      const peak = sub ? 0.08 : accent ? 0.2 : 0.13;
+      const hold = sub ? 0.015 : accent ? 0.028 : 0.022;
+      const release = 0.007;
+
       gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.linearRampToValueAtTime(peak, startTime + 0.002);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.055);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.0012);
+      gain.gain.setValueAtTime(peak, startTime + hold);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + hold + release);
 
-      osc.connect(gain);
+      osc.connect(lp);
+      lp.connect(gain);
       gain.connect(this.masterGain);
       osc.start(startTime);
-      osc.stop(startTime + 0.06);
+      osc.stop(startTime + hold + release + 0.004);
       return;
     }
 
