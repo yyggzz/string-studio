@@ -320,18 +320,37 @@ export function createTunerView(app) {
         </div>
 
         <div class="card tuner-pegs-card">
-          <div class="group-label">${t.refTonesTitle}</div>
-          <p class="hint-text">${t.refTonesHint}</p>
+          <div class="tuner-pegs-header">
+            <h3 class="tuner-pegs-title">${t.refTonesTitle}</h3>
+            <span class="tuner-tuning-pill">${tuning.map((s) => s.note).join(' · ')}</span>
+          </div>
+          <p class="hint-text tuner-pegs-hint">${t.refTonesHint}</p>
 
-          <div class="tuning-pegs-grid">
+          <div class="tuning-pegs-list ${inst === 'ukulele' ? 'is-uke' : ''}">
             ${tuning
               .map((str, idx) => {
                 const hz = midiToFreq(str.midi).toFixed(1);
                 const pegLabel = lang === 'en' ? `String ${str.stringNum}` : `${str.stringNum}弦`;
+                const thickness =
+                  inst === 'guitar'
+                    ? [3.8, 3.2, 2.7, 2.2, 1.7, 1.3][idx] || 2
+                    : app.state.lowG
+                      ? [3.2, 2.6, 2.0, 1.5][idx] || 2
+                      : [1.8, 2.8, 2.2, 1.5][idx] || 2;
                 return `<button type="button" class="tuning-peg-btn" data-peg-idx="${idx}" data-peg-midi="${str.midi}">
-                  <span class="peg-str-num">${pegLabel}</span>
-                  <strong class="peg-note">${str.note}${str.octave}</strong>
+                  <span class="peg-str-badge ${lang === 'en' ? 'is-en' : ''}">${pegLabel}</span>
+                  <strong class="peg-note">${str.note}<span class="peg-oct">${str.octave}</span></strong>
+                  <span class="peg-string-vis" aria-hidden="true">
+                    <span class="peg-string-line" style="height: ${thickness}px"></span>
+                  </span>
                   <span class="peg-hz">${hz} Hz</span>
+                  <span class="peg-play-icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="4 7.5 8 7.5 12 4.2 12 15.8 8 12.5 4 12.5" fill="currentColor" stroke="none"></polygon>
+                      <path d="M14.5 7.4a3.6 3.6 0 0 1 0 5.2"></path>
+                      <path d="M16.8 5.2a6.6 6.6 0 0 1 0 9.6"></path>
+                    </svg>
+                  </span>
                 </button>`;
               })
               .join('')}
