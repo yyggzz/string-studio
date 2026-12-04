@@ -20,7 +20,7 @@ export function computeRms(samples) {
  * Detects fundamental frequency in Hz from a Float32Array time-domain buffer.
  * Returns null if silence or unpitched noise.
  */
-export function detectPitch(samples, sampleRate, minFreq = 70, maxFreq = 1100) {
+export function detectPitch(samples, sampleRate, minFreq = 55, maxFreq = 1100) {
   const n = samples.length;
   if (n < 512) return null;
 

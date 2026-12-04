@@ -1,8 +1,11 @@
 /**
- * Tab 5: Live Microphone Tuner + Reference-Pitch Tuning Pegs.
+ * Tab 4: Live Microphone Tuner + Reference-Pitch Strings.
+ * Features dedicated AudioContext lifecycle (iOS Safari safe), silent sink node,
+ * 4096-sample YIN pitch detection (55–1100 Hz), clean visual hierarchy, and
+ * live closest-string card highlighting.
  */
 
-import { getInstrumentTuning, getStringLabel, midiToFreq } from '../data/musicData.js';
+import { getInstrumentTuning, midiToFreq } from '../data/musicData.js';
 import { computeRms, detectPitch, findClosestString, freqToNoteInfo } from '../audio/pitchDetector.js';
 
 export function createTunerView(app) {
@@ -51,9 +54,31 @@ export function createTunerView(app) {
       micCtx = null;
     }
     if (rootEl) {
+      smoothCents = 0;
+      const needle = rootEl.querySelector('#tuner-needle');
+      const needleLine = rootEl.querySelector('#tuner-needle-line');
+      const noteEl = rootEl.querySelector('#tuner-note-display');
+      const hzEl = rootEl.querySelector('#tuner-hz-display');
+      const verdict = rootEl.querySelector('#tuner-tune-verdict');
+      if (needle) needle.setAttribute('transform', 'rotate(0 150 142)');
+      if (needleLine) needleLine.classList.remove('is-intune');
+      if (noteEl) {
+        noteEl.textContent = '--';
+        noteEl.classList.remove('is-intune');
+      }
+      if (hzEl) hzEl.textContent = '440.0 Hz';
+      if (verdict) delete verdict.dataset.locked;
       updateStatusUI();
       updateLevelMeter(0);
+      clearClosestStringHighlight();
     }
+  }
+
+  function clearClosestStringHighlight() {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('[data-peg-idx]').forEach((el) => {
+      el.classList.remove('is-detected', 'is-detected-ok');
+    });
   }
 
   async function requestMicStream() {
@@ -71,7 +96,6 @@ export function createTunerView(app) {
         },
       });
     } catch (err) {
-      // Some mobile browsers reject strict audio constraints; retry with plain { audio: true }
       if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError' || err?.name === 'NotFoundError') {
         throw err;
       }
@@ -83,7 +107,6 @@ export function createTunerView(app) {
     stop();
     micErrorKey = '';
 
-    // Create dedicated AudioContext synchronously inside user click gesture (critical for iOS Safari)
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) {
       micErrorKey = 'micBlocked';
@@ -99,7 +122,6 @@ export function createTunerView(app) {
 
       stream = await requestMicStream();
 
-      // Re-resume AFTER getUserMedia resolves because iOS Safari interrupts AudioContext during permission prompts
       if (micCtx.state !== 'running') {
         await micCtx.resume();
       }
@@ -109,7 +131,7 @@ export function createTunerView(app) {
       analyser.fftSize = 4096;
       analyser.smoothingTimeConstant = 0;
 
-      // Connect through a zero-gain sink to destination so iOS Safari / WebKit actively pulls audio frames
+      // Silent sink guarantees WebKit / iOS Safari actively pulls audio frames
       silentGain = micCtx.createGain();
       silentGain.gain.value = 0;
       sourceNode.connect(analyser);
@@ -178,39 +200,46 @@ export function createTunerView(app) {
     if (!rootEl) return;
     const t = app.t().tuner;
     const btn = rootEl.querySelector('#tuner-mic-btn');
-    const status = rootEl.querySelector('#tuner-status-line');
+    const dot = rootEl.querySelector('#tuner-live-dot');
+    const stateLabel = rootEl.querySelector('#tuner-live-label');
+    const verdict = rootEl.querySelector('#tuner-tune-verdict');
+
     if (btn) {
       btn.textContent = micActive ? t.stopMic : t.startMic;
       btn.classList.toggle('is-stop', micActive);
     }
-    if (status) {
-      status.textContent = micActive ? t.listening : t.micIdle;
+    if (dot) dot.classList.toggle('is-live', micActive);
+    if (stateLabel) stateLabel.textContent = micActive ? t.statusOn : t.statusOff;
+    if (verdict && !verdict.dataset.locked) {
+      verdict.textContent = micActive ? t.listening : t.micIdle;
+      verdict.className = 'tuner-verdict-pill is-idle';
     }
   }
 
   function updateGauge(freq) {
     if (!rootEl) return;
     const t = app.t().tuner;
-    const lang = app.state.lang;
     const tuning = getInstrumentTuning(app.state.instrument, app.state.lowG);
     const noteInfo = freqToNoteInfo(freq);
     const closest = findClosestString(freq, tuning);
 
-    // Smooth needle motion
     const clampedCents = Math.max(-50, Math.min(50, noteInfo.cents));
     smoothCents = smoothCents * 0.65 + clampedCents * 0.35;
-    const angle = (smoothCents / 50) * 62; // -62deg to +62deg
+    const angle = (smoothCents / 50) * 62;
 
+    const inTune = Math.abs(noteInfo.cents) <= 5;
     const needle = rootEl.querySelector('#tuner-needle');
+    const needleLine = rootEl.querySelector('#tuner-needle-line');
     if (needle) {
       needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
     }
+    if (needleLine) {
+      needleLine.classList.toggle('is-intune', inTune);
+    }
 
-    const inTune = Math.abs(noteInfo.cents) <= 5;
     const noteEl = rootEl.querySelector('#tuner-note-display');
     const hzEl = rootEl.querySelector('#tuner-hz-display');
     const stateEl = rootEl.querySelector('#tuner-tune-verdict');
-    const closestEl = rootEl.querySelector('#tuner-closest-str');
 
     if (noteEl) {
       noteEl.textContent = noteInfo.full;
@@ -218,15 +247,22 @@ export function createTunerView(app) {
     }
     if (hzEl) {
       const sign = noteInfo.cents > 0 ? '+' : '';
-      hzEl.textContent = `${freq.toFixed(1)} Hz  (${sign}${noteInfo.cents} ${t.cents})`;
+      hzEl.textContent = `${freq.toFixed(1)} Hz · ${sign}${noteInfo.cents} ${t.cents}`;
     }
     if (stateEl) {
+      stateEl.dataset.locked = '1';
       stateEl.textContent = inTune ? t.inTune : noteInfo.cents < 0 ? t.flat : t.sharp;
-      stateEl.className = `tuner-verdict ${inTune ? 'is-ok' : 'is-warn'}`;
+      stateEl.className = `tuner-verdict-pill ${inTune ? 'is-ok' : noteInfo.cents < 0 ? 'is-flat' : 'is-sharp'}`;
     }
-    if (closestEl) {
-      closestEl.textContent = `${t.closestString}: ${getStringLabel(closest.string, lang)} (${closest.targetFreq.toFixed(1)} Hz)`;
-    }
+
+    // Highlight matching string card on the right panel cleanly without extra text clutter
+    const closestIdx = tuning.indexOf(closest.string);
+    const closestInTune = Math.abs(closest.cents) <= 6;
+    rootEl.querySelectorAll('[data-peg-idx]').forEach((el) => {
+      const idx = Number(el.dataset.pegIdx);
+      el.classList.toggle('is-detected', idx === closestIdx);
+      el.classList.toggle('is-detected-ok', idx === closestIdx && closestInTune);
+    });
   }
 
   function render(container) {
@@ -243,44 +279,44 @@ export function createTunerView(app) {
           <h2 class="section-title">${t.title}</h2>
           <p class="section-subtitle">${t.subtitle}</p>
         </div>
-        <button type="button" class="btn-primary btn-lg ${micActive ? 'is-stop' : ''}" id="tuner-mic-btn">
-          ${micActive ? t.stopMic : t.startMic}
-        </button>
       </div>
 
       ${errorMsg ? `<div class="alert-banner">${errorMsg}</div>` : ''}
 
       <div class="tuner-layout-grid">
         <div class="card tuner-meter-card">
+          <div class="tuner-card-topbar">
+            <div class="tuner-live-status">
+              <span class="tuner-live-dot ${micActive ? 'is-live' : ''}" id="tuner-live-dot"></span>
+              <span class="tuner-live-label" id="tuner-live-label">${micActive ? t.statusOn : t.statusOff}</span>
+              <div class="tuner-level-track"><div class="tuner-level-fill" id="tuner-level-fill"></div></div>
+            </div>
+            <button type="button" class="btn-primary ${micActive ? 'is-stop' : ''}" id="tuner-mic-btn">
+              ${micActive ? t.stopMic : t.startMic}
+            </button>
+          </div>
+
           <div class="tuner-svg-wrap">
-            <svg viewBox="0 0 300 170" class="tuner-gauge-svg" aria-label="Tuner Gauge">
-              <!-- Outer arc -->
+            <svg viewBox="0 0 300 168" class="tuner-gauge-svg" aria-label="Tuner Gauge">
               <path d="M 30 142 A 120 120 0 0 1 270 142" fill="none" class="gauge-track" stroke-width="10" stroke-linecap="round" />
-              <!-- Center in-tune green arc -->
               <path d="M 134 23 A 120 120 0 0 1 166 23" fill="none" class="gauge-ok-arc" stroke-width="12" stroke-linecap="round" />
-              <!-- Tick labels -->
-              <text x="26" y="162" text-anchor="middle" class="gauge-label">-50♭</text>
+              <text x="26" y="160" text-anchor="middle" class="gauge-label">-50♭</text>
               <text x="150" y="14" text-anchor="middle" class="gauge-label is-center">0</text>
-              <text x="274" y="162" text-anchor="middle" class="gauge-label">+50♯</text>
-              <!-- Needle -->
+              <text x="274" y="160" text-anchor="middle" class="gauge-label">+50♯</text>
               <g id="tuner-needle" transform="rotate(0 150 142)">
-                <line x1="150" y1="142" x2="150" y2="34" class="gauge-needle" stroke-width="4" stroke-linecap="round" />
+                <line id="tuner-needle-line" x1="150" y1="142" x2="150" y2="34" class="gauge-needle" stroke-width="4" stroke-linecap="round" />
               </g>
-              <circle cx="150" cy="142" r="9" class="gauge-pivot" />
+              <circle cx="150" cy="142" r="8.5" class="gauge-pivot" />
             </svg>
           </div>
 
           <div class="tuner-readout">
             <div class="tuner-note-big" id="tuner-note-display">--</div>
             <div class="tuner-hz" id="tuner-hz-display">440.0 Hz</div>
-            <div class="tuner-verdict" id="tuner-tune-verdict"></div>
-            <div class="hint-text" id="tuner-closest-str"></div>
-            <div class="hint-text" id="tuner-status-line">${micActive ? t.listening : t.micIdle}</div>
-            <div class="tuner-level-row">
-              <span class="tuner-level-label">${t.micSignal}</span>
-              <div class="tuner-level-track"><div class="tuner-level-fill" id="tuner-level-fill"></div></div>
-            </div>
+            <div class="tuner-verdict-pill is-idle" id="tuner-tune-verdict">${micActive ? t.listening : t.micIdle}</div>
           </div>
+
+          <div class="tuner-range-foot">${t.rangeHint}</div>
         </div>
 
         <div class="card tuner-pegs-card">
@@ -289,10 +325,10 @@ export function createTunerView(app) {
 
           <div class="tuning-pegs-grid">
             ${tuning
-              .map((str) => {
+              .map((str, idx) => {
                 const hz = midiToFreq(str.midi).toFixed(1);
                 const pegLabel = lang === 'en' ? `String ${str.stringNum}` : `${str.stringNum}弦`;
-                return `<button type="button" class="tuning-peg-btn" data-peg-midi="${str.midi}">
+                return `<button type="button" class="tuning-peg-btn" data-peg-idx="${idx}" data-peg-midi="${str.midi}">
                   <span class="peg-str-num">${pegLabel}</span>
                   <strong class="peg-note">${str.note}${str.octave}</strong>
                   <span class="peg-hz">${hz} Hz</span>

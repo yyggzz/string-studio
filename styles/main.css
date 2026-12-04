@@ -1410,6 +1410,7 @@ input {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+  align-items: start;
 }
 
 .tuner-meter-card {
@@ -1417,17 +1418,89 @@ input {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  gap: 14px;
+}
+
+.tuner-card-topbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tuner-live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tuner-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex-shrink: 0;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+@keyframes tunerPulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--ok-soft); }
+  50% { box-shadow: 0 0 0 6px var(--ok-soft); }
+}
+
+.tuner-live-dot.is-live {
+  background: var(--ok);
+  animation: tunerPulse 1.6s ease-in-out infinite;
+}
+
+.tuner-live-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.tuner-level-track {
+  width: 68px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tuner-level-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 60ms linear;
+}
+
+.tuner-level-fill.is-active {
+  background: var(--ok);
+}
+
+.tuner-card-topbar .btn-primary {
+  padding: 8px 16px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tuner-svg-wrap {
   width: 100%;
-  max-width: 310px;
+  max-width: 300px;
+  margin-top: 2px;
 }
 
 .tuner-gauge-svg {
   width: 100%;
   height: auto;
+  display: block;
 }
 
 .gauge-track {
@@ -1451,16 +1524,31 @@ input {
 
 .gauge-needle {
   stroke: var(--accent);
+  transition: stroke 0.15s ease;
+}
+
+.gauge-needle.is-intune {
+  stroke: var(--ok);
 }
 
 .gauge-pivot {
   fill: var(--fg);
 }
 
+.tuner-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 .tuner-note-big {
-  font-size: 46px;
+  font-size: 52px;
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s ease;
 }
 
 .tuner-note-big.is-intune {
@@ -1471,53 +1559,53 @@ input {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 13.5px;
   color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.tuner-verdict {
-  font-size: 14px;
-  font-weight: 700;
-  min-height: 22px;
-}
-
-.tuner-verdict.is-ok {
-  color: var(--ok);
-}
-
-.tuner-verdict.is-warn {
-  color: var(--warn);
-}
-
-.tuner-level-row {
-  display: flex;
+.tuner-verdict-pill {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.tuner-level-label {
-  font-size: 12px;
+  margin-top: 4px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
   color: var(--fg-muted);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.tuner-level-track {
-  width: 140px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--border);
-  overflow: hidden;
+.tuner-verdict-pill.is-idle {
+  font-weight: 600;
 }
 
-.tuner-level-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: var(--accent);
-  transition: width 60ms linear;
+.tuner-verdict-pill.is-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok);
 }
 
-.tuner-level-fill.is-active {
-  background: var(--ok);
+.tuner-verdict-pill.is-flat {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.tuner-verdict-pill.is-sharp {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.tuner-range-foot {
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: var(--fg-muted);
 }
 
 .tuning-pegs-grid {
@@ -1537,10 +1625,31 @@ input {
   flex-direction: column;
   align-items: center;
   gap: 3px;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .tuning-peg-btn:hover {
   border-color: var(--accent);
+}
+
+.tuning-peg-btn.is-detected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.tuning-peg-btn.is-detected .peg-note {
+  color: var(--accent);
+}
+
+.tuning-peg-btn.is-detected-ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 25%, transparent);
+}
+
+.tuning-peg-btn.is-detected-ok .peg-note {
+  color: var(--ok);
 }
 
 @keyframes pegRing {
