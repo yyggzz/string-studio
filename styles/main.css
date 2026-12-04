@@ -101,7 +101,7 @@ input {
 }
 
 .header-inner {
-  max-width: 1240px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 12px 20px;
   display: flex;
@@ -250,7 +250,7 @@ input {
 }
 
 .nav-inner {
-  max-width: 1240px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px;
   display: flex;
@@ -282,7 +282,7 @@ input {
 
 /* Main Content */
 .studio-main {
-  max-width: 1240px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 20px;
   display: flex;
