@@ -569,29 +569,69 @@ export class SynthEngine {
     }
 
     if (sound === 'mech') {
-      // Classic mechanical pendulum tick-tock: crisp filtered noise burst + resonant wood ping
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      const freq = sub ? 860 : accent ? 1720 : 1220;
-      osc.frequency.setValueAtTime(freq, startTime);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.48, startTime + 0.018);
+      // Authentic pyramid mechanical metronome:
+      // 1) Crisp dry escapement pawl click (short bandpass noise impulse)
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(sub ? 2500 : accent ? 2100 : 1850, startTime);
+      bp.Q.setValueAtTime(1.8, startTime);
 
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(freq, startTime);
-      filter.Q.setValueAtTime(2.4, startTime);
+      const nGain = ctx.createGain();
+      const nDur = sub ? 0.008 : 0.011;
+      nGain.gain.setValueAtTime(0.001, startTime);
+      nGain.gain.linearRampToValueAtTime(sub ? 0.16 : accent ? 0.44 : 0.34, startTime + 0.0008);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + nDur);
 
-      const peak = sub ? 0.14 : accent ? 0.36 : 0.24;
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.linearRampToValueAtTime(peak, startTime + 0.0015);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.028);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + nDur + 0.004);
 
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(startTime);
-      osc.stop(startTime + 0.032);
+      // 2) Hollow wooden casing knock (fixed-pitch damped sine, no sci-fi sweep)
+      const body = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      body.type = 'sine';
+      body.frequency.setValueAtTime(sub ? 1180 : accent ? 940 : 800, startTime);
+
+      const bDur = sub ? 0.012 : 0.019;
+      bodyGain.gain.setValueAtTime(0.001, startTime);
+      bodyGain.gain.linearRampToValueAtTime(sub ? 0.1 : accent ? 0.28 : 0.22, startTime + 0.001);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0008, startTime + bDur);
+
+      body.connect(bodyGain);
+      bodyGain.connect(this.masterGain);
+      body.start(startTime);
+      body.stop(startTime + bDur + 0.004);
+
+      // 3) Subtle classic brass bell ding on accented beat 1
+      if (accent && !sub) {
+        const bell1 = ctx.createOscillator();
+        const b1Gain = ctx.createGain();
+        bell1.type = 'sine';
+        bell1.frequency.setValueAtTime(2793, startTime);
+        b1Gain.gain.setValueAtTime(0.001, startTime);
+        b1Gain.gain.linearRampToValueAtTime(0.15, startTime + 0.0015);
+        b1Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.11);
+        bell1.connect(b1Gain);
+        b1Gain.connect(this.masterGain);
+        bell1.start(startTime);
+        bell1.stop(startTime + 0.12);
+
+        const bell2 = ctx.createOscillator();
+        const b2Gain = ctx.createGain();
+        bell2.type = 'sine';
+        bell2.frequency.setValueAtTime(5620, startTime);
+        b2Gain.gain.setValueAtTime(0.001, startTime);
+        b2Gain.gain.linearRampToValueAtTime(0.05, startTime + 0.0012);
+        b2Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.055);
+        bell2.connect(b2Gain);
+        b2Gain.connect(this.masterGain);
+        bell2.start(startTime);
+        bell2.stop(startTime + 0.06);
+      }
       return;
     }
 

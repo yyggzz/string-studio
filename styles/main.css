@@ -2658,25 +2658,10 @@ input {
   gap: 8px;
 }
 
-.metro-config-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 3px 10px;
-}
-
 .metro-config-label {
   font-size: 13px;
   font-weight: 700;
   color: var(--fg-muted);
-}
-
-.metro-config-hint {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--fg-muted);
-  opacity: 0.85;
 }
 
 .metro-option-grid {

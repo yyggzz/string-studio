@@ -289,10 +289,7 @@ export function createMetronomeView(app) {
           </div>
 
           <div class="metro-config-block">
-            <div class="metro-config-head">
-              <span class="metro-config-label">${t.subdivTitle}</span>
-              <span class="metro-config-hint">${t.subdivHint}</span>
-            </div>
+            <div class="metro-config-label">${t.subdivTitle}</div>
             <div class="metro-option-grid is-cols-4">
               <button type="button" class="metro-opt-btn ${subdivision === 1 ? 'is-active' : ''}" data-metro-sub="1">
                 <span class="metro-sub-sym">♩</span>
