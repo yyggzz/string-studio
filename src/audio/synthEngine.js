@@ -416,7 +416,14 @@ export class SynthEngine {
   playClick(accent = false, when = 0, options = {}) {
     const ctx = this.ensureContext();
     const startTime = when > 0 ? when : ctx.currentTime;
-    const { sound = 'wood', sub = false } = options;
+    const { sound = 'wood', sub = false, gain: clickGain = 1.0 } = options;
+
+    let out = this.masterGain;
+    if (clickGain !== 1.0) {
+      out = ctx.createGain();
+      out.gain.setValueAtTime(clickGain, startTime);
+      out.connect(this.masterGain);
+    }
 
     if (sound === 'marimba') {
       // Warm concert rosewood Marimba: pure resonator fundamental + classic 4x undercut bar overtone + soft yarn mallet
@@ -433,7 +440,7 @@ export class SynthEngine {
       bodyGain.gain.linearRampToValueAtTime(peak, startTime + 0.0025);
       bodyGain.gain.exponentialRampToValueAtTime(0.0008, startTime + bodyDur);
       body.connect(bodyGain);
-      bodyGain.connect(this.masterGain);
+      bodyGain.connect(out);
       body.start(startTime);
       body.stop(startTime + bodyDur + 0.008);
 
@@ -447,7 +454,7 @@ export class SynthEngine {
       h4Gain.gain.linearRampToValueAtTime(peak * 0.16, startTime + 0.0015);
       h4Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + h4Dur);
       h4.connect(h4Gain);
-      h4Gain.connect(this.masterGain);
+      h4Gain.connect(out);
       h4.start(startTime);
       h4.stop(startTime + h4Dur + 0.005);
 
@@ -465,7 +472,7 @@ export class SynthEngine {
       nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + nDur);
       noise.connect(bp);
       bp.connect(nGain);
-      nGain.connect(this.masterGain);
+      nGain.connect(out);
       noise.start(startTime);
       noise.stop(startTime + nDur + 0.004);
       return;
@@ -486,7 +493,7 @@ export class SynthEngine {
       toneGain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
 
       bp.connect(toneGain);
-      toneGain.connect(this.masterGain);
+      toneGain.connect(out);
 
       const f1 = sub ? 760 : accent ? 630 : 540;
       const f2 = f1 * 1.504;
@@ -512,7 +519,7 @@ export class SynthEngine {
       nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.011);
       noise.connect(nBp);
       nBp.connect(nGain);
-      nGain.connect(this.masterGain);
+      nGain.connect(out);
       noise.start(startTime);
       noise.stop(startTime + 0.015);
       return;
@@ -533,7 +540,7 @@ export class SynthEngine {
       oscGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.028);
 
       osc.connect(oscGain);
-      oscGain.connect(this.masterGain);
+      oscGain.connect(out);
       osc.start(startTime);
       osc.stop(startTime + 0.032);
 
@@ -550,7 +557,7 @@ export class SynthEngine {
 
       noise.connect(bp);
       bp.connect(nGain);
-      nGain.connect(this.masterGain);
+      nGain.connect(out);
       noise.start(startTime);
       noise.stop(startTime + 0.022);
       return;
@@ -578,7 +585,7 @@ export class SynthEngine {
       noise.connect(hp);
       hp.connect(bp);
       bp.connect(gain);
-      gain.connect(this.masterGain);
+      gain.connect(out);
       noise.start(startTime);
       noise.stop(startTime + dur + 0.008);
       return;
@@ -598,7 +605,7 @@ export class SynthEngine {
         gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.024);
         noise.connect(hp);
         hp.connect(gain);
-        gain.connect(this.masterGain);
+        gain.connect(out);
         noise.start(startTime);
         noise.stop(startTime + 0.03);
         return;
@@ -617,7 +624,7 @@ export class SynthEngine {
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.145);
 
         osc.connect(gain);
-        gain.connect(this.masterGain);
+        gain.connect(out);
         osc.start(startTime);
         osc.stop(startTime + 0.155);
 
@@ -630,7 +637,7 @@ export class SynthEngine {
         cGain.gain.setValueAtTime(0.24, startTime);
         cGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.018);
         click.connect(cGain);
-        cGain.connect(this.masterGain);
+        cGain.connect(out);
         click.start(startTime);
         click.stop(startTime + 0.022);
         return;
@@ -646,7 +653,7 @@ export class SynthEngine {
       oGain.gain.linearRampToValueAtTime(0.26, startTime + 0.0015);
       oGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.03);
       osc.connect(oGain);
-      oGain.connect(this.masterGain);
+      oGain.connect(out);
       osc.start(startTime);
       osc.stop(startTime + 0.035);
 
@@ -662,7 +669,7 @@ export class SynthEngine {
       nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.042);
       noise.connect(hp);
       hp.connect(nGain);
-      nGain.connect(this.masterGain);
+      nGain.connect(out);
       noise.start(startTime);
       noise.stop(startTime + 0.048);
       return;
@@ -686,7 +693,7 @@ export class SynthEngine {
 
       noise.connect(bp);
       bp.connect(nGain);
-      nGain.connect(this.masterGain);
+      nGain.connect(out);
       noise.start(startTime);
       noise.stop(startTime + nDur + 0.004);
 
@@ -702,7 +709,7 @@ export class SynthEngine {
       bodyGain.gain.exponentialRampToValueAtTime(0.0008, startTime + bDur);
 
       body.connect(bodyGain);
-      bodyGain.connect(this.masterGain);
+      bodyGain.connect(out);
       body.start(startTime);
       body.stop(startTime + bDur + 0.004);
 
@@ -716,7 +723,7 @@ export class SynthEngine {
         b1Gain.gain.linearRampToValueAtTime(0.15, startTime + 0.0015);
         b1Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.11);
         bell1.connect(b1Gain);
-        b1Gain.connect(this.masterGain);
+        b1Gain.connect(out);
         bell1.start(startTime);
         bell1.stop(startTime + 0.12);
 
@@ -728,7 +735,7 @@ export class SynthEngine {
         b2Gain.gain.linearRampToValueAtTime(0.05, startTime + 0.0012);
         b2Gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.055);
         bell2.connect(b2Gain);
-        b2Gain.connect(this.masterGain);
+        b2Gain.connect(out);
         bell2.start(startTime);
         bell2.stop(startTime + 0.06);
       }
@@ -759,7 +766,7 @@ export class SynthEngine {
 
       osc.connect(lp);
       lp.connect(gain);
-      gain.connect(this.masterGain);
+      gain.connect(out);
       osc.start(startTime);
       osc.stop(startTime + hold + release + 0.004);
       return;
@@ -779,7 +786,7 @@ export class SynthEngine {
     bodyGain.gain.linearRampToValueAtTime(bodyPeak, startTime + 0.0015);
     bodyGain.gain.exponentialRampToValueAtTime(0.0008, startTime + bodyDur);
     body.connect(bodyGain);
-    bodyGain.connect(this.masterGain);
+    bodyGain.connect(out);
     body.start(startTime);
     body.stop(startTime + bodyDur + 0.006);
 
@@ -793,7 +800,7 @@ export class SynthEngine {
     otGain.gain.linearRampToValueAtTime(bodyPeak * 0.24, startTime + 0.001);
     otGain.gain.exponentialRampToValueAtTime(0.0008, startTime + otDur);
     overtone.connect(otGain);
-    otGain.connect(this.masterGain);
+    otGain.connect(out);
     overtone.start(startTime);
     overtone.stop(startTime + otDur + 0.004);
 
@@ -811,7 +818,7 @@ export class SynthEngine {
     nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + nDur);
     noise.connect(bp);
     bp.connect(nGain);
-    nGain.connect(this.masterGain);
+    nGain.connect(out);
     noise.start(startTime);
     noise.stop(startTime + nDur + 0.004);
   }

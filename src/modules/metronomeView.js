@@ -113,13 +113,15 @@ export function createMetronomeView(app) {
     updateRunningUI();
   }
 
+  const METRO_CLICK_GAIN = 1.85;
+
   function scheduleStep(beatIdx, subIdx, audioTime) {
     const level = beatLevels[beatIdx] ?? 1;
     if (level > 0) {
       if (subIdx === 0) {
-        app.synth.playClick(level === 2, audioTime, { sound, sub: false });
+        app.synth.playClick(level === 2, audioTime, { sound, sub: false, gain: METRO_CLICK_GAIN });
       } else {
-        app.synth.playClick(false, audioTime, { sound, sub: true });
+        app.synth.playClick(false, audioTime, { sound, sub: true, gain: METRO_CLICK_GAIN });
       }
     }
 
@@ -178,7 +180,7 @@ export function createMetronomeView(app) {
     if (tapTimes.length > 8) tapTimes.shift();
 
     // Give immediate crisp click feedback on tap
-    app.synth.playClick(tapTimes.length === 1, 0, { sound });
+    app.synth.playClick(tapTimes.length === 1, 0, { sound, gain: METRO_CLICK_GAIN });
 
     if (tapTimes.length >= 2) {
       let sum = 0;
@@ -363,7 +365,7 @@ export function createMetronomeView(app) {
         const next = beatLevels[idx] === 2 ? 1 : beatLevels[idx] === 1 ? 0 : 2;
         beatLevels[idx] = next;
         if (!isRunning && next > 0) {
-          app.synth.playClick(next === 2, 0, { sound });
+          app.synth.playClick(next === 2, 0, { sound, gain: METRO_CLICK_GAIN });
         }
         render(container);
       });
@@ -394,7 +396,7 @@ export function createMetronomeView(app) {
       btn.addEventListener('click', () => {
         sound = btn.dataset.metroSound;
         if (!isRunning) {
-          app.synth.playClick(true, 0, { sound });
+          app.synth.playClick(true, 0, { sound, gain: METRO_CLICK_GAIN });
         }
         render(container);
       });

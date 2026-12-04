@@ -126,7 +126,7 @@ export function initStudio(mountEl) {
       <header class="studio-header">
         <div class="header-inner">
           <div class="brand-block">
-            <div class="brand-mark" aria-hidden="true">♪</div>
+            <div class="brand-mark" aria-hidden="true"><img src="./favicon.svg?v=2" alt="" class="brand-mark-img" /></div>
             <div>
               <h1 class="brand-title">${t.appName}${isDev ? ' <span class="env-dev-badge">DEV</span>' : ''}</h1>
               <p class="brand-sub">${t.appSubtitle}</p>
