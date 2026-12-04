@@ -158,15 +158,18 @@ export class SynthEngine {
   getChuckBuffer() {
     const ctx = this.ensureContext();
     if (this.chuckBuffer) return this.chuckBuffer;
-    const len = Math.floor(ctx.sampleRate * 0.085);
+    const len = Math.floor(ctx.sampleRate * 0.095);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     let lp = 0;
     for (let i = 0; i < len; i++) {
-      const env = Math.exp(-i / (len * 0.22));
+      const t = i / ctx.sampleRate;
+      const env = Math.exp(-i / (len * 0.25));
       const white = Math.random() * 2 - 1;
-      lp = 0.55 * lp + 0.45 * white;
-      data[i] = lp * env * 0.65;
+      lp = 0.48 * lp + 0.52 * white;
+      // Add subtle damped string-slap wood thump around 170 Hz
+      const thump = Math.sin(2 * Math.PI * 170 * t) * Math.exp(-i / (len * 0.16)) * 0.35;
+      data[i] = Math.max(-1, Math.min(1, (lp * env * 0.92 + thump)));
     }
     this.chuckBuffer = buf;
     return buf;
@@ -336,7 +339,7 @@ export class SynthEngine {
       const src = ctx.createBufferSource();
       src.buffer = this.getChuckBuffer();
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(velocity * 0.85, startTime);
+      gain.gain.setValueAtTime(velocity * 1.45, startTime);
       src.connect(gain);
       gain.connect(this.masterGain);
       src.start(startTime);

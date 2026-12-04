@@ -1,15 +1,17 @@
 /**
  * Tab 2: Unified Rhythm, Chord-Switching & Jam Looper Studio
- * Redesigned around a clear top-to-bottom 3-step workflow:
- *   1. Quick-Start Preset Strip (Drills / Songs / Saved)
- *   2. Live Rhythm Stage (Time Signature 4/4·3/4·6/8·2/4, visual arrow patterns,
- *      click-to-customize strum slots, integrated Play/BPM controls, Current & Next chords)
- *   3. Visual Bar Chord Timeline (explicit 1 chord = 1 bar loop with inline chord picker & compact Save)
+ * Redesigned around a clear, single-screen 3-step workflow:
+ *   1. Quick-Start Preset Strip (4 tabs × strictly 1 row of 4 cards on desktop)
+ *   2. Live Rhythm Stage (Time Signature 4/4·3/4·6/8·2/4, single-row visual arrow patterns,
+ *      beat-grouped clickable strum slots showing whole-beat & half-beat structure,
+ *      integrated Play/BPM controls, compact Current & Next chord previews)
+ *   3. Visual Bar Chord Timeline (explicit 1 bar = 1 chord loop with inline chord picker & compact Save)
  */
 
 import {
   CHORDS,
   DRILL_PRESETS,
+  GROOVE_PRESETS,
   PROGRESSION_PRESETS,
   STRUM_PATTERNS,
   TIME_SIGNATURES,
@@ -41,8 +43,7 @@ export function createPracticeTrainer(app) {
 
   let metronomeOn = true;
   let chordAudioOn = true;
-  let autoRamp = false;
-  let presetTab = 'drills'; // 'drills' | 'songs' | 'saved'
+  let presetTab = 'drills'; // 'drills' | 'songs' | 'grooves' | 'saved'
   let editingSlotIdx = null;
   let showSaveRow = false;
   let justSaved = false;
@@ -140,10 +141,6 @@ export function createPracticeTrainer(app) {
           barsCompleted++;
           app.recordPractice(3);
           app.trackDrillBar?.(finishedChordId, cfg.bpm);
-
-          if (autoRamp && barsCompleted > 0 && barsCompleted % 4 === 0 && cfg.bpm < 150) {
-            cfg.bpm = Math.min(150, cfg.bpm + 5);
-          }
         }
       }
     }, 25);
@@ -165,7 +162,7 @@ export function createPracticeTrainer(app) {
 
     if (chordAudioOn && token !== '-') {
       const mode = token === 'D' ? 'down' : token === 'U' ? 'up' : 'chuck';
-      const velocity = isAccent ? 0.74 : token === 'U' ? 0.56 : 0.64;
+      const velocity = token === 'X' ? 0.92 : isAccent ? 0.74 : token === 'U' ? 0.56 : 0.64;
       app.synth.strumChord(chord, inst, {
         mode,
         when: audioTime,
@@ -209,6 +206,7 @@ export function createPracticeTrainer(app) {
       curHost.querySelector('.pt-chord-name').textContent = getChordName(curChord, lang);
       curHost.querySelector('.pt-chord-svg').innerHTML = renderChordBoxSVG(curChord, inst, {
         lowG: app.state.lowG,
+        compact: true,
         lang,
       });
     }
@@ -275,6 +273,48 @@ export function createPracticeTrainer(app) {
     }
   }
 
+  function buildBeatGroupsHtml(pattern, activeSlots, t) {
+    const groupSize = pattern.groupSize || 2;
+    const is68 = pattern.timeSig === '6/8';
+    const numGroups = Math.ceil(activeSlots.length / groupSize);
+    const groups = [];
+
+    for (let g = 0; g < numGroups; g++) {
+      const startIdx = g * groupSize;
+      const endIdx = Math.min(activeSlots.length, startIdx + groupSize);
+      const groupTitle = is68
+        ? g === 0
+          ? t.group68First
+          : t.group68Second
+        : `${t.beatGroupPrefix}${g + 1}${t.beatGroupSuffix}`;
+
+      let slotsHtml = '';
+      for (let idx = startIdx; idx < endIdx; idx++) {
+        const tok = activeSlots[idx];
+        const info = tokenSymbol(tok, t);
+        const isFirstInGroup = idx === startIdx;
+        const subLabel = is68
+          ? pattern.labels[idx] || String(idx + 1)
+          : isFirstInGroup
+            ? t.beatDownLabel
+            : t.beatHalfLabel;
+
+        slotsHtml += `<button type="button" class="strum-slot ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}" title="${t.clickBeatHint}">
+          <span class="slot-beat">${subLabel}</span>
+          <span class="slot-arrow">${info.arrow}</span>
+          <span class="slot-label">${info.label}</span>
+        </button>`;
+      }
+
+      groups.push(`<div class="strum-beat-group ${g === 0 ? 'is-strong-group' : ''} ${is68 ? 'is-triplet-group' : ''}">
+        <div class="beat-group-head">${groupTitle}</div>
+        <div class="beat-group-cells">${slotsHtml}</div>
+      </div>`);
+    }
+
+    return `<div class="strum-groups-track is-groups-${numGroups}">${groups.join('')}</div>`;
+  }
+
   function render(container) {
     rootEl = container;
     const t = app.t().practice;
@@ -287,6 +327,7 @@ export function createPracticeTrainer(app) {
     const allChords = CHORDS[inst];
     const drillPresets = DRILL_PRESETS[inst];
     const songPresets = PROGRESSION_PRESETS[inst];
+    const groovePresets = GROOVE_PRESETS[inst];
     const savedLoops = loadSavedLoops().filter((l) => l.instrument === inst);
 
     // Ensure valid chord IDs for active instrument
@@ -304,7 +345,8 @@ export function createPracticeTrainer(app) {
 
     const activeTimeSig = pattern.timeSig || '4/4';
     const patternsForTimeSig = STRUM_PATTERNS.filter((p) => (p.timeSig || '4/4') === activeTimeSig);
-    const activePresets = presetTab === 'drills' ? drillPresets : songPresets;
+    const activePresets =
+      presetTab === 'drills' ? drillPresets : presetTab === 'songs' ? songPresets : groovePresets;
 
     container.innerHTML = `
       <div class="section-header">
@@ -314,13 +356,14 @@ export function createPracticeTrainer(app) {
         </div>
       </div>
 
-      <!-- 1. Compact Quick-Start Preset Strip -->
+      <!-- 1. Compact Quick-Start Preset Strip (always 1 single row of 4 cards on desktop) -->
       <div class="card pt-preset-strip">
         <div class="pt-preset-head">
           <div class="pt-preset-tabs">
             <span class="pt-strip-label">${t.quickPresets}</span>
             <button type="button" class="btn-pill ${presetTab === 'drills' ? 'is-active' : ''}" data-preset-tab="drills">${t.presetDrills}</button>
             <button type="button" class="btn-pill ${presetTab === 'songs' ? 'is-active' : ''}" data-preset-tab="songs">${t.presetSongs}</button>
+            <button type="button" class="btn-pill ${presetTab === 'grooves' ? 'is-active' : ''}" data-preset-tab="grooves">${t.presetGrooves}</button>
             <button type="button" class="btn-pill ${presetTab === 'saved' ? 'is-active' : ''}" data-preset-tab="saved">
               ${t.presetSaved}${savedLoops.length ? ` (${savedLoops.length})` : ''}
             </button>
@@ -367,11 +410,11 @@ export function createPracticeTrainer(app) {
         <div class="card pt-chord-card is-primary-card" id="pt-current-card" data-chord-id="${curChord.id}">
           <span class="badge-label">${t.currentChord}</span>
           <div class="pt-chord-name">${getChordName(curChord, lang)}</div>
-          <div class="pt-chord-svg">${renderChordBoxSVG(curChord, inst, { lowG: app.state.lowG, lang })}</div>
+          <div class="pt-chord-svg">${renderChordBoxSVG(curChord, inst, { lowG: app.state.lowG, compact: true, lang })}</div>
         </div>
 
         <div class="card pt-center-panel">
-          <!-- Step 1 & 2: Time Signature + Visual Pattern Picker -->
+          <!-- Step 1 & 2: Time Signature + Single-Row Pattern Picker -->
           <div class="pt-rhythm-config">
             <div class="pt-config-row">
               <span class="pt-row-tag">${t.timeSigLabel}</span>
@@ -381,47 +424,34 @@ export function createPracticeTrainer(app) {
                     `<button type="button" class="btn-pill pt-sig-btn ${sig === activeTimeSig ? 'is-active' : ''}" data-time-sig="${sig}">${sig}</button>`
                 ).join('')}
               </div>
-              <span class="pt-rule-badge">${t.barRuleHint}</span>
+              ${
+                isCustomPattern
+                  ? `<div class="pt-custom-actions">
+                      <span class="pt-custom-tag">${t.customPatternBadge}</span>
+                      <button type="button" class="btn-pill pt-reset-btn" id="pt-reset-pattern">↺ ${t.resetPattern}</button>
+                    </div>`
+                  : ''
+              }
             </div>
 
             <div class="pt-config-row is-pattern-row">
               <span class="pt-row-tag">${t.patternLabel}</span>
-              <div class="pt-pattern-pills">
+              <div class="pt-pattern-row-grid is-pat-cols-${patternsForTimeSig.length}">
                 ${patternsForTimeSig
                   .map(
                     (p) => `<button type="button" class="pt-pat-pill ${p.id === cfg.patternId && !isCustomPattern ? 'is-active' : ''}" data-pattern-id="${p.id}">
-                      <span>${lang === 'zh' ? p.nameZh : p.nameEn}</span>
+                      <span class="pt-pat-name">${lang === 'zh' ? p.nameZh : p.nameEn}</span>
                       <code class="pt-pat-arrows">${formatArrows(p.slots)}</code>
                     </button>`
                   )
                   .join('')}
-                ${
-                  isCustomPattern
-                    ? `<span class="pt-custom-tag">${t.customPatternBadge}</span>
-                       <button type="button" class="btn-pill pt-reset-btn" id="pt-reset-pattern">↺ ${t.resetPattern}</button>`
-                    : ''
-                }
               </div>
             </div>
           </div>
 
-          <!-- Interactive Clickable Strum Track -->
+          <!-- Interactive Beat-Grouped Clickable Strum Track -->
           <div class="pt-track-section">
-            <div class="strum-track ${activeSlots.length <= 4 ? 'is-compact-4' : activeSlots.length === 6 ? 'is-compact-6' : ''}">
-              ${activeSlots
-                .map((tok, idx) => {
-                  const info = tokenSymbol(tok, t);
-                  const isAccent = Array.isArray(pattern.accentSlots)
-                    ? pattern.accentSlots.includes(idx)
-                    : idx === 0;
-                  return `<button type="button" class="strum-slot ${info.cls} ${isAccent ? 'is-accent-beat' : ''}" data-slot-idx="${idx}" title="${t.clickBeatHint}">
-                    <span class="slot-beat">${pattern.labels[idx] || idx + 1}</span>
-                    <span class="slot-arrow">${info.arrow}</span>
-                    <span class="slot-label">${info.label}</span>
-                  </button>`;
-                })
-                .join('')}
-            </div>
+            ${buildBeatGroupsHtml(pattern, activeSlots, t)}
             <div class="pt-track-foot">
               <span class="pattern-desc">${lang === 'zh' ? pattern.descZh : pattern.descEn}</span>
               <span class="pt-edit-tip">${t.clickBeatHint}</span>
@@ -448,7 +478,6 @@ export function createPracticeTrainer(app) {
             <div class="toggle-checks">
               <label class="check-pill"><input type="checkbox" id="pt-metro" ${metronomeOn ? 'checked' : ''} /> ${t.metronome}</label>
               <label class="check-pill"><input type="checkbox" id="pt-audio" ${chordAudioOn ? 'checked' : ''} /> ${t.chordAudio}</label>
-              <label class="check-pill"><input type="checkbox" id="pt-ramp" ${autoRamp ? 'checked' : ''} /> ${t.autoRamp}</label>
             </div>
           </div>
         </div>
@@ -555,9 +584,6 @@ export function createPracticeTrainer(app) {
     container.querySelector('#pt-audio')?.addEventListener('change', (e) => {
       chordAudioOn = e.target.checked;
     });
-    container.querySelector('#pt-ramp')?.addEventListener('change', (e) => {
-      autoRamp = e.target.checked;
-    });
 
     // Time signature switch (4/4, 3/4, 6/8, 2/4)
     container.querySelectorAll('[data-time-sig]').forEach((btn) => {
@@ -609,7 +635,11 @@ export function createPracticeTrainer(app) {
         if (!isPlaying && nextTok !== '-') {
           const previewChord = findChord(inst, cfg.bars[editingSlotIdx ?? 0]);
           const mode = nextTok === 'D' ? 'down' : nextTok === 'U' ? 'up' : 'chuck';
-          app.synth.strumChord(previewChord, inst, { mode, lowG: app.state.lowG, velocity: 0.65 });
+          app.synth.strumChord(previewChord, inst, {
+            mode,
+            lowG: app.state.lowG,
+            velocity: nextTok === 'X' ? 0.92 : 0.65,
+          });
         }
         render(container);
       });
@@ -654,7 +684,7 @@ export function createPracticeTrainer(app) {
       });
     });
 
-    // Load preset (drill or song)
+    // Load preset (drill, pop/folk, or groove)
     container.querySelectorAll('[data-preset-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const pr = activePresets.find((p) => p.id === btn.dataset.presetId);
@@ -748,7 +778,7 @@ export function createPracticeTrainer(app) {
   return {
     render,
     stop,
-    applyConfig({ chords, bars, bpm, patternId, autoRamp: ramp } = {}) {
+    applyConfig({ chords, bars, bpm, patternId } = {}) {
       stop();
       const cfg = getCfg();
       const seq = bars || chords;
@@ -757,7 +787,6 @@ export function createPracticeTrainer(app) {
       if (patternId) cfg.patternId = patternId;
       cfg.customSlots = null;
       cfg.activePresetId = null;
-      if (typeof ramp === 'boolean') autoRamp = ramp;
       editingSlotIdx = null;
     },
   };
