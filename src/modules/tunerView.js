@@ -333,10 +333,10 @@ export function createTunerView(app) {
                 const pegLabel = lang === 'en' ? `String ${str.stringNum}` : `${str.stringNum}弦`;
                 const thickness =
                   inst === 'guitar'
-                    ? [3.8, 3.2, 2.7, 2.2, 1.7, 1.3][idx] || 2
+                    ? [6.0, 4.8, 3.8, 2.8, 1.9, 1.2][idx] || 2
                     : app.state.lowG
-                      ? [3.2, 2.6, 2.0, 1.5][idx] || 2
-                      : [1.8, 2.8, 2.2, 1.5][idx] || 2;
+                      ? [5.0, 3.8, 2.6, 1.4][idx] || 2
+                      : [2.2, 4.4, 3.1, 1.4][idx] || 2;
                 return `<button type="button" class="tuning-peg-btn" data-peg-idx="${idx}" data-peg-midi="${str.midi}">
                   <span class="peg-str-badge ${lang === 'en' ? 'is-en' : ''}">${pegLabel}</span>
                   <strong class="peg-note">${str.note}<span class="peg-oct">${str.octave}</span></strong>
