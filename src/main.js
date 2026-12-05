@@ -180,7 +180,52 @@ export function initStudio(mountEl) {
       </header>
 
       <main class="studio-main" id="studio-tab-host"></main>
+
+      <footer class="studio-footer">
+        <div class="studio-footer-inner">
+          <span class="footer-feedback-label">💬 ${t.footer.feedbackLabel}</span>
+          <a href="mailto:feedback@stringstudio.app" class="footer-email-link">feedback@stringstudio.app</a>
+          <button type="button" class="footer-copy-btn" id="btn-copy-feedback-email">${t.footer.copyEmail}</button>
+        </div>
+      </footer>
     `;
+
+    mountEl.querySelector('#btn-copy-feedback-email')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const email = 'feedback@stringstudio.app';
+      let ok = false;
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(email);
+          ok = true;
+        } catch {
+          ok = false;
+        }
+      }
+      if (!ok) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = email;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand('copy');
+          ta.remove();
+        } catch {
+          ok = false;
+        }
+      }
+      if (ok) {
+        btn.textContent = app.t().footer.copiedEmail;
+        btn.classList.add('is-copied');
+        setTimeout(() => {
+          btn.textContent = app.t().footer.copyEmail;
+          btn.classList.remove('is-copied');
+        }, 2000);
+      }
+    });
 
     mountEl.querySelector('#btn-inst-guitar')?.addEventListener('click', () => {
       if (state.instrument === 'guitar') return;

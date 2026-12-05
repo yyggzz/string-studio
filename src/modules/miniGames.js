@@ -127,7 +127,7 @@ function drawBrandLogo(ctx, x, y, size) {
 export function createMiniGames(app) {
   let mode = 'ear'; // 'ear' | 'chordRead' | 'fretFind'
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all'
-  let fretTier = 'easy5'; // 'easy5' (0-5 any 1) | 'all5' (0-5 find ALL) | 'full12' (0-12 chromatic)
+  let fretTier = 'easy5'; // 'easy5' | 'all5' | 'full12' | 'all12'
 
   const stats = loadGameStats();
 
@@ -145,11 +145,14 @@ export function createMiniGames(app) {
   let hasPlayed = false;
   let answered = false;
   let lastResult = null;
-  let copyFeedback = false;
   let saveCardFeedback = false;
 
   function getFretRange() {
-    return fretTier === 'full12' ? 12 : 5;
+    return fretTier === 'full12' || fretTier === 'all12' ? 12 : 5;
+  }
+
+  function isFindAllTier() {
+    return fretTier === 'all5' || fretTier === 'all12';
   }
 
   function getChordPool() {
@@ -168,7 +171,13 @@ export function createMiniGames(app) {
   function getPoolPreviewText(t, lang) {
     if (mode === 'fretFind') {
       const desc =
-        fretTier === 'all5' ? t.rangeAll5Preview : fretTier === 'full12' ? t.rangeFullPreview : t.rangeEasyPreview;
+        fretTier === 'all5'
+          ? t.rangeAll5Preview
+          : fretTier === 'full12'
+            ? t.rangeFullPreview
+            : fretTier === 'all12'
+              ? t.rangeAll12Preview
+              : t.rangeEasyPreview;
       return `${t.poolPreviewPrefix}${desc}`;
     }
     const pool = getChordPool();
@@ -188,6 +197,7 @@ export function createMiniGames(app) {
     if (mode === 'fretFind') {
       if (fretTier === 'all5') return t.rangeAll5;
       if (fretTier === 'full12') return t.rangeFull;
+      if (fretTier === 'all12') return t.rangeAll12;
       return t.rangeEasy;
     }
     if (poolSize === 'easy') return t.poolEasy;
@@ -287,7 +297,6 @@ export function createMiniGames(app) {
     roundComplete = false;
     roundMistakes = [];
     lastTargetKey = null;
-    copyFeedback = false;
     saveCardFeedback = false;
     prepareQuestion(autoPlay);
   }
@@ -325,7 +334,7 @@ export function createMiniGames(app) {
     } else {
       const naturalNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
       const range = getFretRange();
-      const notePool = fretTier === 'full12' ? NOTE_NAMES : naturalNotes;
+      const notePool = range === 12 ? NOTE_NAMES : naturalNotes;
       let targetNote;
       if (reviewQueue && reviewQueue[roundIndex]?.targetNote) {
         targetNote = reviewQueue[roundIndex].targetNote;
@@ -338,7 +347,7 @@ export function createMiniGames(app) {
       currentQuestion = {
         type: 'fretFind',
         targetNote,
-        findAll: fretTier === 'all5',
+        findAll: isFindAllTier(),
         totalPositions: allMatches.length,
         foundPositions: [], // Array<{ stringIndex, fret }>
         clicked: null,
@@ -476,23 +485,6 @@ export function createMiniGames(app) {
       prepareQuestion(true);
       render(container);
     }
-  }
-
-  function buildShareText() {
-    const tAll = app.t();
-    const t = tAll.games;
-    const instName = app.state.instrument === 'guitar' ? tAll.guitarShort : tAll.ukuleleShort;
-    const correctCount = roundResults.filter((r) => r === 'ok').length;
-    const pct = roundTotal ? Math.round((correctCount / roundTotal) * 100) : 0;
-    const rank = getRankTitle(pct, t);
-    const dotRow = roundResults.map((r) => (r === 'ok' ? '🟢' : '🔴')).join('');
-
-    return [
-      `🎸 ${tAll.appName} · ${instName} · ${getModeLabel(mode, t)}（${getDiffLabel(t)}）`,
-      `${t.summaryScore} ${correctCount}/${roundTotal} (${pct}%) · ${t.bestStreak} 🔥 ${stats.bestStreak} · ${rank}`,
-      dotRow,
-      t.shareCta,
-    ].join('\n');
   }
 
   function generateScoreCardDataUrl() {
@@ -663,9 +655,6 @@ export function createMiniGames(app) {
           </div>
 
           <div class="game-summary-actions-bar">
-            <button type="button" class="btn-secondary btn-sm" id="game-copy-result">
-              📋 ${copyFeedback ? t.copiedResult : t.copyResult}
-            </button>
             <button type="button" class="btn-secondary btn-sm" id="game-save-card">
               📸 ${saveCardFeedback ? t.savedCard : t.saveCard}
             </button>
@@ -922,7 +911,7 @@ export function createMiniGames(app) {
 
     const deductionTip = buildDeductionTip(q.targetNote, inst, lowG, range, lang);
     const promptPrefix = q.findAll
-      ? t.fretFindAllPrompt.replace('{total}', String(q.totalPositions))
+      ? t.fretFindAllPrompt.replace('{range}', String(range)).replace('{total}', String(q.totalPositions))
       : t.fretFindPrompt;
     const progressPill =
       q.findAll && !answered
@@ -1037,13 +1026,14 @@ export function createMiniGames(app) {
         <div class="game-hud-bar">
           <div class="game-diff-group">
             <span class="game-diff-label">${mode === 'fretFind' ? t.rangeLabel : t.diffLabel}</span>
-            <div class="game-diff-pills">
+            <div class="game-diff-pills ${mode === 'fretFind' ? 'is-cols-4' : ''}">
               ${
                 mode === 'fretFind'
                   ? `
                     <button type="button" class="game-diff-btn ${fretTier === 'easy5' ? 'is-active' : ''}" data-ftier="easy5">${t.rangeEasy}</button>
                     <button type="button" class="game-diff-btn ${fretTier === 'all5' ? 'is-active' : ''}" data-ftier="all5">${t.rangeAll5}</button>
                     <button type="button" class="game-diff-btn ${fretTier === 'full12' ? 'is-active' : ''}" data-ftier="full12">${t.rangeFull}</button>
+                    <button type="button" class="game-diff-btn ${fretTier === 'all12' ? 'is-active' : ''}" data-ftier="all12">${t.rangeAll12}</button>
                   `
                   : `
                     <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
@@ -1175,38 +1165,6 @@ export function createMiniGames(app) {
     container.querySelector('#game-drill-mistakes')?.addEventListener('click', () => {
       startNewRound({ autoPlay: mode === 'ear', drillMistakes: roundMistakes });
       render(container);
-    });
-
-    container.querySelector('#game-copy-result')?.addEventListener('click', async () => {
-      const text = buildShareText();
-      let ok = false;
-      if (navigator.clipboard?.writeText) {
-        try {
-          await navigator.clipboard.writeText(text);
-          ok = true;
-        } catch {
-          ok = false;
-        }
-      }
-      if (!ok) {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          ok = document.execCommand('copy');
-          ta.remove();
-        } catch {
-          ok = false;
-        }
-      }
-      if (ok) {
-        copyFeedback = true;
-        render(container);
-      }
     });
 
     container.querySelector('#game-save-card')?.addEventListener('click', () => {

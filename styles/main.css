@@ -3781,7 +3781,7 @@ input {
 
   /* 3. Compact Page Rhythm & Safe Bottom Padding */
   .studio-main {
-    padding: 12px 12px calc(76px + env(safe-area-inset-bottom));
+    padding: 12px 12px 10px;
     gap: 12px;
   }
 
@@ -4160,6 +4160,77 @@ input {
   .tuner-note-big {
     font-size: 44px;
   }
+
+  .game-diff-pills.is-cols-4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1;
+    border-radius: var(--radius-md);
+  }
+}
+
+/* Understated Site Feedback Footer */
+.studio-footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 6px 20px 26px;
+}
+
+.studio-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.footer-email-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer-email-link:hover {
+  text-decoration: underline;
+}
+
+.footer-copy-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.footer-copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.footer-copy-btn.is-copied {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+
+@media (max-width: 768px) {
+  .studio-footer {
+    padding: 0 12px calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .studio-footer-inner {
+    font-size: 11.5px;
+    padding-top: 10px;
+  }
 }
 
 /* Landscape phone optimization: sleeker bottom nav for full-width fretboard */
@@ -4172,6 +4243,10 @@ input {
 
   .studio-main {
     padding-bottom: calc(52px + env(safe-area-inset-bottom));
+  }
+
+  .studio-footer {
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
   }
 }
 
