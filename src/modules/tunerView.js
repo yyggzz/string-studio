@@ -17,6 +17,48 @@ const TEXT_UPDATE_MS = 120;
 const MEDIAN_WINDOW = 5;
 const NOTE_CONFIRM_FRAMES = 3;
 
+// Semi-circular gauge geometry: ±50 cents maps 1:1 to ±75° (1.5° per cent)
+const GAUGE_CX = 150;
+const GAUGE_CY = 148;
+const GAUGE_R = 114;
+const GAUGE_MAX_DEG = 75;
+
+function centsToDeg(cents) {
+  return (cents / 50) * GAUGE_MAX_DEG;
+}
+
+function gaugePt(radius, deg) {
+  const rad = (deg * Math.PI) / 180;
+  return {
+    x: GAUGE_CX + radius * Math.sin(rad),
+    y: GAUGE_CY - radius * Math.cos(rad),
+  };
+}
+
+function gaugeArcPath(radius, startDeg, endDeg) {
+  const p0 = gaugePt(radius, startDeg);
+  const p1 = gaugePt(radius, endDeg);
+  return `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${radius} ${radius} 0 0 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+}
+
+function buildGaugeTicksSvg() {
+  let ticks = '';
+  for (let c = -50; c <= 50; c += 5) {
+    const deg = centsToDeg(c);
+    const isZero = c === 0;
+    const isMajor = c % 10 === 0;
+    const isInGreen = Math.abs(c) <= IN_TUNE_ENTER_CENTS;
+    const rOuter = 104;
+    const rInner = isZero ? 91 : isMajor ? 94 : 98.5;
+    const pOut = gaugePt(rOuter, deg);
+    const pIn = gaugePt(rInner, deg);
+    const cls = `gauge-tick ${isZero ? 'is-zero' : isMajor ? 'is-major' : 'is-minor'}${isInGreen ? ' is-green' : ''}`;
+    const sw = isZero ? 2.4 : isMajor ? 2 : 1.35;
+    ticks += `<line x1="${pOut.x.toFixed(1)}" y1="${pOut.y.toFixed(1)}" x2="${pIn.x.toFixed(1)}" y2="${pIn.y.toFixed(1)}" class="${cls}" stroke-width="${sw}" stroke-linecap="round" />`;
+  }
+  return ticks;
+}
+
 function medianOf(arr) {
   const sorted = [...arr].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -122,7 +164,7 @@ export function createTunerView(app) {
       const noteEl = rootEl.querySelector('#tuner-note-display');
       const hzEl = rootEl.querySelector('#tuner-hz-display');
       const verdict = rootEl.querySelector('#tuner-tune-verdict');
-      if (needle) needle.setAttribute('transform', 'rotate(0 150 142)');
+      if (needle) needle.setAttribute('transform', `rotate(0 ${GAUGE_CX} ${GAUGE_CY})`);
       if (noteEl) noteEl.textContent = '--';
       if (hzEl) hzEl.textContent = app.t().tuner.refPitchIdle;
       if (verdict) delete verdict.dataset.locked;
@@ -351,8 +393,8 @@ export function createTunerView(app) {
       }
 
       if (needle) {
-        const angle = (smoothCents / 50) * 62;
-        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
+        const angle = centsToDeg(smoothCents);
+        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} ${GAUGE_CX} ${GAUGE_CY})`);
       }
       applyLockVisuals(isLocked, inTuneActive);
 
@@ -400,8 +442,8 @@ export function createTunerView(app) {
       const alpha = 1 - Math.exp(-dt / 0.18);
       smoothCents += (0 - smoothCents) * alpha;
       if (needle) {
-        const angle = (smoothCents / 50) * 62;
-        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
+        const angle = centsToDeg(smoothCents);
+        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} ${GAUGE_CX} ${GAUGE_CY})`);
       }
       return;
     }
@@ -420,8 +462,8 @@ export function createTunerView(app) {
       smoothCents += (0 - smoothCents) * alpha;
       if (Math.abs(smoothCents) < 0.08) smoothCents = 0;
       if (needle) {
-        const angle = (smoothCents / 50) * 62;
-        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
+        const angle = centsToDeg(smoothCents);
+        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} ${GAUGE_CX} ${GAUGE_CY})`);
       }
       applyLockVisuals(false, false);
       clearClosestStringHighlight();
@@ -440,6 +482,12 @@ export function createTunerView(app) {
     const inst = app.state.instrument;
     const tuning = getInstrumentTuning(inst, app.state.lowG);
     const errorMsg = micErrorKey ? t[micErrorKey] || t.micBlocked : '';
+
+    const fullArc = gaugeArcPath(GAUGE_R, -GAUGE_MAX_DEG, GAUGE_MAX_DEG);
+    const greenHalfDeg = centsToDeg(IN_TUNE_ENTER_CENTS);
+    const okArc = gaugeArcPath(GAUGE_R, -greenHalfDeg, greenHalfDeg);
+    const lblNeg20 = gaugePt(129, centsToDeg(-20));
+    const lblPos20 = gaugePt(129, centsToDeg(20));
 
     container.innerHTML = `
       <div class="section-header">
@@ -465,27 +513,30 @@ export function createTunerView(app) {
           </div>
 
           <div class="tuner-svg-wrap">
-            <svg viewBox="0 0 300 168" class="tuner-gauge-svg" aria-label="Tuner Gauge">
-              <path d="M 30 142 A 120 120 0 0 1 270 142" fill="none" class="gauge-track" stroke-width="10" stroke-linecap="round" />
-              <!-- Subtle ±25 cent ticks -->
-              <line x1="94" y1="45" x2="99" y2="53" class="gauge-tick" stroke-width="2" stroke-linecap="round" />
-              <line x1="206" y1="45" x2="201" y2="53" class="gauge-tick" stroke-width="2" stroke-linecap="round" />
+            <svg viewBox="0 0 300 172" class="tuner-gauge-svg" aria-label="Tuner Gauge">
+              <!-- Graduated semi-circular arc (±50 cents = ±75°) -->
+              <path d="${fullArc}" fill="none" class="gauge-track" stroke-width="9" stroke-linecap="round" />
               <!-- Soft halo behind exact ±5 cent green zone (lights up when locked in tune) -->
-              <path id="tuner-ok-glow" d="M 137 22.7 A 120 120 0 0 1 163 22.7" fill="none" class="gauge-ok-glow" stroke-width="22" stroke-linecap="round" />
-              <!-- Exact ±5 cents in-tune green arc (±6.2° on R=120) -->
-              <path d="M 137 22.7 A 120 120 0 0 1 163 22.7" fill="none" class="gauge-ok-arc" stroke-width="12" stroke-linecap="round" />
-              <text x="26" y="160" text-anchor="middle" class="gauge-label">-50♭</text>
-              <text x="150" y="14" text-anchor="middle" class="gauge-label is-center">0</text>
-              <text x="274" y="160" text-anchor="middle" class="gauge-label">+50♯</text>
-              <g id="tuner-needle" transform="rotate(0 150 142)">
-                <line id="tuner-needle-line" x1="150" y1="142" x2="150" y2="34" class="gauge-needle" stroke-width="4" stroke-linecap="round" />
+              <path id="tuner-ok-glow" d="${okArc}" fill="none" class="gauge-ok-glow" stroke-width="22" stroke-linecap="round" />
+              <!-- Exact ±5 cents in-tune green arc -->
+              <path d="${okArc}" fill="none" class="gauge-ok-arc" stroke-width="11" stroke-linecap="round" />
+              <!-- Crisp 5-cent minor & 10-cent major graduated ticks -->
+              ${buildGaugeTicksSvg()}
+              <!-- Scale labels aligned directly to ticks -->
+              <text x="34" y="139" text-anchor="middle" class="gauge-label">-50♭</text>
+              <text x="${lblNeg20.x.toFixed(1)}" y="${(lblNeg20.y + 3).toFixed(1)}" text-anchor="middle" class="gauge-label is-sub">-20</text>
+              <text x="${GAUGE_CX}" y="18" text-anchor="middle" class="gauge-label is-center">0</text>
+              <text x="${lblPos20.x.toFixed(1)}" y="${(lblPos20.y + 3).toFixed(1)}" text-anchor="middle" class="gauge-label is-sub">+20</text>
+              <text x="266" y="139" text-anchor="middle" class="gauge-label">+50♯</text>
+              <g id="tuner-needle" transform="rotate(0 ${GAUGE_CX} ${GAUGE_CY})">
+                <line id="tuner-needle-line" x1="${GAUGE_CX}" y1="${GAUGE_CY}" x2="${GAUGE_CX}" y2="41" class="gauge-needle" stroke-width="3.8" stroke-linecap="round" />
               </g>
-              <circle id="tuner-pivot" cx="150" cy="142" r="8.5" class="gauge-pivot" />
+              <circle id="tuner-pivot" cx="${GAUGE_CX}" cy="${GAUGE_CY}" r="8" class="gauge-pivot" />
               <!-- Unmistakable center emerald checkmark medallion when locked in tune -->
               <g id="tuner-lock-badge" class="gauge-lock-badge" aria-hidden="true">
-                <circle cx="150" cy="94" r="24" class="gauge-lock-ring" />
-                <circle cx="150" cy="94" r="19" class="gauge-lock-fill" />
-                <path d="M 141.5 94.5 L 147.5 100.5 L 159.5 88" fill="none" class="gauge-lock-check" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="${GAUGE_CX}" cy="100" r="23" class="gauge-lock-ring" />
+                <circle cx="${GAUGE_CX}" cy="100" r="18" class="gauge-lock-fill" />
+                <path d="M 142 100.5 L 147.8 106 L 159 94.5" fill="none" class="gauge-lock-check" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
               </g>
             </svg>
           </div>
