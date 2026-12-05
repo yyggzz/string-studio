@@ -2078,24 +2078,6 @@ input {
   line-height: 1.25;
 }
 
-.game-mode-best {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ok);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.game-mode-card.is-active .game-mode-best {
-  background: var(--surface);
-  border-color: rgba(45, 134, 83, 0.32);
-}
-
 .card.game-stage-card {
   padding: 0;
   overflow: hidden;
@@ -2113,13 +2095,162 @@ input {
 }
 
 .game-pool-strip {
-  padding: 5px 16px;
+  padding: 6px 16px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--fg-muted);
   background: var(--bg);
   border-bottom: 1px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   text-align: left;
+}
+
+.game-pool-summary {
+  min-width: 0;
+  flex: 1;
+}
+
+.game-pool-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.game-pool-toggle:hover,
+.game-pool-toggle.is-open {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.game-pool-caret {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.game-pool-drawer {
+  padding: 12px 16px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.pool-prog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pool-prog-item {
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pool-prog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pool-prog-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-prog-key {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.pool-prog-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+.pool-prog-chords {
+  font-weight: 700;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.pool-prog-deg {
+  font-size: 11px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.pool-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pool-chord-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.pool-chord-chip strong {
+  color: var(--fg);
+  font-weight: 800;
+}
+
+.pool-chord-chip span {
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.pool-note-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--fg);
 }
 
 .game-diff-group {
@@ -2946,12 +3077,6 @@ input {
     display: none;
   }
 
-  .game-mode-best {
-    margin-left: auto;
-    font-size: 10px;
-    padding: 1px 5px;
-  }
-
   .prog-top-row {
     flex-direction: column;
     align-items: stretch;
@@ -3006,9 +3131,20 @@ input {
   }
 
   .game-pool-strip {
-    padding: 5px 10px;
+    padding: 6px 10px;
     font-size: 11px;
-    text-align: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    text-align: left;
+  }
+
+  .game-pool-drawer {
+    padding: 10px;
+  }
+
+  .pool-prog-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
   }
 
   .game-diff-group {

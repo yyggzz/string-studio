@@ -335,6 +335,7 @@ export function createMiniGames(app) {
   let lastResult = null;
   let saveCardFeedback = false;
   let savedFretScrollRatio = 0;
+  let poolDrawerOpen = false;
 
   // Progression playback timer tracking (cleanly cancelled on stop/next/switch)
   let progTimers = [];
@@ -1431,10 +1432,69 @@ export function createMiniGames(app) {
     `;
   }
 
-  function renderModeBestBadge(inst, m, t) {
-    const rec = getBestForMode(inst, m);
-    if (!rec) return '';
-    return `<span class="game-mode-best">${t.bestBadge} ${rec.score}/${rec.total}</span>`;
+  function getPoolCount() {
+    if (mode === 'fretFind') return getFretRange() === 12 ? 12 : 7;
+    if (mode === 'progression') return getProgressionPool().length;
+    return getChordPool().length;
+  }
+
+  function renderPoolDrawer(t, inst, lang) {
+    if (mode === 'progression') {
+      const list = getProgressionPool();
+      return `
+        <div class="game-pool-drawer" id="game-pool-drawer">
+          <div class="pool-prog-grid">
+            ${list
+              .map((p) => {
+                const title = lang === 'zh' ? p.nameZh : p.nameEn;
+                const keyLbl = lang === 'zh' ? `${p.key} 调` : `Key of ${p.key}`;
+                return `
+                  <div class="pool-prog-item">
+                    <div class="pool-prog-head">
+                      <span class="pool-prog-name">${title}</span>
+                      <span class="pool-prog-key">${keyLbl}</span>
+                    </div>
+                    <div class="pool-prog-meta">
+                      <span class="pool-prog-chords">${p.chords.join(' → ')}</span>
+                      <span class="pool-prog-deg">${p.degrees.join(' · ')}</span>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (mode === 'fretFind') {
+      const notes = getFretRange() === 12 ? NOTE_NAMES : ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+      return `
+        <div class="game-pool-drawer" id="game-pool-drawer">
+          <div class="pool-chip-grid">
+            ${notes.map((n) => `<span class="pool-note-chip">${n}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const pool = getChordPool();
+    return `
+      <div class="game-pool-drawer" id="game-pool-drawer">
+        <div class="pool-chip-grid">
+          ${pool
+            .map(
+              (c) => `
+                <span class="pool-chord-chip">
+                  <strong>${getChordName(c, lang)}</strong>
+                  <span>${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
+                </span>
+              `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
   }
 
   function render(container) {
@@ -1449,6 +1509,8 @@ export function createMiniGames(app) {
 
     const correctSoFar = roundResults.filter((r) => r === 'ok').length;
     const poolPreview = getPoolPreviewText(t, lang);
+    const poolCount = getPoolCount();
+    const toggleLabel = poolDrawerOpen ? t.hidePoolList : t.viewPoolList.replace('{n}', String(poolCount));
 
     container.innerHTML = `
       <div class="section-header game-section-header">
@@ -1471,7 +1533,6 @@ export function createMiniGames(app) {
             <strong>${t.modeEar}</strong>
             <span>${t.modeEarDesc}</span>
           </span>
-          ${renderModeBestBadge(inst, 'ear', t)}
         </button>
         <button type="button" role="tab" aria-selected="${mode === 'progression'}" class="game-mode-card ${mode === 'progression' ? 'is-active' : ''}" data-gmode="progression">
           <span class="game-mode-icon" aria-hidden="true">🎼</span>
@@ -1479,7 +1540,6 @@ export function createMiniGames(app) {
             <strong>${t.modeProg}</strong>
             <span>${t.modeProgDesc}</span>
           </span>
-          ${renderModeBestBadge(inst, 'progression', t)}
         </button>
         <button type="button" role="tab" aria-selected="${mode === 'chordRead'}" class="game-mode-card ${mode === 'chordRead' ? 'is-active' : ''}" data-gmode="chordRead">
           <span class="game-mode-icon" aria-hidden="true">🎸</span>
@@ -1487,7 +1547,6 @@ export function createMiniGames(app) {
             <strong>${t.modeChordRead}</strong>
             <span>${t.modeChordReadDesc}</span>
           </span>
-          ${renderModeBestBadge(inst, 'chordRead', t)}
         </button>
         <button type="button" role="tab" aria-selected="${mode === 'fretFind'}" class="game-mode-card ${mode === 'fretFind' ? 'is-active' : ''}" data-gmode="fretFind">
           <span class="game-mode-icon" aria-hidden="true">🎯</span>
@@ -1495,7 +1554,6 @@ export function createMiniGames(app) {
             <strong>${t.modeFretFind}</strong>
             <span>${t.modeFretFindDesc}</span>
           </span>
-          ${renderModeBestBadge(inst, 'fretFind', t)}
         </button>
       </div>
 
@@ -1541,7 +1599,14 @@ export function createMiniGames(app) {
           </div>
         </div>
 
-        <div class="game-pool-strip">${poolPreview}</div>
+        <div class="game-pool-strip">
+          <span class="game-pool-summary">${poolPreview}</span>
+          <button type="button" class="game-pool-toggle ${poolDrawerOpen ? 'is-open' : ''}" id="game-pool-toggle" aria-expanded="${poolDrawerOpen}">
+            <span>${toggleLabel}</span>
+            <span class="game-pool-caret" aria-hidden="true">${poolDrawerOpen ? '▴' : '▾'}</span>
+          </button>
+        </div>
+        ${poolDrawerOpen ? renderPoolDrawer(t, inst, lang) : ''}
 
         <div class="game-stage-body">
           ${renderStageBody(t, inst, lang)}
@@ -1549,12 +1614,19 @@ export function createMiniGames(app) {
       </div>
     `;
 
+    // Pool list drawer toggle (inspect full tier contents without disturbing current question)
+    container.querySelector('#game-pool-toggle')?.addEventListener('click', () => {
+      poolDrawerOpen = !poolDrawerOpen;
+      render(container);
+    });
+
     // Mode switching
     container.querySelectorAll('[data-gmode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextMode = btn.dataset.gmode;
         if (nextMode === mode && !roundComplete) return;
         mode = nextMode;
+        poolDrawerOpen = false;
         startNewRound({ autoPlay: nextMode === 'ear' || nextMode === 'progression' });
         render(container);
         if (nextMode === 'progression' && currentQuestion?.prog) {
