@@ -184,7 +184,7 @@ export const I18N = {
       listenBtn: '试听',
     },
     footer: {
-      feedbackLabel: '意见反馈 / 建议：',
+      feedbackLabel: '意见反馈：',
       copyEmail: '复制邮箱',
       copiedEmail: '已复制 ✓',
     },
@@ -424,7 +424,7 @@ export const I18N = {
       listenBtn: 'Hear',
     },
     footer: {
-      feedbackLabel: 'Feedback & suggestions:',
+      feedbackLabel: 'Feedback:',
       copyEmail: 'Copy email',
       copiedEmail: 'Copied ✓',
     },
