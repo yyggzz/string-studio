@@ -1140,14 +1140,11 @@ export function createMiniGames(app) {
                       ? deg
                       : cleanQuality(ch);
                 return `
-                  <div class="prog-bar-slot" role="listitem">
-                    <div class="${cardCls}" data-prog-step="${idx}">
-                      <span class="prog-bar-num">${idx + 1}</span>
-                      <strong class="prog-bar-chord">${chordDisplay}</strong>
-                      <span class="prog-bar-sub">${subDisplay}</span>
-                    </div>
-                    ${idx < q.chords.length - 1 ? '<span class="prog-bar-arrow" aria-hidden="true">→</span>' : ''}
+                  <div class="${cardCls}" role="listitem" data-prog-step="${idx}">
+                    <strong class="prog-bar-chord">${chordDisplay}</strong>
+                    <span class="prog-bar-sub">${subDisplay}</span>
                   </div>
+                  ${idx < q.chords.length - 1 ? '<span class="prog-bar-arrow" aria-hidden="true">→</span>' : ''}
                 `;
               })
               .join('')}
@@ -1183,10 +1180,10 @@ export function createMiniGames(app) {
                 <div class="game-fb-btns">
                   ${
                     !lastResult.correct && q.chosenChord
-                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">🔊 ${t.compareYours} ${cleanName(q.chosenChord)}</button>`
-                      : ''
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">🔊 ${t.compareYours} ${cleanName(q.chosenChord)}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.compareCorrect} ${cleanName(q.target)}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord} ${cleanName(q.target)}</button>`
                   }
-                  <button type="button" class="btn-secondary btn-sm" id="game-compare-prog">🔊 ${t.compareProgCorrect}</button>
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
                 </div>
               `
@@ -1662,12 +1659,14 @@ export function createMiniGames(app) {
       if (currentQuestion?.target) {
         stopPlayback();
         app.synth.strumChord(currentQuestion.target, inst, { mode: 'down', lowG: app.state.lowG });
-      }
-    });
-
-    container.querySelector('#game-compare-prog')?.addEventListener('click', () => {
-      if (currentQuestion?.prog) {
-        playProgressionSequence(currentQuestion.prog.chords, container);
+        if (mode === 'progression' && typeof currentQuestion.blankIdx === 'number') {
+          const blankCard = container.querySelector(`[data-prog-step="${currentQuestion.blankIdx}"]`);
+          if (blankCard) {
+            blankCard.classList.add('is-playing');
+            const tid = setTimeout(() => blankCard.classList.remove('is-playing'), 650);
+            progTimers.push(tid);
+          }
+        }
       }
     });
 
