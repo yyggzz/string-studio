@@ -182,6 +182,8 @@ export const I18N = {
       saveCard: '保存战绩图',
       savedCard: '已保存图片 ✓',
       listenBtn: '试听',
+      panLow: '◀ 0–5品',
+      panHigh: '6–12品 ▶',
     },
     footer: {
       feedbackLabel: '意见反馈：',
@@ -422,6 +424,8 @@ export const I18N = {
       saveCard: 'Save Score Card',
       savedCard: 'Saved PNG ✓',
       listenBtn: 'Hear',
+      panLow: '◀ Frets 0–5',
+      panHigh: 'Frets 6–12 ▶',
     },
     footer: {
       feedbackLabel: 'Feedback:',

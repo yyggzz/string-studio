@@ -146,6 +146,7 @@ export function createMiniGames(app) {
   let answered = false;
   let lastResult = null;
   let saveCardFeedback = false;
+  let savedFretScrollRatio = 0;
 
   function getFretRange() {
     return fretTier === 'full12' || fretTier === 'all12' ? 12 : 5;
@@ -305,6 +306,7 @@ export function createMiniGames(app) {
     answered = false;
     lastResult = null;
     hasPlayed = false;
+    savedFretScrollRatio = 0;
 
     const inst = app.state.instrument;
     const lowG = app.state.lowG;
@@ -928,7 +930,7 @@ export function createMiniGames(app) {
         ${progressPill}
       </p>
 
-      <div class="fretboard-scroll game-fretboard-wrap ${range <= 5 ? 'is-compact-neck' : ''}">
+      <div class="fretboard-scroll game-fretboard-wrap ${range <= 5 ? 'is-compact-neck' : ''}" id="game-fb-scroll">
         ${renderHorizontalFretboardSVG({
           instrumentId: inst,
           lowG,
@@ -939,6 +941,18 @@ export function createMiniGames(app) {
           highlightTargets,
         })}
       </div>
+
+      ${
+        range > 5
+          ? `
+            <div class="fb-mobile-scrubber" aria-label="Fretboard position">
+              <button type="button" class="fb-pan-btn ${savedFretScrollRatio <= 0.15 ? 'is-active' : ''}" id="game-pan-low">${t.panLow}</button>
+              <input type="range" class="fb-pan-slider" id="game-pan-slider" min="0" max="100" value="${Math.round(savedFretScrollRatio * 100)}" aria-label="Scroll frets" />
+              <button type="button" class="fb-pan-btn ${savedFretScrollRatio >= 0.85 ? 'is-active' : ''}" id="game-pan-high">${t.panHigh}</button>
+            </div>
+          `
+          : ''
+      }
 
       <div class="game-footer-slot ${answered && lastResult ? (lastResult.correct ? 'is-ok' : 'is-err') : 'is-idle'}">
         ${
@@ -1137,6 +1151,61 @@ export function createMiniGames(app) {
         app.synth.strumChord(currentQuestion.target, inst, { mode: 'down', lowG: app.state.lowG });
       }
     });
+
+    // Fretboard pan scrubber for 12-fret mobile view (works before & after answering to inspect all green dots)
+    if (mode === 'fretFind' && !roundComplete) {
+      const scrollHost = container.querySelector('#game-fb-scroll');
+      const panSlider = container.querySelector('#game-pan-slider');
+      const panLowBtn = container.querySelector('#game-pan-low');
+      const panHighBtn = container.querySelector('#game-pan-high');
+
+      const syncPanButtons = (ratio) => {
+        panLowBtn?.classList.toggle('is-active', ratio <= 0.15);
+        panHighBtn?.classList.toggle('is-active', ratio >= 0.85);
+      };
+
+      if (scrollHost && panSlider) {
+        requestAnimationFrame(() => {
+          const maxScroll = Math.max(0, scrollHost.scrollWidth - scrollHost.clientWidth);
+          if (maxScroll > 0 && savedFretScrollRatio > 0) {
+            scrollHost.scrollLeft = Math.round(savedFretScrollRatio * maxScroll);
+          }
+          syncPanButtons(savedFretScrollRatio);
+        });
+
+        panSlider.addEventListener('input', () => {
+          const maxScroll = Math.max(0, scrollHost.scrollWidth - scrollHost.clientWidth);
+          const ratio = Number(panSlider.value) / 100;
+          savedFretScrollRatio = ratio;
+          scrollHost.scrollLeft = Math.round(ratio * maxScroll);
+          syncPanButtons(ratio);
+        });
+
+        panLowBtn?.addEventListener('click', () => {
+          savedFretScrollRatio = 0;
+          panSlider.value = '0';
+          syncPanButtons(0);
+          scrollHost.scrollTo({ left: 0, behavior: 'smooth' });
+        });
+
+        panHighBtn?.addEventListener('click', () => {
+          const maxScroll = Math.max(0, scrollHost.scrollWidth - scrollHost.clientWidth);
+          savedFretScrollRatio = 1;
+          panSlider.value = '100';
+          syncPanButtons(1);
+          scrollHost.scrollTo({ left: maxScroll, behavior: 'smooth' });
+        });
+
+        scrollHost.addEventListener('scroll', () => {
+          const maxScroll = Math.max(1, scrollHost.scrollWidth - scrollHost.clientWidth);
+          const ratio = Math.max(0, Math.min(1, scrollHost.scrollLeft / maxScroll));
+          savedFretScrollRatio = ratio;
+          const pct = String(Math.round(ratio * 100));
+          if (panSlider.value !== pct) panSlider.value = pct;
+          syncPanButtons(ratio);
+        });
+      }
+    }
 
     // Fretboard clicks
     if (mode === 'fretFind' && !roundComplete && !answered) {
