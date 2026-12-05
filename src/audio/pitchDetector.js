@@ -68,9 +68,9 @@ export function detectPitch(samples, sampleRate, minFreq = 55, maxFreq = 1100) {
     }
   }
 
-  // Fallback: global minimum in range if reasonably periodic
+  // Fallback: global minimum in range only if clearly periodic (rejects room noise jumps)
   if (bestTau === -1) {
-    let minVal = 0.35;
+    let minVal = 0.24;
     for (let tau = minTau; tau <= maxTau; tau++) {
       if (cmndf[tau] < minVal) {
         minVal = cmndf[tau];

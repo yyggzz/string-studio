@@ -8,6 +8,21 @@
 import { getInstrumentTuning, midiToFreq } from '../data/musicData.js';
 import { computeRms, detectPitch, findClosestString, freqToNoteInfo } from '../audio/pitchDetector.js';
 
+const IN_TUNE_ENTER_CENTS = 5;
+const IN_TUNE_EXIT_CENTS = 6.5;
+const LOCK_HOLD_MS = 420;
+const LOCK_KEEP_SILENCE_MS = 950;
+const SILENCE_RETURN_MS = 1200;
+const TEXT_UPDATE_MS = 120;
+const MEDIAN_WINDOW = 5;
+const NOTE_CONFIRM_FRAMES = 3;
+
+function medianOf(arr) {
+  const sorted = [...arr].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
 export function createTunerView(app) {
   let micActive = false;
   let micErrorKey = ''; // '' | 'micDenied' | 'micNotFound' | 'micBlocked'
@@ -17,8 +32,56 @@ export function createTunerView(app) {
   let analyser = null;
   let silentGain = null;
   let rafId = null;
-  let smoothCents = 0;
   let rootEl = null;
+
+  // Smoothing & stability lock state
+  let smoothCents = 0;
+  let targetCents = 0;
+  let freqHistory = [];
+  let displayedMidi = null;
+  let candidateMidi = null;
+  let candidateCount = 0;
+  let inTuneActive = false;
+  let inTuneSince = 0;
+  let isLocked = false;
+  let lastSignalTime = 0;
+  let lastTextUpdate = 0;
+  let lastTickTime = 0;
+  let smoothLevel = 0;
+
+  function resetTrackingState() {
+    smoothCents = 0;
+    targetCents = 0;
+    freqHistory = [];
+    displayedMidi = null;
+    candidateMidi = null;
+    candidateCount = 0;
+    inTuneActive = false;
+    inTuneSince = 0;
+    isLocked = false;
+    lastSignalTime = 0;
+    lastTextUpdate = 0;
+    lastTickTime = 0;
+    smoothLevel = 0;
+  }
+
+  function applyLockVisuals(locked, inTune) {
+    if (!rootEl) return;
+    const card = rootEl.querySelector('#tuner-meter-card');
+    const needleLine = rootEl.querySelector('#tuner-needle-line');
+    const pivot = rootEl.querySelector('#tuner-pivot');
+    const lockBadge = rootEl.querySelector('#tuner-lock-badge');
+    const okGlow = rootEl.querySelector('#tuner-ok-glow');
+    const noteEl = rootEl.querySelector('#tuner-note-display');
+
+    card?.classList.toggle('is-locked-intune', locked);
+    needleLine?.classList.toggle('is-intune', inTune || locked);
+    pivot?.classList.toggle('is-intune', locked);
+    lockBadge?.classList.toggle('is-visible', locked);
+    okGlow?.classList.toggle('is-active', locked);
+    noteEl?.classList.toggle('is-intune', inTune || locked);
+    noteEl?.classList.toggle('is-locked', locked);
+  }
 
   function stop() {
     micActive = false;
@@ -53,21 +116,17 @@ export function createTunerView(app) {
       micCtx.close().catch(() => {});
       micCtx = null;
     }
+    resetTrackingState();
     if (rootEl) {
-      smoothCents = 0;
       const needle = rootEl.querySelector('#tuner-needle');
-      const needleLine = rootEl.querySelector('#tuner-needle-line');
       const noteEl = rootEl.querySelector('#tuner-note-display');
       const hzEl = rootEl.querySelector('#tuner-hz-display');
       const verdict = rootEl.querySelector('#tuner-tune-verdict');
       if (needle) needle.setAttribute('transform', 'rotate(0 150 142)');
-      if (needleLine) needleLine.classList.remove('is-intune');
-      if (noteEl) {
-        noteEl.textContent = '--';
-        noteEl.classList.remove('is-intune');
-      }
+      if (noteEl) noteEl.textContent = '--';
       if (hzEl) hzEl.textContent = app.t().tuner.refPitchIdle;
       if (verdict) delete verdict.dataset.locked;
+      applyLockVisuals(false, false);
       updateStatusUI();
       updateLevelMeter(0);
       clearClosestStringHighlight();
@@ -139,6 +198,8 @@ export function createTunerView(app) {
       silentGain.connect(micCtx.destination);
 
       micActive = true;
+      resetTrackingState();
+      lastTickTime = performance.now();
       if (rootEl) {
         const alertEl = rootEl.querySelector('.alert-banner');
         if (alertEl) alertEl.remove();
@@ -148,8 +209,11 @@ export function createTunerView(app) {
       const floatBuf = new Float32Array(analyser.fftSize);
       const byteBuf = new Uint8Array(analyser.fftSize);
 
-      const tick = () => {
+      const tick = (now = performance.now()) => {
         if (!micActive || !analyser || !micCtx) return;
+
+        const dt = Math.max(0.008, Math.min(0.1, (now - lastTickTime) / 1000));
+        lastTickTime = now;
 
         if (micCtx.state === 'suspended' || micCtx.state === 'interrupted') {
           micCtx.resume().catch(() => {});
@@ -165,15 +229,15 @@ export function createTunerView(app) {
         }
 
         const rms = computeRms(floatBuf);
-        updateLevelMeter(rms);
+        smoothLevel = smoothLevel * 0.78 + rms * 0.22;
+        updateLevelMeter(smoothLevel);
 
         const freq = detectPitch(floatBuf, micCtx.sampleRate);
-        if (freq) {
-          updateGauge(freq);
-        }
+        processPitchFrame(freq, now, dt);
+
         rafId = requestAnimationFrame(tick);
       };
-      tick();
+      tick(performance.now());
     } catch (err) {
       stop();
       if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
@@ -216,53 +280,157 @@ export function createTunerView(app) {
     }
   }
 
-  function updateGauge(freq) {
+  function processPitchFrame(rawFreq, now, dt) {
     if (!rootEl) return;
     const t = app.t().tuner;
     const tuning = getInstrumentTuning(app.state.instrument, app.state.lowG);
-    const noteInfo = freqToNoteInfo(freq);
-    const closest = findClosestString(freq, tuning);
-
-    const clampedCents = Math.max(-50, Math.min(50, noteInfo.cents));
-    smoothCents = smoothCents * 0.65 + clampedCents * 0.35;
-    const angle = (smoothCents / 50) * 62;
-
-    const inTune = Math.abs(noteInfo.cents) <= 5;
     const needle = rootEl.querySelector('#tuner-needle');
-    const needleLine = rootEl.querySelector('#tuner-needle-line');
-    if (needle) {
-      needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
-    }
-    if (needleLine) {
-      needleLine.classList.toggle('is-intune', inTune);
-    }
-
     const noteEl = rootEl.querySelector('#tuner-note-display');
     const hzEl = rootEl.querySelector('#tuner-hz-display');
     const stateEl = rootEl.querySelector('#tuner-tune-verdict');
 
-    if (noteEl) {
-      noteEl.textContent = noteInfo.full;
-      noteEl.classList.toggle('is-intune', inTune);
-    }
-    if (hzEl) {
-      const sign = noteInfo.cents > 0 ? '+' : '';
-      hzEl.textContent = `${freq.toFixed(1)} Hz · ${sign}${noteInfo.cents} ${t.cents}`;
-    }
-    if (stateEl) {
-      stateEl.dataset.locked = '1';
-      stateEl.textContent = inTune ? t.inTune : noteInfo.cents < 0 ? t.flat : t.sharp;
-      stateEl.className = `tuner-verdict-pill ${inTune ? 'is-ok' : noteInfo.cents < 0 ? 'is-flat' : 'is-sharp'}`;
+    if (rawFreq) {
+      lastSignalTime = now;
+
+      // Reject sudden 1-frame harmonic/octave outliers via sliding 5-frame median
+      freqHistory.push(rawFreq);
+      if (freqHistory.length > MEDIAN_WINDOW) freqHistory.shift();
+      const stableFreq = freqHistory.length >= 3 ? medianOf(freqHistory) : rawFreq;
+      const noteInfo = freqToNoteInfo(stableFreq);
+
+      // Debounce note switching so brief pick-attack transients never flicker the note name
+      if (displayedMidi === null) {
+        displayedMidi = noteInfo.midi;
+        candidateMidi = null;
+        candidateCount = 0;
+      } else if (noteInfo.midi === displayedMidi) {
+        candidateMidi = null;
+        candidateCount = 0;
+      } else {
+        if (candidateMidi === noteInfo.midi) {
+          candidateCount++;
+        } else {
+          candidateMidi = noteInfo.midi;
+          candidateCount = 1;
+        }
+        if (candidateCount >= NOTE_CONFIRM_FRAMES) {
+          displayedMidi = noteInfo.midi;
+          candidateMidi = null;
+          candidateCount = 0;
+          freqHistory = [stableFreq];
+          inTuneActive = false;
+          inTuneSince = 0;
+          isLocked = false;
+        }
+      }
+
+      const dispInfo = freqToNoteInfo(midiToFreq(displayedMidi));
+      const relCents = 1200 * Math.log2(stableFreq / dispInfo.targetFreq);
+      targetCents = Math.max(-50, Math.min(50, relCents));
+
+      // Frame-rate-independent smooth analog damping (extra calm inside the green zone)
+      const tau = inTuneActive ? 0.145 : 0.105;
+      const alpha = 1 - Math.exp(-dt / tau);
+      smoothCents += (targetCents - smoothCents) * alpha;
+
+      // Hysteresis around ±5 cents so boundary never flickers
+      const tol = inTuneActive ? IN_TUNE_EXIT_CENTS : IN_TUNE_ENTER_CENTS;
+      const nowInTune = Math.abs(smoothCents) <= tol;
+
+      if (nowInTune) {
+        if (!inTuneActive) {
+          inTuneActive = true;
+          inTuneSince = now;
+        } else if (!isLocked && now - inTuneSince >= LOCK_HOLD_MS) {
+          isLocked = true;
+        }
+      } else {
+        inTuneActive = false;
+        inTuneSince = 0;
+        isLocked = false;
+      }
+
+      if (needle) {
+        const angle = (smoothCents / 50) * 62;
+        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
+      }
+      applyLockVisuals(isLocked, inTuneActive);
+
+      // Throttle numeric text & verdict updates (~8 Hz) so numbers stay calm and readable
+      const shouldUpdateText = now - lastTextUpdate >= TEXT_UPDATE_MS || isLocked;
+      if (shouldUpdateText) {
+        lastTextUpdate = now;
+        const roundedCents = Math.round(smoothCents);
+        if (noteEl) noteEl.textContent = dispInfo.full;
+        if (hzEl) {
+          const sign = roundedCents > 0 ? '+' : '';
+          hzEl.textContent = `${stableFreq.toFixed(1)} Hz · ${sign}${roundedCents} ${t.cents}`;
+        }
+        if (stateEl) {
+          stateEl.dataset.locked = '1';
+          if (isLocked) {
+            stateEl.textContent = t.inTuneLocked;
+            stateEl.className = 'tuner-verdict-pill is-locked';
+          } else if (inTuneActive) {
+            stateEl.textContent = t.inTuneHold;
+            stateEl.className = 'tuner-verdict-pill is-ok';
+          } else {
+            stateEl.textContent = smoothCents < 0 ? t.flat : t.sharp;
+            stateEl.className = `tuner-verdict-pill ${smoothCents < 0 ? 'is-flat' : 'is-sharp'}`;
+          }
+        }
+
+        // Highlight matching open string card cleanly
+        const closest = findClosestString(stableFreq, tuning);
+        const closestIdx = tuning.indexOf(closest.string);
+        const closestInTune = Math.abs(closest.cents) <= tol;
+        rootEl.querySelectorAll('[data-peg-idx]').forEach((el) => {
+          const idx = Number(el.dataset.pegIdx);
+          el.classList.toggle('is-detected', idx === closestIdx);
+          el.classList.toggle('is-detected-ok', idx === closestIdx && (isLocked || closestInTune));
+        });
+      }
+      return;
     }
 
-    // Highlight matching string card on the right panel cleanly without extra text clutter
-    const closestIdx = tuning.indexOf(closest.string);
-    const closestInTune = Math.abs(closest.cents) <= 6;
-    rootEl.querySelectorAll('[data-peg-idx]').forEach((el) => {
-      const idx = Number(el.dataset.pegIdx);
-      el.classList.toggle('is-detected', idx === closestIdx);
-      el.classList.toggle('is-detected-ok', idx === closestIdx && closestInTune);
-    });
+    // No active pitch on this frame: hold lock celebration briefly as string decays, then glide back cleanly
+    const silentFor = lastSignalTime ? now - lastSignalTime : Infinity;
+    if (isLocked && silentFor < LOCK_KEEP_SILENCE_MS) {
+      // Gently center needle at 0 while keeping the emerald lock glow visible
+      const alpha = 1 - Math.exp(-dt / 0.18);
+      smoothCents += (0 - smoothCents) * alpha;
+      if (needle) {
+        const angle = (smoothCents / 50) * 62;
+        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
+      }
+      return;
+    }
+
+    if (silentFor >= SILENCE_RETURN_MS) {
+      freqHistory = [];
+      displayedMidi = null;
+      candidateMidi = null;
+      candidateCount = 0;
+      inTuneActive = false;
+      inTuneSince = 0;
+      isLocked = false;
+      targetCents = 0;
+
+      const alpha = 1 - Math.exp(-dt / 0.16);
+      smoothCents += (0 - smoothCents) * alpha;
+      if (Math.abs(smoothCents) < 0.08) smoothCents = 0;
+      if (needle) {
+        const angle = (smoothCents / 50) * 62;
+        needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 150 142)`);
+      }
+      applyLockVisuals(false, false);
+      clearClosestStringHighlight();
+      if (stateEl && stateEl.dataset.locked) {
+        delete stateEl.dataset.locked;
+        stateEl.textContent = t.listening;
+        stateEl.className = 'tuner-verdict-pill is-idle';
+      }
+    }
   }
 
   function render(container) {
@@ -284,7 +452,7 @@ export function createTunerView(app) {
       ${errorMsg ? `<div class="alert-banner">${errorMsg}</div>` : ''}
 
       <div class="tuner-layout-grid">
-        <div class="card tuner-meter-card">
+        <div class="card tuner-meter-card" id="tuner-meter-card">
           <div class="tuner-card-topbar">
             <div class="tuner-live-status">
               <span class="tuner-live-dot ${micActive ? 'is-live' : ''}" id="tuner-live-dot"></span>
@@ -299,14 +467,26 @@ export function createTunerView(app) {
           <div class="tuner-svg-wrap">
             <svg viewBox="0 0 300 168" class="tuner-gauge-svg" aria-label="Tuner Gauge">
               <path d="M 30 142 A 120 120 0 0 1 270 142" fill="none" class="gauge-track" stroke-width="10" stroke-linecap="round" />
-              <path d="M 134 23 A 120 120 0 0 1 166 23" fill="none" class="gauge-ok-arc" stroke-width="12" stroke-linecap="round" />
+              <!-- Subtle ±25 cent ticks -->
+              <line x1="94" y1="45" x2="99" y2="53" class="gauge-tick" stroke-width="2" stroke-linecap="round" />
+              <line x1="206" y1="45" x2="201" y2="53" class="gauge-tick" stroke-width="2" stroke-linecap="round" />
+              <!-- Soft halo behind exact ±5 cent green zone (lights up when locked in tune) -->
+              <path id="tuner-ok-glow" d="M 137 22.7 A 120 120 0 0 1 163 22.7" fill="none" class="gauge-ok-glow" stroke-width="22" stroke-linecap="round" />
+              <!-- Exact ±5 cents in-tune green arc (±6.2° on R=120) -->
+              <path d="M 137 22.7 A 120 120 0 0 1 163 22.7" fill="none" class="gauge-ok-arc" stroke-width="12" stroke-linecap="round" />
               <text x="26" y="160" text-anchor="middle" class="gauge-label">-50♭</text>
               <text x="150" y="14" text-anchor="middle" class="gauge-label is-center">0</text>
               <text x="274" y="160" text-anchor="middle" class="gauge-label">+50♯</text>
               <g id="tuner-needle" transform="rotate(0 150 142)">
                 <line id="tuner-needle-line" x1="150" y1="142" x2="150" y2="34" class="gauge-needle" stroke-width="4" stroke-linecap="round" />
               </g>
-              <circle cx="150" cy="142" r="8.5" class="gauge-pivot" />
+              <circle id="tuner-pivot" cx="150" cy="142" r="8.5" class="gauge-pivot" />
+              <!-- Unmistakable center emerald checkmark medallion when locked in tune -->
+              <g id="tuner-lock-badge" class="gauge-lock-badge" aria-hidden="true">
+                <circle cx="150" cy="94" r="24" class="gauge-lock-ring" />
+                <circle cx="150" cy="94" r="19" class="gauge-lock-fill" />
+                <path d="M 141.5 94.5 L 147.5 100.5 L 159.5 88" fill="none" class="gauge-lock-check" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
             </svg>
           </div>
 
