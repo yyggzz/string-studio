@@ -4,13 +4,28 @@
  * 1) Ear Chord Quiz (4-choice + play-first guidance + mini diagram & A/B compare on miss)
  * 2) Chord Chart Quiz (recognize chord from vertical diagram + instant strum reveal)
  * 3) Fretboard Note Finder (highlights all valid positions + open-string deduction tip)
+ * Plus persistent cross-round streak, per-mode best scores, transparent chord pools,
+ * and zero-backend Wordle-style text copy + high-res Canvas PNG score card export.
  */
 
 import { CHORDS, NOTE_NAMES, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
 import { renderChordBoxSVG, renderHorizontalFretboardSVG } from './chordDiagram.js';
 
-const GAME_STATS_KEY = 'fretflow_game_stats_v1';
+const LEGACY_STATS_KEY = 'fretflow_game_stats_v1';
+const GAME_STATS_KEY = 'fretflow_game_stats_v2';
 const ROUND_LENGTH = 10;
+
+// Curated starter & core chord pools per instrument (musically ordered, not arbitrary array slices)
+const CURATED_POOLS = {
+  guitar: {
+    easy: ['C', 'G', 'D', 'Em'],
+    medium: ['C', 'G', 'D', 'Em', 'Am', 'A', 'E', 'Dm'],
+  },
+  ukulele: {
+    easy: ['C', 'Am', 'F', 'G'],
+    medium: ['C', 'Am', 'F', 'G', 'Dm', 'G7', 'A', 'C7'],
+  },
+};
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -21,20 +36,108 @@ function shuffle(arr) {
   return copy;
 }
 
+function loadGameStats() {
+  try {
+    const raw = localStorage.getItem(GAME_STATS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        currentStreak: Number(parsed.currentStreak) || 0,
+        bestStreak: Number(parsed.bestStreak) || 0,
+        bestByMode: parsed.bestByMode && typeof parsed.bestByMode === 'object' ? parsed.bestByMode : {},
+      };
+    }
+    const legacyBest = Number(localStorage.getItem(LEGACY_STATS_KEY) || 0);
+    return { currentStreak: 0, bestStreak: legacyBest, bestByMode: {} };
+  } catch {
+    return { currentStreak: 0, bestStreak: 0, bestByMode: {} };
+  }
+}
+
+function saveGameStats(stats) {
+  try {
+    localStorage.setItem(GAME_STATS_KEY, JSON.stringify(stats));
+    localStorage.setItem(LEGACY_STATS_KEY, String(stats.bestStreak));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawBrandLogo(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 128;
+  ctx.scale(s, s);
+
+  const grad = ctx.createLinearGradient(0, 0, 128, 128);
+  grad.addColorStop(0, '#d47238');
+  grad.addColorStop(0.55, '#b85c28');
+  grad.addColorStop(1, '#8f3f14');
+  drawRoundedRect(ctx, 0, 0, 128, 128, 28);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(64, 64, 46, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(64, 64, 39, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Beamed eighth-note path matching favicon.svg
+  ctx.fillStyle = '#ffffff';
+  const notePath = new Path2D(
+    'M51 84 V39.5 C51 36.2 53.3 33.4 56.5 32.7 L91.5 25.2 C95.6 24.3 99.5 27.4 99.5 31.6 V74.5 C99.5 76.7 97.7 78.5 95.5 78.5 C93.3 78.5 91.5 76.7 91.5 74.5 V42.2 L59 49.2 V84 C59 86.2 57.2 88 55 88 C52.8 88 51 86.2 51 84 Z'
+  );
+  ctx.fill(notePath);
+
+  ctx.save();
+  ctx.translate(45.5, 86.5);
+  ctx.rotate((-20 * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 13.5, 10.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(86, 77.5);
+  ctx.rotate((-20 * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 13.5, 10.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
 export function createMiniGames(app) {
   let mode = 'ear'; // 'ear' | 'chordRead' | 'fretFind'
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all'
   let fretRange = 5; // 5 (natural notes) | 12 (all 12 chromatic notes)
+
+  const stats = loadGameStats();
 
   // Round state
   let roundTotal = ROUND_LENGTH;
   let roundIndex = 0; // 0 .. roundTotal - 1
   let roundResults = []; // Array<'ok' | 'err'>
   let roundComplete = false;
-  let roundStreak = 0;
-  let roundBestStreak = 0;
-  let roundXp = 0;
-  let roundMistakes = []; // Array<{ key, kind, chord?, chosenChord?, targetNote?, tip? }>
+  let roundMistakes = []; // Array<{ key, kind, chord?, chosenChord?, targetNote? }>
   let reviewQueue = null; // null for normal round, or array of missed items for mistake drill
 
   // Current question state
@@ -43,29 +146,69 @@ export function createMiniGames(app) {
   let hasPlayed = false;
   let answered = false;
   let lastResult = null;
-
-  function loadBestStreak() {
-    try {
-      return Number(localStorage.getItem(GAME_STATS_KEY) || 0);
-    } catch {
-      return 0;
-    }
-  }
-
-  function saveBestStreak(val) {
-    try {
-      const prev = loadBestStreak();
-      if (val > prev) localStorage.setItem(GAME_STATS_KEY, String(val));
-    } catch {
-      // ignore
-    }
-  }
+  let copyFeedback = false;
+  let saveCardFeedback = false;
 
   function getChordPool() {
-    const all = CHORDS[app.state.instrument] || [];
-    if (poolSize === 'easy') return all.slice(0, Math.min(4, all.length));
-    if (poolSize === 'medium') return all.slice(0, Math.min(8, all.length));
-    return all;
+    const inst = app.state.instrument;
+    const all = CHORDS[inst] || [];
+    if (poolSize === 'all') return all;
+    const ids = CURATED_POOLS[inst]?.[poolSize];
+    if (ids?.length) {
+      const byId = new Map(all.map((c) => [c.id, c]));
+      const picked = ids.map((id) => byId.get(id)).filter(Boolean);
+      if (picked.length >= 4) return picked;
+    }
+    return poolSize === 'easy' ? all.slice(0, 4) : all.slice(0, Math.min(8, all.length));
+  }
+
+  function getPoolPreviewText(t, lang) {
+    if (mode === 'fretFind') {
+      return `${t.poolPreviewPrefix}${fretRange <= 5 ? t.rangeEasyPreview : t.rangeFullPreview}`;
+    }
+    const pool = getChordPool();
+    if (poolSize === 'all') {
+      return `${t.poolPreviewPrefix}${t.poolAllSummary.replace('{n}', String(pool.length))}`;
+    }
+    return `${t.poolPreviewPrefix}${pool.map((c) => getChordName(c, lang)).join(' · ')}`;
+  }
+
+  function getModeLabel(m, t) {
+    if (m === 'ear') return t.modeEar;
+    if (m === 'chordRead') return t.modeChordRead;
+    return t.modeFretFind;
+  }
+
+  function getDiffLabel(t) {
+    if (mode === 'fretFind') return fretRange <= 5 ? t.rangeEasy : t.rangeFull;
+    if (poolSize === 'easy') return t.poolEasy;
+    if (poolSize === 'medium') return t.poolMedium;
+    return t.poolAll;
+  }
+
+  function getRankTitle(pct, t) {
+    const isHard = mode === 'fretFind' ? fretRange === 12 : poolSize === 'all';
+    if (pct === 100 && isHard) return t.rankMaster;
+    if (pct >= 90) return pct === 100 ? t.rankMaster : t.rankPro;
+    if (pct >= 70) return t.rankSolid;
+    if (pct >= 50) return t.rankRising;
+    return t.rankWarmup;
+  }
+
+  function getBestForMode(inst, m) {
+    return stats.bestByMode[`${inst}:${m}`] || null;
+  }
+
+  function recordRoundCompletion() {
+    if (reviewQueue) return; // Don't overwrite 10-question bests with shorter mistake drills
+    const inst = app.state.instrument;
+    const key = `${inst}:${mode}`;
+    const score = roundResults.filter((r) => r === 'ok').length;
+    const prev = stats.bestByMode[key];
+    if (!prev || score > prev.score) {
+      stats.bestByMode[key] = { score, total: roundTotal };
+      saveGameStats(stats);
+    }
   }
 
   function buildChordChoices(target, pool) {
@@ -92,7 +235,6 @@ export function createMiniGames(app) {
   function buildDeductionTip(targetNote, inst, lowG, maxFret, lang) {
     const positions = findAllNotePositions(targetNote, inst, lowG, maxFret);
     if (!positions.length) return '';
-    // Prefer the lowest fret position (easiest mental-math anchor from open string)
     positions.sort((a, b) => a.fret - b.fret || a.stringNum - b.stringNum);
     const best = positions[0];
     if (best.fret === 0) {
@@ -111,11 +253,10 @@ export function createMiniGames(app) {
     roundIndex = 0;
     roundResults = [];
     roundComplete = false;
-    roundStreak = 0;
-    roundBestStreak = 0;
-    roundXp = 0;
     roundMistakes = [];
     lastTargetKey = null;
+    copyFeedback = false;
+    saveCardFeedback = false;
     prepareQuestion(autoPlay);
   }
 
@@ -150,7 +291,6 @@ export function createMiniGames(app) {
         app.synth.strumChord(target, inst, { mode: 'down', lowG });
       }
     } else {
-      // fretFind
       const naturalNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
       const notePool = fretRange <= 5 ? naturalNotes : NOTE_NAMES;
       let targetNote;
@@ -175,6 +315,20 @@ export function createMiniGames(app) {
     }
   }
 
+  function applyOutcomeStats(isCorrect) {
+    if (isCorrect) {
+      stats.currentStreak += 1;
+      if (stats.currentStreak > stats.bestStreak) {
+        stats.bestStreak = stats.currentStreak;
+      }
+      saveGameStats(stats);
+      app.recordPractice(10);
+    } else {
+      stats.currentStreak = 0;
+      saveGameStats(stats);
+    }
+  }
+
   function submitChordAnswer(chosenId, container) {
     if (answered || !currentQuestion?.target) return;
     answered = true;
@@ -185,19 +339,12 @@ export function createMiniGames(app) {
 
     const isCorrect = chosenId === target.id;
     roundResults.push(isCorrect ? 'ok' : 'err');
+    applyOutcomeStats(isCorrect);
 
-    if (isCorrect) {
-      roundStreak++;
-      if (roundStreak > roundBestStreak) roundBestStreak = roundStreak;
-      saveBestStreak(roundStreak);
-      roundXp += 10;
-      app.recordPractice(10);
-    } else {
-      roundStreak = 0;
+    if (!isCorrect) {
       recordMistake({ key: target.id, kind: 'chord', chord: target, chosenChord });
     }
 
-    // In chordRead mode, strum the correct chord on reveal so shape -> name -> sound connect!
     if (mode === 'chordRead') {
       app.synth.strumChord(target, app.state.instrument, { mode: 'down', lowG: app.state.lowG });
     }
@@ -213,22 +360,15 @@ export function createMiniGames(app) {
     if (answered || !currentQuestion) return;
     answered = true;
     const inst = app.state.instrument;
-    const lowG = app.state.lowG;
 
     app.synth.playNoteMidi(midi, inst, 0, 0.88);
     currentQuestion.clicked = { stringIndex, fret, note };
 
     const isCorrect = note === currentQuestion.targetNote;
     roundResults.push(isCorrect ? 'ok' : 'err');
+    applyOutcomeStats(isCorrect);
 
-    if (isCorrect) {
-      roundStreak++;
-      if (roundStreak > roundBestStreak) roundBestStreak = roundStreak;
-      saveBestStreak(roundStreak);
-      roundXp += 10;
-      app.recordPractice(10);
-    } else {
-      roundStreak = 0;
+    if (!isCorrect) {
       recordMistake({
         key: currentQuestion.targetNote,
         kind: 'note',
@@ -247,12 +387,169 @@ export function createMiniGames(app) {
   function advanceRound(container) {
     if (roundIndex + 1 >= roundTotal) {
       roundComplete = true;
+      recordRoundCompletion();
       render(container);
     } else {
       roundIndex++;
       prepareQuestion(true);
       render(container);
     }
+  }
+
+  function buildShareText() {
+    const tAll = app.t();
+    const t = tAll.games;
+    const instName = app.state.instrument === 'guitar' ? tAll.guitarShort : tAll.ukuleleShort;
+    const correctCount = roundResults.filter((r) => r === 'ok').length;
+    const pct = roundTotal ? Math.round((correctCount / roundTotal) * 100) : 0;
+    const rank = getRankTitle(pct, t);
+    const dotRow = roundResults.map((r) => (r === 'ok' ? '🟢' : '🔴')).join('');
+
+    return [
+      `🎸 ${tAll.appName} · ${instName} · ${getModeLabel(mode, t)}（${getDiffLabel(t)}）`,
+      `${t.summaryScore} ${correctCount}/${roundTotal} (${pct}%) · ${t.bestStreak} 🔥 ${stats.bestStreak} · ${rank}`,
+      dotRow,
+      t.shareCta,
+    ].join('\n');
+  }
+
+  function generateScoreCardDataUrl() {
+    const tAll = app.t();
+    const t = tAll.games;
+    const instName = app.state.instrument === 'guitar' ? tAll.guitar : tAll.ukulele;
+    const correctCount = roundResults.filter((r) => r === 'ok').length;
+    const pct = roundTotal ? Math.round((correctCount / roundTotal) * 100) : 0;
+    const rank = getRankTitle(pct, t);
+
+    const W = 900;
+    const H = 1040;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const fontStack = "'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif";
+
+    // Outer warm backdrop
+    ctx.fillStyle = '#f6f2eb';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle decorative accent corner glow
+    const bgGlow = ctx.createRadialGradient(W * 0.82, H * 0.12, 20, W * 0.82, H * 0.12, 420);
+    bgGlow.addColorStop(0, 'rgba(184, 92, 40, 0.12)');
+    bgGlow.addColorStop(1, 'rgba(184, 92, 40, 0)');
+    ctx.fillStyle = bgGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Main elevated card
+    ctx.save();
+    ctx.shadowColor = 'rgba(31, 27, 24, 0.08)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 12;
+    drawRoundedRect(ctx, 56, 56, W - 112, H - 112, 36);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundedRect(ctx, 56, 56, W - 112, H - 112, 36);
+    ctx.strokeStyle = '#e6ddd1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Header: unified brand logo + title
+    drawBrandLogo(ctx, 104, 102, 76);
+
+    ctx.fillStyle = '#25201d';
+    ctx.font = `800 36px ${fontStack}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(tAll.appName, 198, 136);
+
+    ctx.fillStyle = '#746a62';
+    ctx.font = `500 22px ${fontStack}`;
+    ctx.fillText(instName, 198, 170);
+
+    // Mode + Difficulty pill
+    const pillText = `${getModeLabel(mode, t)}  ·  ${getDiffLabel(t)}`;
+    ctx.font = `700 22px ${fontStack}`;
+    const pillW = Math.min(W - 208, ctx.measureText(pillText).width + 54);
+    drawRoundedRect(ctx, (W - pillW) / 2, 224, pillW, 52, 26);
+    ctx.fillStyle = '#fdf3ec';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(184, 92, 40, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#b85c28';
+    ctx.textAlign = 'center';
+    ctx.fillText(pillText, W / 2, 258);
+
+    // Hero score
+    ctx.fillStyle = '#25201d';
+    ctx.font = `800 132px ${fontStack}`;
+    ctx.fillText(`${correctCount} / ${roundTotal}`, W / 2, 424);
+
+    // Rank badge pill
+    const rankLabel = `🏆  ${rank}  ·  ${pct}%`;
+    ctx.font = `700 28px ${fontStack}`;
+    const rankW = Math.min(W - 200, ctx.measureText(rankLabel).width + 64);
+    drawRoundedRect(ctx, (W - rankW) / 2, 466, rankW, 60, 30);
+    ctx.fillStyle = '#b85c28';
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(rankLabel, W / 2, 506);
+
+    // 10-question visual dot strip
+    const count = roundResults.length || roundTotal;
+    const dotR = 20;
+    const dotGap = 18;
+    const stripW = count * (dotR * 2) + (count - 1) * dotGap;
+    const startX = (W - stripW) / 2 + dotR;
+    const dotY = 602;
+    for (let i = 0; i < count; i++) {
+      const cx = startX + i * (dotR * 2 + dotGap);
+      ctx.beginPath();
+      ctx.arc(cx, dotY, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = roundResults[i] === 'ok' ? '#2d8653' : '#c43d2e';
+      ctx.fill();
+    }
+
+    // Two clean bottom metric boxes
+    const boxW = 340;
+    const boxH = 116;
+    const boxY = 678;
+    const boxes = [
+      { x: W / 2 - boxW - 14, label: t.summaryBestRun, value: `🔥 ${stats.bestStreak}` },
+      { x: W / 2 + 14, label: t.summaryRank, value: rank },
+    ];
+    for (const b of boxes) {
+      drawRoundedRect(ctx, b.x, boxY, boxW, boxH, 20);
+      ctx.fillStyle = '#faf7f2';
+      ctx.fill();
+      ctx.strokeStyle = '#e6ddd1';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#746a62';
+      ctx.font = `600 21px ${fontStack}`;
+      ctx.fillText(b.label, b.x + boxW / 2, boxY + 42);
+
+      ctx.fillStyle = '#25201d';
+      ctx.font = `800 34px ${fontStack}`;
+      ctx.fillText(b.value, b.x + boxW / 2, boxY + 90);
+    }
+
+    // Footer divider & URL
+    ctx.strokeStyle = '#ece4d9';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(110, 856);
+    ctx.lineTo(W - 110, 856);
+    ctx.stroke();
+
+    ctx.fillStyle = '#746a62';
+    ctx.font = `600 24px ${fontStack}`;
+    ctx.fillText('stringstudio.app', W / 2, 916);
+
+    return canvas.toDataURL('image/png');
   }
 
   function renderProgressDots() {
@@ -270,6 +567,7 @@ export function createMiniGames(app) {
     const correctCount = roundResults.filter((r) => r === 'ok').length;
     const pct = roundTotal ? Math.round((correctCount / roundTotal) * 100) : 0;
     const badge = pct === 100 ? '🏆' : pct >= 80 ? '🌟' : pct >= 60 ? '👍' : '💪';
+    const rankTitle = getRankTitle(pct, t);
     const headline =
       pct === 100
         ? t.summaryPerfect
@@ -298,12 +596,22 @@ export function createMiniGames(app) {
           </div>
           <div class="game-sum-stat">
             <span>${t.summaryBestRun}</span>
-            <strong>🔥 ${roundBestStreak}</strong>
+            <strong>🔥 ${stats.bestStreak}</strong>
           </div>
-          <div class="game-sum-stat">
-            <span>${t.summaryXp}</span>
-            <strong>+${roundXp}</strong>
+          <div class="game-sum-stat is-rank">
+            <span>${t.summaryRank}</span>
+            <strong>${rankTitle}</strong>
           </div>
+        </div>
+
+        <!-- Zero-backend Share Strip -->
+        <div class="game-share-row">
+          <button type="button" class="btn-secondary btn-sm" id="game-copy-result">
+            📋 ${copyFeedback ? t.copiedResult : t.copyResult}
+          </button>
+          <button type="button" class="btn-secondary btn-sm" id="game-save-card">
+            📸 ${saveCardFeedback ? t.savedCard : t.saveCard}
+          </button>
         </div>
 
         <div class="game-mistakes-box">
@@ -465,7 +773,6 @@ export function createMiniGames(app) {
       `;
     }
 
-    // mode === 'fretFind'
     const q = currentQuestion;
     let highlightTargets = [];
     if (answered && q.clicked) {
@@ -546,6 +853,12 @@ export function createMiniGames(app) {
     `;
   }
 
+  function renderModeBestBadge(inst, m, t) {
+    const rec = getBestForMode(inst, m);
+    if (!rec) return '';
+    return `<span class="game-mode-best">${t.bestBadge} ${rec.score}/${rec.total}</span>`;
+  }
+
   function render(container) {
     const t = app.t().games;
     const inst = app.state.instrument;
@@ -555,8 +868,8 @@ export function createMiniGames(app) {
       startNewRound({ autoPlay: false });
     }
 
-    const best = Math.max(roundStreak, loadBestStreak());
     const correctSoFar = roundResults.filter((r) => r === 'ok').length;
+    const poolPreview = getPoolPreviewText(t, lang);
 
     container.innerHTML = `
       <div class="section-header">
@@ -565,11 +878,11 @@ export function createMiniGames(app) {
           <p class="section-subtitle">${t.subtitle}</p>
         </div>
         <div class="game-best-pill" title="${t.bestStreak}">
-          🏆 <span>${t.bestStreak}</span> <strong>${best}</strong>
+          🏆 <span>${t.bestStreak}</span> <strong>${stats.bestStreak}</strong>
         </div>
       </div>
 
-      <!-- 3 Clear Game Mode Selector Cards -->
+      <!-- 3 Clear Game Mode Selector Cards with Per-Mode Best Scores -->
       <div class="game-mode-grid" role="tablist" aria-label="Game Modes">
         <button type="button" role="tab" aria-selected="${mode === 'ear'}" class="game-mode-card ${mode === 'ear' ? 'is-active' : ''}" data-gmode="ear">
           <span class="game-mode-icon" aria-hidden="true">🎧</span>
@@ -577,6 +890,7 @@ export function createMiniGames(app) {
             <strong>${t.modeEar}</strong>
             <span>${t.modeEarDesc}</span>
           </span>
+          ${renderModeBestBadge(inst, 'ear', t)}
         </button>
         <button type="button" role="tab" aria-selected="${mode === 'chordRead'}" class="game-mode-card ${mode === 'chordRead' ? 'is-active' : ''}" data-gmode="chordRead">
           <span class="game-mode-icon" aria-hidden="true">🎸</span>
@@ -584,6 +898,7 @@ export function createMiniGames(app) {
             <strong>${t.modeChordRead}</strong>
             <span>${t.modeChordReadDesc}</span>
           </span>
+          ${renderModeBestBadge(inst, 'chordRead', t)}
         </button>
         <button type="button" role="tab" aria-selected="${mode === 'fretFind'}" class="game-mode-card ${mode === 'fretFind' ? 'is-active' : ''}" data-gmode="fretFind">
           <span class="game-mode-icon" aria-hidden="true">🎯</span>
@@ -591,10 +906,11 @@ export function createMiniGames(app) {
             <strong>${t.modeFretFind}</strong>
             <span>${t.modeFretFindDesc}</span>
           </span>
+          ${renderModeBestBadge(inst, 'fretFind', t)}
         </button>
       </div>
 
-      <!-- Unified Game Stage Card with Top Round HUD -->
+      <!-- Unified Game Stage Card with Top Round HUD & Transparent Pool Preview -->
       <div class="card game-stage-card">
         <div class="game-hud-bar">
           <div class="game-diff-group">
@@ -619,7 +935,7 @@ export function createMiniGames(app) {
             ${reviewQueue ? `<span class="game-review-chip">${t.reviewTag}</span>` : ''}
             <span class="game-q-counter">${Math.min(roundIndex + 1, roundTotal)} / ${roundTotal}</span>
             <div class="game-dots-bar" aria-label="Round progress">${renderProgressDots()}</div>
-            <span class="game-hud-stat">🔥 <strong>${roundStreak}</strong></span>
+            <span class="game-hud-stat" title="${t.streak}">🔥 <strong>${stats.currentStreak}</strong></span>
             <span class="game-hud-stat is-score">✓ <strong>${correctSoFar}</strong></span>
             ${
               roundResults.length > 0 && !roundComplete
@@ -629,13 +945,15 @@ export function createMiniGames(app) {
           </div>
         </div>
 
+        <div class="game-pool-strip">${poolPreview}</div>
+
         <div class="game-stage-body">
           ${renderStageBody(t, inst, lang)}
         </div>
       </div>
     `;
 
-    // Bind mode switching
+    // Mode switching
     container.querySelectorAll('[data-gmode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextMode = btn.dataset.gmode;
@@ -646,7 +964,7 @@ export function createMiniGames(app) {
       });
     });
 
-    // Bind difficulty / range switching
+    // Difficulty / range switching
     container.querySelectorAll('[data-pool]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextPool = btn.dataset.pool;
@@ -672,7 +990,7 @@ export function createMiniGames(app) {
       render(container);
     });
 
-    // Ear playback buttons
+    // Ear playback
     container.querySelector('#game-play-ear')?.addEventListener('click', () => {
       if (!currentQuestion?.target) return;
       const wasUnplayed = !hasPlayed;
@@ -687,14 +1005,14 @@ export function createMiniGames(app) {
       app.synth.strumChord(currentQuestion.target, inst, { mode: 'arpeggio', lowG: app.state.lowG });
     });
 
-    // Chord guess buttons (both ear & chordRead modes)
+    // Chord guess buttons
     container.querySelectorAll('[data-chord-guess]').forEach((btn) => {
       btn.addEventListener('click', () => {
         submitChordAnswer(btn.dataset.chordGuess, container);
       });
     });
 
-    // A/B compare & replay buttons
+    // A/B compare & replay
     container.querySelector('#game-compare-yours')?.addEventListener('click', () => {
       if (currentQuestion?.chosenChord) {
         app.synth.strumChord(currentQuestion.chosenChord, inst, { mode: 'down', lowG: app.state.lowG });
@@ -707,7 +1025,7 @@ export function createMiniGames(app) {
       }
     });
 
-    // Fretboard click targets
+    // Fretboard clicks
     if (mode === 'fretFind' && !roundComplete && !answered) {
       container.querySelectorAll('.fb-hit-zone').forEach((zone) => {
         zone.addEventListener('click', () => {
@@ -720,7 +1038,7 @@ export function createMiniGames(app) {
       });
     }
 
-    // Next question / View summary
+    // Next / Summary
     container.querySelector('#game-next-btn')?.addEventListener('click', () => {
       advanceRound(container);
     });
@@ -734,6 +1052,54 @@ export function createMiniGames(app) {
     container.querySelector('#game-drill-mistakes')?.addEventListener('click', () => {
       startNewRound({ autoPlay: mode === 'ear', drillMistakes: roundMistakes });
       render(container);
+    });
+
+    container.querySelector('#game-copy-result')?.addEventListener('click', async () => {
+      const text = buildShareText();
+      let ok = false;
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch {
+          ok = false;
+        }
+      }
+      if (!ok) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand('copy');
+          ta.remove();
+        } catch {
+          ok = false;
+        }
+      }
+      if (ok) {
+        copyFeedback = true;
+        render(container);
+      }
+    });
+
+    container.querySelector('#game-save-card')?.addEventListener('click', () => {
+      try {
+        const dataUrl = generateScoreCardDataUrl();
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `stringstudio-${app.state.instrument}-${mode}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        saveCardFeedback = true;
+        render(container);
+      } catch {
+        // ignore canvas error
+      }
     });
 
     container.querySelectorAll('[data-hear-chord]').forEach((btn) => {
