@@ -1151,23 +1151,6 @@ input {
   gap: 7px;
 }
 
-.pt-preset-tabs .btn-pill.has-active-preset {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--fg);
-  border-color: var(--border-strong);
-}
-
-.pt-preset-tabs .btn-pill.has-active-preset::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
-}
-
 .pt-strip-label {
   font-size: 12.5px;
   font-weight: 700;
