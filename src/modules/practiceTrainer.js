@@ -238,7 +238,7 @@ export function createPracticeTrainer(app) {
     const t = app.t().practice;
     const toggleBtn = rootEl.querySelector('#pt-toggle-play');
     if (toggleBtn) {
-      toggleBtn.innerHTML = isPlaying ? `■ ${t.stop}` : `▶ ${t.start}`;
+      toggleBtn.innerHTML = `${isPlaying ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>`;
       toggleBtn.classList.toggle('is-stop', isPlaying);
     }
     if (!isPlaying) {
@@ -456,8 +456,8 @@ export function createPracticeTrainer(app) {
           <!-- Integrated Play / Tempo / Options Bar -->
           <div class="practice-controls-row">
             <div class="pt-transport-group">
-              <button type="button" class="btn-primary ${isPlaying ? 'is-stop' : ''}" id="pt-toggle-play">
-                ${isPlaying ? `■ ${t.stop}` : `▶ ${t.start}`}
+              <button type="button" class="btn-primary ${isPlaying ? 'is-stop' : ''}" id="pt-toggle-play" title="${t.start} / ${t.stop} (Space)">
+                ${isPlaying ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>
               </button>
               <div class="pt-bars-counter">
                 <span>${t.barCount}</span>

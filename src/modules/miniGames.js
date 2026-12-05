@@ -15,6 +15,11 @@ const LEGACY_STATS_KEY = 'fretflow_game_stats_v1';
 const GAME_STATS_KEY = 'fretflow_game_stats_v2';
 const ROUND_LENGTH = 10;
 
+// Monochrome currentColor inline SVGs for crisp contrast on both copper primary and neutral secondary buttons
+const ICO_SPEAKER = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3.5 7.5 7.5 7.5 11.5 4.2 11.5 15.8 7.5 12.5 3.5 12.5" fill="currentColor" stroke="none"></polygon><path d="M14.2 7.2a3.8 3.8 0 0 1 0 5.6"></path><path d="M16.6 4.8a7 7 0 0 1 0 10.4"></path></svg>`;
+const ICO_TARGET = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"></circle><circle cx="10" cy="10" r="3.4"></circle><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"></circle></svg>`;
+const ICO_NOTES = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5V5.5l8-1.5v9"></path><circle cx="6" cy="14.5" r="2"></circle><circle cx="14" cy="13" r="2"></circle></svg>`;
+
 // Curated starter & core chord pools per instrument (musically ordered)
 const CURATED_POOLS = {
   guitar: {
@@ -352,7 +357,7 @@ export function createMiniGames(app) {
       if (playBtn) {
         const t = app.t().games;
         playBtn.classList.remove('is-playing');
-        playBtn.innerHTML = hasPlayed ? `🔊 ${t.replayProg}` : `▶ ${t.playProg}`;
+        playBtn.innerHTML = hasPlayed ? `${ICO_SPEAKER} ${t.replayProg}` : `▶ ${t.playProg}`;
       }
     }
   }
@@ -375,7 +380,7 @@ export function createMiniGames(app) {
       if (playBtn) {
         playBtn.classList.remove('is-pulse');
         playBtn.classList.add('is-playing');
-        playBtn.innerHTML = `🔊 ${app.t().games.playingProg}`;
+        playBtn.innerHTML = `${ICO_SPEAKER} ${app.t().games.playingProg}`;
       }
     }
 
@@ -402,7 +407,7 @@ export function createMiniGames(app) {
         const playBtn = host.querySelector('#game-play-prog');
         if (playBtn) {
           playBtn.classList.remove('is-playing');
-          playBtn.innerHTML = `🔊 ${app.t().games.replayProg}`;
+          playBtn.innerHTML = `${ICO_SPEAKER} ${app.t().games.replayProg}`;
         }
       }
     }, chordIds.length * stepMs + 120);
@@ -1002,7 +1007,7 @@ export function createMiniGames(app) {
             </button>
             ${
               roundMistakes.length > 0
-                ? `<button type="button" class="btn-secondary btn-sm" id="game-drill-mistakes">🎯 ${t.practiceMistakes} (${roundMistakes.length})</button>`
+                ? `<button type="button" class="btn-secondary btn-sm" id="game-drill-mistakes">${ICO_TARGET} ${t.practiceMistakes} (${roundMistakes.length})</button>`
                 : ''
             }
             <button type="button" class="btn-primary btn-sm" id="game-play-again">↻ ${t.playAgain}</button>
@@ -1054,7 +1059,7 @@ export function createMiniGames(app) {
                           <div class="game-mistake-meta">
                             <div class="game-mistake-prog-seq">${seqHtml}</div>
                             <div class="game-mistake-tip">🎼 ${pTitle}</div>
-                            <button type="button" class="btn-secondary btn-sm" data-hear-prog="${m.prog.id}">🔊 ${t.listenProgBtn}</button>
+                            <button type="button" class="btn-secondary btn-sm" data-hear-prog="${m.prog.id}">${ICO_SPEAKER} ${t.listenProgBtn}</button>
                           </div>
                         </div>`;
                       }
@@ -1068,7 +1073,7 @@ export function createMiniGames(app) {
                               <strong>${getChordName(m.chord, lang)}</strong>
                               <span>${lang === 'zh' ? m.chord.qualityZh : m.chord.qualityEn}</span>
                             </div>
-                            <button type="button" class="btn-secondary btn-sm" data-hear-chord="${m.chord.id}">🔊 ${t.listenBtn}</button>
+                            <button type="button" class="btn-secondary btn-sm" data-hear-chord="${m.chord.id}">${ICO_SPEAKER} ${t.listenBtn}</button>
                           </div>
                         </div>`;
                       }
@@ -1082,7 +1087,7 @@ export function createMiniGames(app) {
                           <div class="game-mistake-pos">${t.positionsPrefix}<strong>${posText}</strong></div>
                           <div class="game-mistake-tip">💡 ${tip}</div>
                         </div>
-                        <button type="button" class="btn-secondary btn-sm" data-hear-midi="${sampleMidi}">🔊 ${t.listenBtn}</button>
+                        <button type="button" class="btn-secondary btn-sm" data-hear-midi="${sampleMidi}">${ICO_SPEAKER} ${t.listenBtn}</button>
                       </div>`;
                     })
                     .join('')}
@@ -1115,10 +1120,10 @@ export function createMiniGames(app) {
             <p class="game-prompt">${t.progPrompt}</p>
             <div class="prog-transport-btns">
               <button type="button" class="btn-primary btn-sm ${!hasPlayed && !answered ? 'is-pulse' : ''}" id="game-play-prog">
-                ${hasPlayed || answered ? `🔊 ${t.replayProg}` : `▶ ${t.playProg}`}
+                ${hasPlayed || answered ? `${ICO_SPEAKER} ${t.replayProg}` : `▶ ${t.playProg}`}
               </button>
               <button type="button" class="btn-secondary btn-sm" id="game-hear-blank">
-                🎯 ${t.hearBlankOnly}
+                ${ICO_TARGET} ${t.hearBlankOnly}
               </button>
             </div>
           </div>
@@ -1181,9 +1186,9 @@ export function createMiniGames(app) {
                 <div class="game-fb-btns">
                   ${
                     !lastResult.correct && q.chosenChord
-                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">🔊 ${t.compareYours} ${cleanName(q.chosenChord)}</button>
-                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.compareCorrect} ${cleanName(q.target)}</button>`
-                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord} ${cleanName(q.target)}</button>`
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${cleanName(q.chosenChord)}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${cleanName(q.target)}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.replayChord} ${cleanName(q.target)}</button>`
                   }
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
                 </div>
@@ -1212,11 +1217,11 @@ export function createMiniGames(app) {
                   <div class="game-ear-mystery">
                     <div class="game-ear-qmark" aria-hidden="true">🎧</div>
                     <button type="button" class="btn-primary btn-sm ${!hasPlayed ? 'is-pulse' : ''}" id="game-play-ear">
-                      ${hasPlayed ? `🔊 ${t.replayStrum}` : `▶ ${t.playFirst}`}
+                      ${hasPlayed ? `${ICO_SPEAKER} ${t.replayStrum}` : `▶ ${t.playFirst}`}
                     </button>
                     ${
                       hasPlayed
-                        ? `<button type="button" class="btn-secondary btn-sm" id="game-hint-arp">🎵 ${t.hintArp}</button>`
+                        ? `<button type="button" class="btn-secondary btn-sm" id="game-hint-arp">${ICO_NOTES} ${t.hintArp}</button>`
                         : ''
                     }
                   </div>
@@ -1256,9 +1261,9 @@ export function createMiniGames(app) {
                 <div class="game-fb-btns">
                   ${
                     !lastResult.correct && q.chosenChord
-                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">🔊 ${t.compareYours} ${getChordName(q.chosenChord, lang)}</button>
-                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.compareCorrect} ${getChordName(q.target, lang)}</button>`
-                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord}</button>`
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${getChordName(q.chosenChord, lang)}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${getChordName(q.target, lang)}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.replayChord}</button>`
                   }
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
                 </div>
@@ -1309,7 +1314,7 @@ export function createMiniGames(app) {
                   ${tip ? `<div class="game-fb-tip">${tip}</div>` : ''}
                 </div>
                 <div class="game-fb-btns">
-                  <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord}</button>
+                  <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.replayChord}</button>
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
                 </div>
               `

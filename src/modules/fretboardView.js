@@ -19,10 +19,28 @@ import {
 } from '../data/musicData.js';
 import { renderChordBoxSVG, renderHorizontalFretboardSVG } from './chordDiagram.js';
 
-const CUSTOM_CHORDS_KEY = 'fretflow_custom_chords_v1';
+const LEGACY_CUSTOM_CHORDS_KEY = 'fretflow_custom_chords_v1';
+const CUSTOM_CHORDS_KEY = 'fretflow_custom_chords_v2';
+
+function expectedStringCount(inst) {
+  return inst === 'ukulele' ? 4 : 6;
+}
+
+function isValidCustomChordForInst(c, inst) {
+  return (
+    c &&
+    typeof c === 'object' &&
+    c.instrument === inst &&
+    Array.isArray(c.frets) &&
+    c.frets.length === expectedStringCount(inst)
+  );
+}
 
 export function createFretboardView(app) {
-  let selectedChordId = 'C';
+  const selectedChordByInst = {
+    guitar: 'C',
+    ukulele: 'C',
+  };
   let viewMode = 'chord'; // 'chord' | 'free' | 'custom'
   let showNotes = false;
   let lastPluckedLabel = '';
@@ -36,25 +54,55 @@ export function createFretboardView(app) {
     ukulele: [0, 0, 0, 2],
   };
 
-  function loadCustomChords() {
+  function loadCustomBuckets() {
+    const empty = { guitar: [], ukulele: [] };
     try {
-      const raw = localStorage.getItem(CUSTOM_CHORDS_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const rawV2 = localStorage.getItem(CUSTOM_CHORDS_KEY);
+      if (rawV2) {
+        const parsed = JSON.parse(rawV2);
+        return {
+          guitar: Array.isArray(parsed?.guitar)
+            ? parsed.guitar.filter((c) => isValidCustomChordForInst(c, 'guitar'))
+            : [],
+          ukulele: Array.isArray(parsed?.ukulele)
+            ? parsed.ukulele.filter((c) => isValidCustomChordForInst(c, 'ukulele'))
+            : [],
+        };
+      }
+      // Migrate legacy flat array safely into strict per-instrument buckets
+      const rawV1 = localStorage.getItem(LEGACY_CUSTOM_CHORDS_KEY);
+      if (rawV1) {
+        const legacy = JSON.parse(rawV1);
+        if (Array.isArray(legacy)) {
+          const migrated = {
+            guitar: legacy.filter((c) => isValidCustomChordForInst(c, 'guitar')).slice(0, 30),
+            ukulele: legacy.filter((c) => isValidCustomChordForInst(c, 'ukulele')).slice(0, 30),
+          };
+          persistCustomBuckets(migrated);
+          return migrated;
+        }
+      }
+      return empty;
     } catch {
-      return [];
+      return empty;
     }
   }
 
-  function persistCustomChords(list) {
+  function persistCustomBuckets(buckets) {
     try {
-      localStorage.setItem(CUSTOM_CHORDS_KEY, JSON.stringify(list));
+      const clean = {
+        guitar: (buckets.guitar || []).filter((c) => isValidCustomChordForInst(c, 'guitar')).slice(0, 30),
+        ukulele: (buckets.ukulele || []).filter((c) => isValidCustomChordForInst(c, 'ukulele')).slice(0, 30),
+      };
+      localStorage.setItem(CUSTOM_CHORDS_KEY, JSON.stringify(clean));
     } catch {
       // ignore storage errors
     }
   }
 
   function getSavedCustomChords(inst) {
-    return loadCustomChords().filter((c) => c.instrument === inst);
+    const buckets = loadCustomBuckets();
+    return buckets[inst] || [];
   }
 
   function buildCustomChordObj(inst) {
@@ -79,17 +127,17 @@ export function createFretboardView(app) {
     if (viewMode === 'custom') return buildCustomChordObj(inst);
 
     const saved = getSavedCustomChords(inst);
-    const savedHit = saved.find((c) => c.id === selectedChordId);
+    const savedHit = saved.find((c) => c.id === selectedChordByInst[inst]);
     if (savedHit) {
       const detected = identifyChord(savedHit.frets, inst, app.state.lowG);
       return { ...savedHit, detected };
     }
 
     const list = CHORDS[inst];
-    if (!list.some((c) => c.id === selectedChordId)) {
-      selectedChordId = list[0].id;
+    if (!list.some((c) => c.id === selectedChordByInst[inst])) {
+      selectedChordByInst[inst] = list[0].id;
     }
-    const base = findChord(inst, selectedChordId);
+    const base = findChord(inst, selectedChordByInst[inst]);
     const detected = identifyChord(base.frets, inst, app.state.lowG);
     return { ...base, detected };
   }
@@ -178,6 +226,7 @@ export function createFretboardView(app) {
         <div class="toolbar-pills">
           <button type="button" class="btn-pill ${viewMode === 'chord' && !showNotes ? 'is-active' : ''}" id="fb-mode-fingers">${t.showFingers}</button>
           <button type="button" class="btn-pill ${viewMode === 'chord' && showNotes ? 'is-active' : ''}" id="fb-mode-notes">${t.showNotes}</button>
+          <span class="toolbar-divider" aria-hidden="true"></span>
           <button type="button" class="btn-pill ${viewMode === 'custom' ? 'is-active' : ''}" id="fb-mode-custom">✦ ${t.customMode}</button>
           <button type="button" class="btn-pill ${viewMode === 'free' ? 'is-active' : ''}" id="fb-mode-free">${t.clearFret}</button>
         </div>
@@ -472,7 +521,7 @@ export function createFretboardView(app) {
       if (draft.detected.empty) return;
       const input = container.querySelector('#fb-custom-name');
       const customName = (input?.value || '').trim() || draft.name;
-      const list = loadCustomChords();
+      const buckets = loadCustomBuckets();
       const newChord = {
         id: `custom_${Date.now()}`,
         instrument: inst,
@@ -486,9 +535,9 @@ export function createFretboardView(app) {
         tipZh: `自定义和弦 · 组成音：${draft.detected.notes.join(' · ')}`,
         tipEn: `Custom chord · Notes: ${draft.detected.notes.join(' · ')}`,
       };
-      list.unshift(newChord);
-      persistCustomChords(list.slice(0, 30));
-      selectedChordId = newChord.id;
+      buckets[inst] = [newChord, ...(buckets[inst] || [])].slice(0, 30);
+      persistCustomBuckets(buckets);
+      selectedChordByInst[inst] = newChord.id;
       viewMode = 'chord';
       lastPluckedLabel = '';
       render(container);
@@ -506,10 +555,11 @@ export function createFretboardView(app) {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const delId = btn.dataset.delCustom;
-        const filtered = loadCustomChords().filter((c) => c.id !== delId);
-        persistCustomChords(filtered);
-        if (selectedChordId === delId) {
-          selectedChordId = CHORDS[inst][0].id;
+        const buckets = loadCustomBuckets();
+        buckets[inst] = (buckets[inst] || []).filter((c) => c.id !== delId);
+        persistCustomBuckets(buckets);
+        if (selectedChordByInst[inst] === delId) {
+          selectedChordByInst[inst] = CHORDS[inst][0].id;
         }
         render(container);
       });
@@ -551,7 +601,7 @@ export function createFretboardView(app) {
     // Bind chord library buttons
     container.querySelectorAll('[data-chord-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        selectedChordId = btn.dataset.chordId;
+        selectedChordByInst[inst] = btn.dataset.chordId;
         viewMode = 'chord';
         lastPluckedLabel = '';
         const chord = getActiveChord();
@@ -936,7 +986,7 @@ export function createFretboardView(app) {
     render,
     stop,
     selectChord(chordId) {
-      selectedChordId = chordId;
+      selectedChordByInst[app.state.instrument] = chordId;
       viewMode = 'chord';
     },
   };

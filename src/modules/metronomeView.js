@@ -154,7 +154,7 @@ export function createMetronomeView(app) {
     const dot = rootEl.querySelector('#metro-live-dot');
     const label = rootEl.querySelector('#metro-status-label');
     if (btn) {
-      btn.textContent = isRunning ? `■ ${t.stop}` : `▶ ${t.start}`;
+      btn.innerHTML = `${isRunning ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>`;
       btn.classList.toggle('is-stop', isRunning);
     }
     if (dot) {
@@ -229,8 +229,8 @@ export function createMetronomeView(app) {
               <span class="tuner-live-label" id="metro-status-label">${isRunning ? t.statusOn : t.statusOff}</span>
               <span class="metro-sig-chip">${timeSig}</span>
             </div>
-            <button type="button" class="btn-primary ${isRunning ? 'is-stop' : ''}" id="metro-toggle-btn">
-              ${isRunning ? `■ ${t.stop}` : `▶ ${t.start}`}
+            <button type="button" class="btn-primary ${isRunning ? 'is-stop' : ''}" id="metro-toggle-btn" title="${t.start} / ${t.stop} (Space)">
+              ${isRunning ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>
             </button>
           </div>
 

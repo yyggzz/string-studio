@@ -39,8 +39,13 @@
   --shadow-md: 0 6px 20px rgba(31, 27, 24, 0.08);
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
     --bg: #161311;
     --surface: #201c19;
     --surface-subtle: #2a2420;
@@ -69,6 +74,37 @@
     --fret-wire: #85786b;
     --string-color: #d8ccb8;
   }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #161311;
+  --surface: #201c19;
+  --surface-subtle: #2a2420;
+  --border: #38302a;
+  --border-strong: #4c423a;
+  --fg: #f3ede6;
+  --fg-muted: #b8aea3;
+
+  --accent: #e07b3c;
+  --accent-hover: #ee8c4f;
+  --accent-soft: #3a2619;
+  --accent-fg: #161311;
+
+  --root-color: #38a88a;
+  --root-soft: #17332c;
+  --ok: #34b37a;
+  --ok-soft: #133124;
+  --warn: #e09f3e;
+  --warn-soft: #362814;
+  --danger: #e56b6f;
+  --danger-soft: #3b191b;
+
+  --wood-bg: #2a1c15;
+  --wood-inlay: #a89985;
+  --nut-bg: #e7dcc9;
+  --fret-wire: #85786b;
+  --string-color: #d8ccb8;
 }
 
 * {
@@ -310,19 +346,56 @@ input {
   text-align: right;
 }
 
+.is-theme-switching,
+.is-theme-switching *,
+.is-theme-switching *::before,
+.is-theme-switching *::after {
+  transition: none !important;
+}
+
+.mobile-popover-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .mobile-popover-stats {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
   font-size: 12px;
   color: var(--fg-muted);
+  white-space: nowrap;
 }
 
 .mobile-popover-stats strong {
   color: var(--fg);
+}
+
+.mobile-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mobile-theme-btn:hover {
+  border-color: var(--border-strong);
 }
 
 .streak-badge {
@@ -344,6 +417,26 @@ input {
   color: var(--fg-muted);
 }
 
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.theme-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
 .lang-btn {
   border: 1px solid var(--border);
   background: var(--surface);
@@ -356,6 +449,52 @@ input {
 
 .lang-btn:hover {
   background: var(--surface-subtle);
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-strong);
+  align-self: center;
+  margin: 0 2px;
+  opacity: 0.7;
+}
+
+.btn-svg-ico {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 3px;
+  flex-shrink: 0;
+}
+
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: inherit;
+  opacity: 0.9;
+}
+
+:root[data-theme='dark'] .btn-primary .kbd-hint {
+  background: rgba(0, 0, 0, 0.16);
+  border-color: rgba(0, 0, 0, 0.24);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .btn-primary .kbd-hint {
+    background: rgba(0, 0, 0, 0.16);
+    border-color: rgba(0, 0, 0, 0.24);
+  }
 }
 
 .studio-nav {
@@ -740,11 +879,15 @@ input {
   outline: none;
 }
 
-.fb-hit-zone:hover rect {
+.fb-hit-zone:hover rect.fb-hit-rect {
   fill: rgba(255, 255, 255, 0.12);
 }
 
-.fb-hit-zone:focus-visible rect {
+.fb-hit-open:hover .fb-open-btn {
+  stroke: var(--accent);
+}
+
+.fb-hit-zone:focus-visible rect.fb-hit-rect {
   fill: rgba(184, 92, 40, 0.18);
   stroke: var(--accent);
   stroke-width: 1.8;
@@ -4439,6 +4582,12 @@ input {
     display: none;
   }
 
+  .theme-btn,
+  .kbd-hint,
+  .toolbar-divider {
+    display: none;
+  }
+
   /* 4. Tab 1 (Fretboard) Mobile First-Screen Cleanup */
   .section-header .toolbar-pills {
     width: 100%;
@@ -4449,8 +4598,12 @@ input {
 
   .section-header .toolbar-pills .btn-pill {
     white-space: nowrap;
-    padding: 6px 4px;
+    min-height: 40px;
+    padding: 8px 4px;
     font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -4479,6 +4632,7 @@ input {
   }
 
   .strum-actions button {
+    min-height: 38px;
     padding: 7px 6px;
     font-size: 13px;
   }
@@ -4501,9 +4655,13 @@ input {
     background: var(--surface);
     color: var(--fg);
     border-radius: 999px;
-    padding: 4px 9px;
+    min-height: 38px;
+    padding: 6px 10px;
     font-size: 11.5px;
     font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     white-space: nowrap;
     flex-shrink: 0;
     cursor: pointer;

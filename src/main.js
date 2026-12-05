@@ -26,17 +26,19 @@ function loadProgress() {
 }
 
 function loadPrefs() {
-  const defaults = { lang: 'zh', instrument: 'guitar', lowG: false, volume: 0.78 };
+  const defaults = { lang: 'zh', instrument: 'guitar', lowG: false, volume: 0.78, theme: 'system' };
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     const vol = Number(parsed.volume);
+    const theme = parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : 'system';
     return {
       lang: parsed.lang === 'en' ? 'en' : 'zh',
       instrument: parsed.instrument === 'ukulele' ? 'ukulele' : 'guitar',
       lowG: Boolean(parsed.lowG),
       volume: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : defaults.volume,
+      theme,
     };
   } catch {
     return defaults;
@@ -52,11 +54,45 @@ function savePrefs(state) {
         instrument: state.instrument,
         lowG: state.lowG,
         volume: state.volume,
+        theme: state.theme,
       })
     );
   } catch {
     // ignore
   }
+}
+
+function resolveEffectiveTheme(theme) {
+  if (theme === 'dark' || theme === 'light') return theme;
+  try {
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  root.classList.add('is-theme-switching');
+  if (theme === 'dark' || theme === 'light') {
+    root.dataset.theme = theme;
+  } else {
+    delete root.dataset.theme;
+  }
+  void root.offsetWidth;
+  root.classList.remove('is-theme-switching');
+}
+
+function themeIconSvg(isDark) {
+  if (isDark) {
+    return `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="10" cy="10" r="3.4"></circle>
+      <path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M15.3 4.7L14 6M6 14l-1.3 1.3"></path>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M16.2 12.6A6.8 6.8 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8Z"></path>
+  </svg>`;
 }
 
 function todayKey() {
@@ -131,8 +167,11 @@ export function initStudio(mountEl) {
     lowG: prefs.lowG,
     activeTab: initialHashTab || 'fretboard',
     volume: prefs.volume,
+    theme: prefs.theme,
     progress,
   };
+
+  applyTheme(state.theme);
 
   const synth = new SynthEngine();
   synth.setVolume(state.volume);
@@ -261,11 +300,39 @@ export function initStudio(mountEl) {
     metronome: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20L10 4h4l4 16H6z"/><line x1="12" y1="17" x2="17" y2="8"/><circle cx="12" cy="17" r="1.4" fill="currentColor"/></svg>`,
   };
 
+  function syncThemeUI() {
+    const t = app.t();
+    const isDark = resolveEffectiveTheme(state.theme) === 'dark';
+    const label = isDark ? t.themeToLight : t.themeToDark;
+    const deskBtn = mountEl.querySelector('#btn-theme-toggle');
+    if (deskBtn) {
+      deskBtn.innerHTML = themeIconSvg(isDark);
+      deskBtn.title = label;
+      deskBtn.setAttribute('aria-label', label);
+    }
+    const mobBtn = mountEl.querySelector('#btn-mobile-theme');
+    if (mobBtn) {
+      mobBtn.innerHTML = `${themeIconSvg(isDark)} <span>${isDark ? t.themeLightShort : t.themeDarkShort}</span>`;
+      mobBtn.title = label;
+      mobBtn.setAttribute('aria-label', label);
+    }
+  }
+
+  function toggleTheme() {
+    const currentlyDark = resolveEffectiveTheme(state.theme) === 'dark';
+    state.theme = currentlyDark ? 'light' : 'dark';
+    applyTheme(state.theme);
+    savePrefs(state);
+    syncThemeUI();
+  }
+
   function renderShell() {
     const t = app.t();
     const isMuted = state.volume <= 0.001;
     const volPct = Math.round(state.volume * 100);
     const muteLabel = isMuted ? t.unmute : t.mute;
+    const isDark = resolveEffectiveTheme(state.theme) === 'dark';
+    const themeLabel = isDark ? t.themeToLight : t.themeToDark;
     mobilePopoverOpen = false;
 
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
@@ -315,6 +382,10 @@ export function initStudio(mountEl) {
               ${speakerIconSvg(isMuted)}
             </button>
 
+            <button type="button" class="theme-btn" id="btn-theme-toggle" title="${themeLabel}" aria-label="${themeLabel}">
+              ${themeIconSvg(isDark)}
+            </button>
+
             <button type="button" class="lang-btn" id="btn-lang-toggle">${state.lang === 'zh' ? 'EN' : '中文'}</button>
           </div>
         </div>
@@ -327,10 +398,15 @@ export function initStudio(mountEl) {
             <input type="range" class="mobile-vol-slider" id="mobile-volume-slider" min="0" max="100" value="${volPct}" aria-label="${t.volume}" />
             <span class="mobile-vol-pct" id="mobile-volume-pct">${volPct}%</span>
           </div>
-          <div class="mobile-popover-stats">
-            <span>🔥 <strong id="mob-streak-val">${state.progress.streakDays}</strong> ${t.streakUnit}</span>
-            <span class="badge-sep">·</span>
-            <span>⭐ <strong id="mob-xp-val">${state.progress.xp}</strong> ${t.xpUnit}</span>
+          <div class="mobile-popover-footer">
+            <div class="mobile-popover-stats">
+              <span>🔥 <strong id="mob-streak-val">${state.progress.streakDays}</strong> ${t.streakUnit}</span>
+              <span class="badge-sep">·</span>
+              <span>⭐ <strong id="mob-xp-val">${state.progress.xp}</strong> ${t.xpUnit}</span>
+            </div>
+            <button type="button" class="mobile-theme-btn" id="btn-mobile-theme" title="${themeLabel}" aria-label="${themeLabel}">
+              ${themeIconSvg(isDark)} <span>${isDark ? t.themeLightShort : t.themeDarkShort}</span>
+            </button>
           </div>
         </div>
 
@@ -440,6 +516,9 @@ export function initStudio(mountEl) {
     mountEl.querySelector('#mobile-audio-popover')?.addEventListener('click', (e) => {
       e.stopPropagation();
     });
+
+    mountEl.querySelector('#btn-theme-toggle')?.addEventListener('click', toggleTheme);
+    mountEl.querySelector('#btn-mobile-theme')?.addEventListener('click', toggleTheme);
 
     mountEl.querySelector('#btn-lang-toggle')?.addEventListener('click', () => {
       stopAllActive();
