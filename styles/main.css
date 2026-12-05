@@ -1,6 +1,7 @@
 /* FretFlow Studio (弦律工坊) — Warm Acoustic Design System */
 
 :root {
+  color-scheme: light dark;
   --bg: #f6f3ee;
   --surface: #ffffff;
   --surface-subtle: #efeae2;
@@ -46,7 +47,7 @@
     --border: #38302a;
     --border-strong: #4c423a;
     --fg: #f3ede6;
-    --fg-muted: #a89d92;
+    --fg-muted: #b8aea3;
 
     --accent: #e07b3c;
     --accent-hover: #ee8c4f;
@@ -365,7 +366,7 @@ input {
 
 .btn-primary.is-stop {
   background: var(--danger);
-  color: #fff;
+  color: var(--accent-fg);
 }
 
 .btn-lg {
@@ -605,7 +606,7 @@ input {
 }
 
 .fb-dot-text {
-  fill: #ffffff;
+  fill: var(--accent-fg);
   font-size: 12px;
   font-weight: 700;
   pointer-events: none;
@@ -768,7 +769,7 @@ input {
 }
 
 .cb-dot-text {
-  fill: #ffffff;
+  fill: var(--accent-fg);
   font-size: 11.5px;
   font-weight: 700;
 }
@@ -1929,7 +1930,7 @@ input {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--fg-muted);
-  background: rgba(250, 247, 242, 0.55);
+  background: var(--bg);
   border-bottom: 1px dashed var(--border);
   text-align: left;
 }
@@ -2306,7 +2307,7 @@ input {
   justify-content: center;
   text-align: center;
   border-style: dashed;
-  background: rgba(250, 247, 242, 0.5);
+  background: var(--bg);
 }
 
 .game-footer-idle {
@@ -3152,7 +3153,7 @@ input {
 .tuning-peg-btn.is-detected-ok .peg-str-badge {
   background: var(--ok);
   border-color: var(--ok);
-  color: #ffffff;
+  color: var(--accent-fg);
 }
 
 .tuning-peg-btn.is-detected-ok .peg-note {
@@ -3376,9 +3377,9 @@ input {
 }
 
 .metro-beat-btn.is-hitting .metro-beat-dot {
-  background: #ffffff;
-  border-color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25);
+  background: var(--accent-fg);
+  border-color: var(--accent-fg);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-fg) 25%, transparent);
   transform: scale(1.12);
 }
 
