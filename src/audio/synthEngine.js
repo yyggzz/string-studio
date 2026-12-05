@@ -36,12 +36,12 @@ export class SynthEngine {
       this.masterGain.connect(compressor);
       compressor.connect(this.ctx.destination);
 
-      // Guitar warm wooden body EQ
+      // Guitar warm wooden body EQ (subtle warmth without muddying treble clarity)
       this.guitarBus = this.ctx.createBiquadFilter();
       this.guitarBus.type = 'peaking';
       this.guitarBus.frequency.value = 185;
       this.guitarBus.Q.value = 1.2;
-      this.guitarBus.gain.value = 3.2;
+      this.guitarBus.gain.value = 2.0;
       this.guitarBus.connect(this.masterGain);
 
       // Ukulele bright resonant nylon EQ
@@ -83,11 +83,22 @@ export class SynthEngine {
     const buffer = ctx.createBuffer(1, totalSamples, sr);
     const out = buffer.getChannelData(0);
 
-    // Exact period with phase compensation for 2-point averaging filter (0.5 sample delay)
-    const exactPeriod = sr / freq - 0.5;
-    const intPeriod = Math.floor(exactPeriod);
-    const frac = exactPeriod - intPeriod;
-    const bufLen = intPeriod + 2;
+    // Smooth continuous acoustic sustain & damping across the entire fretboard (no 320 Hz cliff)
+    const pitchNorm = Math.max(0, Math.min(1, Math.log2(Math.max(40, freq) / 82.4) / 3.0));
+    const tauSec = isUke ? 0.95 - 0.18 * pitchNorm : 1.9 - 0.48 * pitchNorm;
+    const decay = Math.min(0.9993, Math.exp(-1 / (freq * tauSec)));
+    const blend = isUke
+      ? Math.max(0.28, 0.38 - 0.06 * pitchNorm)
+      : Math.max(0.28, 0.44 - 0.12 * pitchNorm);
+
+    // Total loop delay = intPeriod + blend (2-pt loop lowpass) + frac (lossless 1st-order Thiran allpass)
+    // Keeping frac in [0.25, 1.25) gives < 0.1 cent pitch accuracy with zero extra high-frequency damping
+    const totalDelay = sr / freq;
+    const intPeriod = Math.max(2, Math.floor(totalDelay - blend - 0.25));
+    const frac = totalDelay - blend - intPeriod;
+    const apCoeff = (1 - frac) / (1 + frac);
+
+    const bufLen = intPeriod + 4;
     const ring = new Float32Array(bufLen);
 
     // Filtered noise burst excitation with pick-position comb filtering (warmth!)
@@ -99,39 +110,45 @@ export class SynthEngine {
     for (let i = 0; i < bufLen; i++) {
       const white = Math.random() * 2 - 1;
       // Gentle pink/lowpass smoothing for finger/nylon softness
-      const smooth = isUke ? 0.62 * prevNoise + 0.38 * white : 0.45 * prevNoise + 0.55 * white;
+      const smooth = isUke ? 0.56 * prevNoise + 0.44 * white : 0.42 * prevNoise + 0.58 * white;
       prevNoise = smooth;
       rawBurst[i] = smooth;
     }
 
-    // Apply pick-position comb & remove DC offset
+    // Apply pick-position comb, remove DC offset, and normalize RMS so short high-note bursts stay balanced
     let mean = 0;
     for (let i = 0; i < bufLen; i++) {
-      const comb = i >= pickOffset ? rawBurst[i] - 0.55 * rawBurst[i - pickOffset] : rawBurst[i];
+      const comb = i >= pickOffset ? rawBurst[i] - 0.52 * rawBurst[i - pickOffset] : rawBurst[i];
       ring[i] = comb;
       mean += comb;
     }
     mean /= bufLen;
+    let sqSum = 0;
     for (let i = 0; i < bufLen; i++) {
-      ring[i] = (ring[i] - mean) * 0.9;
+      ring[i] -= mean;
+      sqSum += ring[i] * ring[i];
+    }
+    const rmsInit = Math.sqrt(sqSum / bufLen) || 1;
+    const normScale = 0.38 / rmsInit;
+    for (let i = 0; i < bufLen; i++) {
+      ring[i] = Math.max(-0.98, Math.min(0.98, ring[i] * normScale));
     }
 
-    // Decay factor tuned by pitch so high notes don't vanish too fast and bass doesn't drone forever
-    const baseDecay = isUke ? 0.9936 : 0.9968;
-    const decay = Math.min(0.9987, baseDecay + (freq > 320 ? 0.0015 : 0));
-    const blend = isUke ? 0.42 : 0.5; // smoothing weight
-
     let writeIdx = 0;
+    let apPrevIn = 0;
+    let apPrevOut = 0;
     let prevOut = 0;
 
     for (let i = 0; i < totalSamples; i++) {
       const idx0 = (writeIdx - intPeriod + bufLen) % bufLen;
-      const idx1 = (writeIdx - intPeriod - 1 + bufLen) % bufLen;
-      // Fractional delay linear interpolation for accurate pitch
-      const delayed = ring[idx0] * (1 - frac) + ring[idx1] * frac;
-      const nextIdx = (idx0 + 1) % bufLen;
-      const avg = delayed * (1 - blend) + ring[nextIdx] * blend;
-      const sample = avg * decay;
+      const idx1 = (idx0 - 1 + bufLen) % bufLen;
+      // 1) Pure 1-sample-apart lowpass average (phase delay = blend)
+      const avg = ring[idx0] * (1 - blend) + ring[idx1] * blend;
+      // 2) Lossless 1st-order allpass fractional delay (preserves upper harmonics equally on every pitch)
+      const apOut = apCoeff * (avg - apPrevOut) + apPrevIn;
+      apPrevIn = avg;
+      apPrevOut = apOut;
+      const sample = apOut * decay;
 
       ring[writeIdx] = sample;
       writeIdx = (writeIdx + 1) % bufLen;
@@ -142,7 +159,7 @@ export class SynthEngine {
       const tailStart = totalSamples - Math.floor(sr * 0.08);
       const tail = i > tailStart ? (totalSamples - i) / (totalSamples - tailStart) : 1;
 
-      const shaped = isUke ? 0.72 * sample + 0.28 * prevOut : sample;
+      const shaped = isUke ? 0.78 * sample + 0.22 * prevOut : sample;
       prevOut = sample;
       out[i] = shaped * env * tail;
     }
@@ -378,13 +395,14 @@ export class SynthEngine {
     const perStringGain = (velocity / Math.sqrt(Math.max(1, activeNotes.length))) * 1.15;
 
     activeNotes.forEach((item, i) => {
-      // Downstroke: warm grounded bass decaying slightly across strings
+      // Downstroke: balanced bass-to-treble sweep so high color notes (e.g. G4 in G, F#4 in D) stay clear
       // Upstroke: bright treble attack that tapers gently toward the bass strings (all non-muted strings ring)
+      const strPos = activeNotes.length > 1 ? i / (activeNotes.length - 1) : 0;
       const velScale = isUp
         ? Math.max(0.62, 0.98 - i * 0.08)
         : mode === 'arpeggio'
           ? 0.95
-          : Math.max(0.8, 1.08 - i * 0.045);
+          : 0.96 + 0.08 * strPos;
       const noteTime = startTime + i * spacing;
       this.playNoteMidi(item.midi, instrumentId, noteTime, perStringGain * velScale, isUp ? 1 : 0);
 
