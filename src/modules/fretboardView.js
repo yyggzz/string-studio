@@ -28,6 +28,7 @@ export function createFretboardView(app) {
   let lastPluckedLabel = '';
   let lastLang = app.state.lang;
   let savedScrollRatio = 0;
+  let strumFlashTimer = null;
 
   // Custom chord frets per instrument
   const customFretsByInst = {
@@ -94,7 +95,10 @@ export function createFretboardView(app) {
   }
 
   function stop() {
-    // No persistent timers
+    if (strumFlashTimer) {
+      clearTimeout(strumFlashTimer);
+      strumFlashTimer = null;
+    }
   }
 
   function render(container) {
@@ -183,9 +187,9 @@ export function createFretboardView(app) {
         <div class="fretboard-topbar">
           <span class="hint-text">${lastPluckedLabel || defaultHint}</span>
           <div class="strum-actions">
-            <button type="button" class="btn-primary" id="fb-strum-down">${t.strumDown}</button>
-            <button type="button" class="btn-secondary" id="fb-strum-up">${t.strumUp}</button>
-            <button type="button" class="btn-secondary" id="fb-arpeggio">${t.arpeggio}</button>
+            <button type="button" class="btn-secondary strum-action-btn" id="fb-strum-down">${t.strumDown}</button>
+            <button type="button" class="btn-secondary strum-action-btn" id="fb-strum-up">${t.strumUp}</button>
+            <button type="button" class="btn-secondary strum-action-btn" id="fb-arpeggio">${t.arpeggio}</button>
           </div>
         </div>
 
@@ -233,8 +237,8 @@ export function createFretboardView(app) {
                   <div class="tip-label">${t.customTipTitle}</div>
                   <p class="tip-body">${t.customHint}</p>
                   <div class="custom-builder-actions">
-                    <button type="button" class="btn-pill" id="fb-custom-open">${t.allOpen}</button>
-                    <button type="button" class="btn-pill" id="fb-custom-mute">${t.allMuted}</button>
+                    <button type="button" class="btn-pill ${activeChord.frets.every((f) => f === 0) ? 'is-active' : ''}" id="fb-custom-open">${t.allOpen}</button>
+                    <button type="button" class="btn-pill ${isCustomEmpty ? 'is-active' : ''}" id="fb-custom-mute">${t.allMuted}</button>
                   </div>
                   <div class="custom-save-row">
                     <input type="text" id="fb-custom-name" class="text-input" placeholder="${t.customNamePlaceholder}" maxlength="20" />
@@ -512,7 +516,19 @@ export function createFretboardView(app) {
     });
 
     // Bind strum controls (works in Chord, Custom, and Free Play modes!)
-    const playActive = (mode) => {
+    const flashStrumBtn = (btn) => {
+      if (!btn) return;
+      container.querySelectorAll('.strum-action-btn').forEach((el) => el.classList.remove('is-strumming'));
+      void btn.offsetWidth;
+      btn.classList.add('is-strumming');
+      if (strumFlashTimer) clearTimeout(strumFlashTimer);
+      strumFlashTimer = setTimeout(() => {
+        btn.classList.remove('is-strumming');
+        strumFlashTimer = null;
+      }, 420);
+    };
+    const playActive = (mode, btn) => {
+      flashStrumBtn(btn);
       const chord = getActiveChord();
       const targetChord = chord || { frets: Array(totalStrings).fill(0) };
       app.synth.strumChord(targetChord, inst, {
@@ -525,9 +541,12 @@ export function createFretboardView(app) {
         app.trackChordStrum?.(chord.id);
       }
     };
-    container.querySelector('#fb-strum-down')?.addEventListener('click', () => playActive('down'));
-    container.querySelector('#fb-strum-up')?.addEventListener('click', () => playActive('up'));
-    container.querySelector('#fb-arpeggio')?.addEventListener('click', () => playActive('arpeggio'));
+    const strumDownBtn = container.querySelector('#fb-strum-down');
+    const strumUpBtn = container.querySelector('#fb-strum-up');
+    const arpeggioBtn = container.querySelector('#fb-arpeggio');
+    strumDownBtn?.addEventListener('click', () => playActive('down', strumDownBtn));
+    strumUpBtn?.addEventListener('click', () => playActive('up', strumUpBtn));
+    arpeggioBtn?.addEventListener('click', () => playActive('arpeggio', arpeggioBtn));
 
     // Bind chord library buttons
     container.querySelectorAll('[data-chord-id]').forEach((btn) => {

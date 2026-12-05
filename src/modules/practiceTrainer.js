@@ -27,23 +27,24 @@ export function createPracticeTrainer(app) {
   let stateByInstrument = {
     guitar: {
       bars: ['C', 'G', 'Am', 'F'],
-      bpm: 80,
+      bpm: 88,
       patternId: 'island',
       customSlots: null,
       activePresetId: 'pop-axis',
+      presetTab: 'songs',
     },
     ukulele: {
       bars: ['C', 'G', 'Am', 'F'],
-      bpm: 86,
+      bpm: 94,
       patternId: 'island',
       customSlots: null,
-      activePresetId: 'u-island4',
+      activePresetId: 'u-pop-axis',
+      presetTab: 'songs',
     },
   };
 
   let metronomeOn = true;
   let chordAudioOn = true;
-  let presetTab = 'drills'; // 'drills' | 'songs' | 'grooves' | 'saved'
   let editingSlotIdx = null;
   let showSaveRow = false;
   let justSaved = false;
@@ -339,8 +340,22 @@ export function createPracticeTrainer(app) {
 
     const activeTimeSig = pattern.timeSig || '4/4';
     const patternsForTimeSig = STRUM_PATTERNS.filter((p) => (p.timeSig || '4/4') === activeTimeSig);
+    const presetTab = cfg.presetTab || 'songs';
     const activePresets =
       presetTab === 'drills' ? drillPresets : presetTab === 'songs' ? songPresets : groovePresets;
+    const activePresetTab = !cfg.activePresetId
+      ? null
+      : drillPresets.some((p) => p.id === cfg.activePresetId)
+        ? 'drills'
+        : songPresets.some((p) => p.id === cfg.activePresetId)
+          ? 'songs'
+          : groovePresets.some((p) => p.id === cfg.activePresetId)
+            ? 'grooves'
+            : savedLoops.some((l) => l.id === cfg.activePresetId)
+              ? 'saved'
+              : null;
+    const presetTabCls = (tab) =>
+      `${presetTab === tab ? 'is-active' : ''}${presetTab !== tab && activePresetTab === tab ? ' has-active-preset' : ''}`.trim();
 
     container.innerHTML = `
       <div class="section-header">
@@ -355,10 +370,10 @@ export function createPracticeTrainer(app) {
         <div class="pt-preset-head">
           <div class="pt-preset-tabs">
             <span class="pt-strip-label">${t.quickPresets}</span>
-            <button type="button" class="btn-pill ${presetTab === 'drills' ? 'is-active' : ''}" data-preset-tab="drills">${t.presetDrills}</button>
-            <button type="button" class="btn-pill ${presetTab === 'songs' ? 'is-active' : ''}" data-preset-tab="songs">${t.presetSongs}</button>
-            <button type="button" class="btn-pill ${presetTab === 'grooves' ? 'is-active' : ''}" data-preset-tab="grooves">${t.presetGrooves}</button>
-            <button type="button" class="btn-pill ${presetTab === 'saved' ? 'is-active' : ''}" data-preset-tab="saved">
+            <button type="button" class="btn-pill ${presetTabCls('drills')}" data-preset-tab="drills">${t.presetDrills}</button>
+            <button type="button" class="btn-pill ${presetTabCls('songs')}" data-preset-tab="songs">${t.presetSongs}</button>
+            <button type="button" class="btn-pill ${presetTabCls('grooves')}" data-preset-tab="grooves">${t.presetGrooves}</button>
+            <button type="button" class="btn-pill ${presetTabCls('saved')}" data-preset-tab="saved">
               ${t.presetSaved}${savedLoops.length ? ` (${savedLoops.length})` : ''}
             </button>
           </div>
@@ -672,7 +687,7 @@ export function createPracticeTrainer(app) {
     // Preset tab switch
     container.querySelectorAll('[data-preset-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        presetTab = btn.dataset.presetTab;
+        cfg.presetTab = btn.dataset.presetTab;
         render(container);
       });
     });

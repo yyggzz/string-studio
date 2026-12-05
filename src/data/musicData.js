@@ -938,7 +938,7 @@ export const PROGRESSION_PRESETS = {
   guitar: [
     {
       id: 'pop-axis',
-      nameZh: '万能流行 1645',
+      nameZh: '万能流行 1564',
       nameEn: '4-Chord Pop Classic',
       chords: ['C', 'G', 'Am', 'F'],
       patternId: 'island',
@@ -972,7 +972,7 @@ export const PROGRESSION_PRESETS = {
   ukulele: [
     {
       id: 'u-pop-axis',
-      nameZh: '海岛流行 1645',
+      nameZh: '海岛流行 1564',
       nameEn: 'Island 4-Chord Pop',
       chords: ['C', 'G', 'Am', 'F'],
       patternId: 'island',
