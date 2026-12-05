@@ -27,6 +27,193 @@ const CURATED_POOLS = {
   },
 };
 
+// Curated 4-bar chord progressions (all chord IDs exist in both Guitar & Ukulele libraries)
+const PROGRESSION_QUIZ_BANK = [
+  // Tier 1: Key of C essentials (6 progressions)
+  {
+    id: 'c_1564',
+    tier: 'easy',
+    key: 'C',
+    chords: ['C', 'G', 'Am', 'F'],
+    degrees: ['I', 'V', 'vi', 'IV'],
+    nameZh: '1-5-6-4 万能流行四和弦',
+    nameEn: 'I–V–vi–IV Pop Axis',
+    distractors: ['C', 'G', 'Am', 'F', 'Dm', 'Em'],
+  },
+  {
+    id: 'c_1645',
+    tier: 'easy',
+    key: 'C',
+    chords: ['C', 'Am', 'F', 'G'],
+    degrees: ['I', 'vi', 'IV', 'V'],
+    nameZh: '1-6-4-5 经典情歌走向',
+    nameEn: 'I–vi–IV–V Classic 50s',
+    distractors: ['C', 'G', 'Am', 'F', 'Dm', 'Em'],
+  },
+  {
+    id: 'c_6415',
+    tier: 'easy',
+    key: 'C',
+    chords: ['Am', 'F', 'C', 'G'],
+    degrees: ['vi', 'IV', 'I', 'V'],
+    nameZh: '6-4-1-5 燃系副歌走向',
+    nameEn: 'vi–IV–I–V Emotional Chorus',
+    distractors: ['C', 'G', 'Am', 'F', 'Dm', 'Em'],
+  },
+  {
+    id: 'c_4536',
+    tier: 'easy',
+    key: 'C',
+    chords: ['F', 'G', 'Em', 'Am'],
+    degrees: ['IV', 'V', 'iii', 'vi'],
+    nameZh: '4-5-3-6 抒情必杀走向',
+    nameEn: 'IV–V–iii–vi Royal Road Ballad',
+    distractors: ['C', 'G', 'Am', 'F', 'Dm', 'Em'],
+  },
+  {
+    id: 'c_1563',
+    tier: 'easy',
+    key: 'C',
+    chords: ['C', 'G', 'Am', 'Em'],
+    degrees: ['I', 'V', 'vi', 'iii'],
+    nameZh: '1-5-6-3 卡农经典前半段',
+    nameEn: 'I–V–vi–iii Canon Opening',
+    distractors: ['C', 'G', 'Am', 'F', 'Dm', 'Em'],
+  },
+  {
+    id: 'c_2516',
+    tier: 'easy',
+    key: 'C',
+    chords: ['Dm', 'G', 'C', 'Am'],
+    degrees: ['ii', 'V', 'I', 'vi'],
+    nameZh: '2-5-1-6 温暖民谣循环',
+    nameEn: 'ii–V–I–vi Warm Folk Turnaround',
+    distractors: ['C', 'G', 'Am', 'F', 'Dm', 'Em'],
+  },
+  // Tier 2: Common C & G Keys (+6 progressions)
+  {
+    id: 'g_1564',
+    tier: 'medium',
+    key: 'G',
+    chords: ['G', 'D', 'Em', 'C'],
+    degrees: ['I', 'V', 'vi', 'IV'],
+    nameZh: 'G 调 1-5-6-4 流行民谣',
+    nameEn: 'Key of G · I–V–vi–IV Pop',
+    distractors: ['G', 'D', 'Em', 'C', 'Am', 'Bm'],
+  },
+  {
+    id: 'g_1645',
+    tier: 'medium',
+    key: 'G',
+    chords: ['G', 'Em', 'C', 'D'],
+    degrees: ['I', 'vi', 'IV', 'V'],
+    nameZh: 'G 调 1-6-4-5 复古弹唱',
+    nameEn: 'Key of G · I–vi–IV–V Classic',
+    distractors: ['G', 'D', 'Em', 'C', 'Am', 'Bm'],
+  },
+  {
+    id: 'g_6415',
+    tier: 'medium',
+    key: 'G',
+    chords: ['Em', 'C', 'G', 'D'],
+    degrees: ['vi', 'IV', 'I', 'V'],
+    nameZh: 'G 调 6-4-1-5 摇滚副歌',
+    nameEn: 'Key of G · vi–IV–I–V Anthem',
+    distractors: ['G', 'D', 'Em', 'C', 'Am', 'Bm'],
+  },
+  {
+    id: 'c_1451',
+    tier: 'medium',
+    key: 'C',
+    chords: ['C', 'F', 'G', 'C'],
+    degrees: ['I', 'IV', 'V', 'I'],
+    nameZh: '1-4-5-1 经典正格终止',
+    nameEn: 'I–IV–V–I Authentic Cadence',
+    distractors: ['C', 'F', 'G', 'Am', 'Dm', 'Em'],
+  },
+  {
+    id: 'g_1451',
+    tier: 'medium',
+    key: 'G',
+    chords: ['G', 'C', 'D', 'G'],
+    degrees: ['I', 'IV', 'V', 'I'],
+    nameZh: 'G 调 1-4-5-1 乡村民谣',
+    nameEn: 'Key of G · I–IV–V–I Folk',
+    distractors: ['G', 'C', 'D', 'Em', 'Am', 'D7'],
+  },
+  {
+    id: 'c_6251',
+    tier: 'medium',
+    key: 'C',
+    chords: ['Am', 'Dm', 'G', 'C'],
+    degrees: ['vi', 'ii', 'V', 'I'],
+    nameZh: '6-2-5-1 五度圈顺滑下行',
+    nameEn: 'vi–ii–V–I Circle Progression',
+    distractors: ['C', 'G', 'Am', 'F', 'Dm', 'Em'],
+  },
+  // Tier 3: Color, 7th & D-Key Progressions (+6 progressions)
+  {
+    id: 'c_11745',
+    tier: 'all',
+    key: 'C',
+    chords: ['C', 'G7', 'Am', 'F'],
+    degrees: ['I', 'V7', 'vi', 'IV'],
+    nameZh: '1-5₇-6-4 属七推进感',
+    nameEn: 'I–V7–vi–IV Dominant Pull',
+    distractors: ['C', 'G', 'G7', 'Am', 'F', 'Dm'],
+  },
+  {
+    id: 'c_2571m7',
+    tier: 'all',
+    key: 'C',
+    chords: ['Dm', 'G7', 'C', 'Cmaj7'],
+    degrees: ['ii', 'V7', 'I', 'Imaj7'],
+    nameZh: '2-5₇-1-1maj7 复古爵士抒情',
+    nameEn: 'ii–V7–I–Imaj7 Lush Jazz Ballad',
+    distractors: ['Dm', 'G7', 'C', 'Cmaj7', 'Am7', 'F'],
+  },
+  {
+    id: 'am_andalusian',
+    tier: 'all',
+    key: 'Am',
+    chords: ['Am', 'G', 'F', 'E7'],
+    degrees: ['i', 'VII', 'VI', 'V7'],
+    nameZh: '6-5-4-3₇ 小调安达卢西亚下行',
+    nameEn: 'i–VII–VI–V7 Andalusian Descent',
+    distractors: ['Am', 'G', 'F', 'E7', 'Dm', 'C'],
+  },
+  {
+    id: 'd_1564',
+    tier: 'all',
+    key: 'D',
+    chords: ['D', 'A', 'Bm', 'G'],
+    degrees: ['I', 'V', 'vi', 'IV'],
+    nameZh: 'D 调 1-5-6-4 明亮流行',
+    nameEn: 'Key of D · I–V–vi–IV Bright Pop',
+    distractors: ['D', 'A', 'Bm', 'G', 'A7', 'Em'],
+  },
+  {
+    id: 'c_4573m6m',
+    tier: 'all',
+    key: 'C',
+    chords: ['F', 'G7', 'Em7', 'Am7'],
+    degrees: ['IV', 'V7', 'iii7', 'vi7'],
+    nameZh: '4-5₇-3m7-6m7 现代温柔七和弦',
+    nameEn: 'IV–V7–iii7–vi7 Smooth 7th Ballad',
+    distractors: ['F', 'G7', 'Em7', 'Am7', 'Cmaj7', 'Dm'],
+  },
+  {
+    id: 'g_15657',
+    tier: 'all',
+    key: 'G',
+    chords: ['G', 'D', 'Em', 'D7'],
+    degrees: ['I', 'V', 'vi', 'V7'],
+    nameZh: 'G 调 1-5-6-5₇ 属七回旋',
+    nameEn: 'Key of G · I–V–vi–V7 Turnaround',
+    distractors: ['G', 'D', 'Em', 'D7', 'C', 'Am'],
+  },
+];
+
 function shuffle(arr) {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -125,8 +312,9 @@ function drawBrandLogo(ctx, x, y, size) {
 }
 
 export function createMiniGames(app) {
-  let mode = 'ear'; // 'ear' | 'chordRead' | 'fretFind'
+  let mode = 'ear'; // 'ear' | 'progression' | 'chordRead' | 'fretFind'
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all'
+  let progTier = 'easy'; // 'easy' (Key C) | 'medium' (C & G) | 'all' (All + 7ths)
   let fretTier = 'easy5'; // 'easy5' | 'all5' | 'full12' | 'all12'
 
   const stats = loadGameStats();
@@ -147,6 +335,78 @@ export function createMiniGames(app) {
   let lastResult = null;
   let saveCardFeedback = false;
   let savedFretScrollRatio = 0;
+
+  // Progression playback timer tracking (cleanly cancelled on stop/next/switch)
+  let progTimers = [];
+  let isPlayingProg = false;
+  let activeHost = null;
+
+  function stopPlayback() {
+    progTimers.forEach((id) => clearTimeout(id));
+    progTimers = [];
+    isPlayingProg = false;
+    if (activeHost) {
+      activeHost.querySelectorAll('[data-prog-step]').forEach((el) => el.classList.remove('is-playing'));
+      const playBtn = activeHost.querySelector('#game-play-prog');
+      if (playBtn) {
+        const t = app.t().games;
+        playBtn.classList.remove('is-playing');
+        playBtn.innerHTML = hasPlayed ? `🔊 ${t.replayProg}` : `▶ ${t.playProg}`;
+      }
+    }
+  }
+
+  function resolveChordById(inst, chordId) {
+    const all = CHORDS[inst] || [];
+    return all.find((c) => c.id === chordId) || all[0];
+  }
+
+  function playProgressionSequence(chordIds, container, { highlightSteps = true } = {}) {
+    stopPlayback();
+    const inst = app.state.instrument;
+    const lowG = app.state.lowG;
+    const stepMs = 820;
+    isPlayingProg = true;
+
+    const host = container || activeHost;
+    if (highlightSteps && host) {
+      const playBtn = host.querySelector('#game-play-prog');
+      if (playBtn) {
+        playBtn.classList.remove('is-pulse');
+        playBtn.classList.add('is-playing');
+        playBtn.innerHTML = `🔊 ${app.t().games.playingProg}`;
+      }
+    }
+
+    chordIds.forEach((cid, idx) => {
+      const tid = setTimeout(() => {
+        const chord = resolveChordById(inst, cid);
+        if (chord) {
+          app.synth.strumChord(chord, inst, { mode: 'down', lowG });
+        }
+        if (highlightSteps && host) {
+          host.querySelectorAll('[data-prog-step]').forEach((el) => {
+            el.classList.toggle('is-playing', Number(el.dataset.progStep) === idx);
+          });
+        }
+      }, idx * stepMs);
+      progTimers.push(tid);
+    });
+
+    const endTid = setTimeout(() => {
+      isPlayingProg = false;
+      progTimers = [];
+      if (highlightSteps && host) {
+        host.querySelectorAll('[data-prog-step]').forEach((el) => el.classList.remove('is-playing'));
+        const playBtn = host.querySelector('#game-play-prog');
+        if (playBtn) {
+          playBtn.classList.remove('is-playing');
+          playBtn.innerHTML = `🔊 ${app.t().games.replayProg}`;
+        }
+      }
+    }, chordIds.length * stepMs + 120);
+    progTimers.push(endTid);
+  }
 
   function getFretRange() {
     return fretTier === 'full12' || fretTier === 'all12' ? 12 : 5;
@@ -169,6 +429,12 @@ export function createMiniGames(app) {
     return poolSize === 'easy' ? all.slice(0, 4) : all.slice(0, Math.min(8, all.length));
   }
 
+  function getProgressionPool() {
+    if (progTier === 'easy') return PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'easy');
+    if (progTier === 'medium') return PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'easy' || p.tier === 'medium');
+    return PROGRESSION_QUIZ_BANK;
+  }
+
   function getPoolPreviewText(t, lang) {
     if (mode === 'fretFind') {
       const desc =
@@ -181,6 +447,15 @@ export function createMiniGames(app) {
               : t.rangeEasyPreview;
       return `${t.poolPreviewPrefix}${desc}`;
     }
+    if (mode === 'progression') {
+      const desc =
+        progTier === 'all'
+          ? t.progAllPreview
+          : progTier === 'medium'
+            ? t.progMediumPreview
+            : t.progEasyPreview;
+      return `${t.poolPreviewPrefix}${desc}`;
+    }
     const pool = getChordPool();
     if (poolSize === 'all') {
       return `${t.poolPreviewPrefix}${t.poolAllSummary.replace('{n}', String(pool.length))}`;
@@ -190,6 +465,7 @@ export function createMiniGames(app) {
 
   function getModeLabel(m, t) {
     if (m === 'ear') return t.modeEar;
+    if (m === 'progression') return t.modeProg;
     if (m === 'chordRead') return t.modeChordRead;
     return t.modeFretFind;
   }
@@ -201,13 +477,23 @@ export function createMiniGames(app) {
       if (fretTier === 'all12') return t.rangeAll12;
       return t.rangeEasy;
     }
+    if (mode === 'progression') {
+      if (progTier === 'medium') return t.progMedium;
+      if (progTier === 'all') return t.progAll;
+      return t.progEasy;
+    }
     if (poolSize === 'easy') return t.poolEasy;
     if (poolSize === 'medium') return t.poolMedium;
     return t.poolAll;
   }
 
   function getRankTitle(pct, t) {
-    const isHard = mode === 'fretFind' ? fretTier !== 'easy5' : poolSize === 'all';
+    const isHard =
+      mode === 'fretFind'
+        ? fretTier !== 'easy5'
+        : mode === 'progression'
+          ? progTier === 'all'
+          : poolSize === 'all';
     if (pct === 100 && isHard) return t.rankMaster;
     if (pct >= 90) return pct === 100 ? t.rankMaster : t.rankPro;
     if (pct >= 70) return t.rankSolid;
@@ -291,6 +577,7 @@ export function createMiniGames(app) {
   }
 
   function startNewRound({ autoPlay = false, drillMistakes = null } = {}) {
+    stopPlayback();
     reviewQueue = drillMistakes && drillMistakes.length ? [...drillMistakes] : null;
     roundTotal = reviewQueue ? reviewQueue.length : ROUND_LENGTH;
     roundIndex = 0;
@@ -303,6 +590,7 @@ export function createMiniGames(app) {
   }
 
   function prepareQuestion(autoPlay = false) {
+    stopPlayback();
     answered = false;
     lastResult = null;
     hasPlayed = false;
@@ -332,6 +620,41 @@ export function createMiniGames(app) {
       if (mode === 'ear' && autoPlay) {
         hasPlayed = true;
         app.synth.strumChord(target, inst, { mode: 'down', lowG });
+      }
+    } else if (mode === 'progression') {
+      const bank = getProgressionPool();
+      let prog;
+      let blankIdx;
+      if (reviewQueue && reviewQueue[roundIndex]?.prog) {
+        prog = reviewQueue[roundIndex].prog;
+        blankIdx = reviewQueue[roundIndex].blankIdx;
+      } else {
+        const filtered = bank.length > 1 ? bank.filter((p) => p.id !== lastTargetKey) : bank;
+        prog = filtered[Math.floor(Math.random() * filtered.length)];
+        // Hide bar 2, 3, or 4 (indices 1..3) so bar 1 always anchors the key center for the ear
+        blankIdx = 1 + Math.floor(Math.random() * 3);
+      }
+      lastTargetKey = prog.id;
+
+      const allChords = CHORDS[inst] || [];
+      const byId = new Map(allChords.map((c) => [c.id, c]));
+      const chords = prog.chords.map((cid) => byId.get(cid) || allChords[0]);
+      const target = chords[blankIdx];
+      const diatonicPool = prog.distractors.map((cid) => byId.get(cid)).filter(Boolean);
+      const choices = buildChordChoices(target, diatonicPool.length >= 4 ? diatonicPool : allChords);
+
+      currentQuestion = {
+        type: 'progression',
+        prog,
+        chords,
+        blankIdx,
+        target,
+        choices,
+        chosenId: null,
+        chosenChord: null,
+      };
+      if (autoPlay) {
+        hasPlayed = true;
       }
     } else {
       const naturalNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -379,6 +702,7 @@ export function createMiniGames(app) {
 
   function submitChordAnswer(chosenId, container) {
     if (answered || !currentQuestion?.target) return;
+    stopPlayback();
     answered = true;
     const target = currentQuestion.target;
     const chosenChord = currentQuestion.choices.find((c) => c.id === chosenId) || null;
@@ -390,7 +714,18 @@ export function createMiniGames(app) {
     applyOutcomeStats(isCorrect);
 
     if (!isCorrect) {
-      recordMistake({ key: target.id, kind: 'chord', chord: target, chosenChord });
+      if (mode === 'progression') {
+        recordMistake({
+          key: `${currentQuestion.prog.id}:${currentQuestion.blankIdx}`,
+          kind: 'progression',
+          prog: currentQuestion.prog,
+          blankIdx: currentQuestion.blankIdx,
+          chord: target,
+          chosenChord,
+        });
+      } else {
+        recordMistake({ key: target.id, kind: 'chord', chord: target, chosenChord });
+      }
     }
 
     if (mode === 'chordRead') {
@@ -478,6 +813,7 @@ export function createMiniGames(app) {
   }
 
   function advanceRound(container) {
+    stopPlayback();
     if (roundIndex + 1 >= roundTotal) {
       roundComplete = true;
       recordRoundCompletion();
@@ -486,6 +822,9 @@ export function createMiniGames(app) {
       roundIndex++;
       prepareQuestion(true);
       render(container);
+      if (mode === 'progression' && currentQuestion?.prog) {
+        playProgressionSequence(currentQuestion.prog.chords, container);
+      }
     }
   }
 
@@ -696,6 +1035,28 @@ export function createMiniGames(app) {
               : `<div class="game-mistakes-grid">
                   ${roundMistakes
                     .map((m) => {
+                      if (m.kind === 'progression' && m.prog) {
+                        const cleanName = (ch) =>
+                          ch.id === 'F' ? 'F' : getChordName(ch, lang).replace(/\s*\([^)]*\)$/, '');
+                        const seqHtml = m.prog.chords
+                          .map((cid, idx) =>
+                            idx === m.blankIdx
+                              ? `<mark class="game-mistake-mark">${cleanName(resolveChordById(inst, cid))}</mark>`
+                              : cleanName(resolveChordById(inst, cid))
+                          )
+                          .join(' → ');
+                        const pTitle = lang === 'zh' ? m.prog.nameZh : m.prog.nameEn;
+                        return `<div class="game-mistake-card is-prog-card">
+                          <div class="game-mistake-diagram">
+                            ${renderChordBoxSVG(m.chord, inst, { compact: true, lowG, lang })}
+                          </div>
+                          <div class="game-mistake-meta">
+                            <div class="game-mistake-prog-seq">${seqHtml}</div>
+                            <div class="game-mistake-tip">🎼 ${pTitle}</div>
+                            <button type="button" class="btn-secondary btn-sm" data-hear-prog="${m.prog.id}">🔊 ${t.listenProgBtn}</button>
+                          </div>
+                        </div>`;
+                      }
                       if (m.kind === 'chord') {
                         return `<div class="game-mistake-card">
                           <div class="game-mistake-diagram">
@@ -739,6 +1100,101 @@ export function createMiniGames(app) {
     const lowG = app.state.lowG;
     const isLast = roundIndex + 1 >= roundTotal;
     const nextLabel = isLast ? `${t.viewSummary} →` : `${t.nextQuestion} →`;
+
+    if (mode === 'progression') {
+      const q = currentQuestion;
+      const cleanName = (ch) => (ch.id === 'F' ? 'F' : getChordName(ch, lang).replace(/\s*\([^)]*\)$/, ''));
+      const cleanQuality = (ch) =>
+        ch.id === 'F' ? (lang === 'zh' ? '大三和弦' : 'Major') : lang === 'zh' ? ch.qualityZh : ch.qualityEn;
+      const progTitle = lang === 'zh' ? q.prog.nameZh : q.prog.nameEn;
+      const fullSeqText = q.chords.map((c) => cleanName(c)).join(' → ');
+      return `
+        <div class="prog-stage-wrap">
+          <div class="prog-top-row">
+            <p class="game-prompt">${t.progPrompt}</p>
+            <div class="prog-transport-btns">
+              <button type="button" class="btn-primary btn-sm ${!hasPlayed && !answered ? 'is-pulse' : ''}" id="game-play-prog">
+                ${hasPlayed || answered ? `🔊 ${t.replayProg}` : `▶ ${t.playProg}`}
+              </button>
+              <button type="button" class="btn-secondary btn-sm" id="game-hear-blank">
+                🎯 ${t.hearBlankOnly}
+              </button>
+            </div>
+          </div>
+
+          <div class="prog-seq-row" role="list" aria-label="4-bar chord progression">
+            ${q.chords
+              .map((ch, idx) => {
+                const isBlank = idx === q.blankIdx;
+                const deg = q.prog.degrees[idx] || '';
+                let cardCls = 'prog-bar-card';
+                if (isBlank && !answered) cardCls += ' is-blank';
+                if (isBlank && answered) cardCls += lastResult?.correct ? ' is-revealed-ok' : ' is-revealed-err';
+                const chordDisplay = isBlank && !answered ? '?' : cleanName(ch);
+                const subDisplay =
+                  isBlank && !answered
+                    ? lang === 'zh'
+                      ? '待猜和弦'
+                      : 'Mystery'
+                    : answered
+                      ? deg
+                      : cleanQuality(ch);
+                return `
+                  <div class="prog-bar-slot" role="listitem">
+                    <div class="${cardCls}" data-prog-step="${idx}">
+                      <span class="prog-bar-num">${idx + 1}</span>
+                      <strong class="prog-bar-chord">${chordDisplay}</strong>
+                      <span class="prog-bar-sub">${subDisplay}</span>
+                    </div>
+                    ${idx < q.chords.length - 1 ? '<span class="prog-bar-arrow" aria-hidden="true">→</span>' : ''}
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+
+          <div class="quiz-options-grid prog-options-grid">
+            ${q.choices
+              .map((c) => {
+                let cls = '';
+                if (answered) {
+                  if (c.id === q.target.id) cls = 'is-correct';
+                  else if (c.id === q.chosenId) cls = 'is-wrong';
+                }
+                return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
+                  <span class="quiz-opt-name">${cleanName(c)}</span>
+                  <span class="quiz-opt-sub">${cleanQuality(c)}</span>
+                </button>`;
+              })
+              .join('')}
+          </div>
+        </div>
+
+        <div class="game-footer-slot ${answered && lastResult ? (lastResult.correct ? 'is-ok' : 'is-err') : 'is-idle'}">
+          ${
+            answered && lastResult
+              ? `
+                <div class="game-fb-text">
+                  <div class="game-fb-headline">
+                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${cleanName(q.target)}</strong>`}
+                  </div>
+                  <div class="game-fb-tip">💡 ${t.progTipPrefix}<strong>${progTitle}</strong>（${fullSeqText}）</div>
+                </div>
+                <div class="game-fb-btns">
+                  ${
+                    !lastResult.correct && q.chosenChord
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">🔊 ${t.compareYours} ${cleanName(q.chosenChord)}</button>`
+                      : ''
+                  }
+                  <button type="button" class="btn-secondary btn-sm" id="game-compare-prog">🔊 ${t.compareProgCorrect}</button>
+                  <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
+                </div>
+              `
+              : `<span class="game-footer-idle">${t.progFooterIdle}</span>`
+          }
+        </div>
+      `;
+    }
 
     if (mode === 'ear') {
       const q = currentQuestion;
@@ -985,6 +1441,7 @@ export function createMiniGames(app) {
   }
 
   function render(container) {
+    activeHost = container;
     const t = app.t().games;
     const inst = app.state.instrument;
     const lang = app.state.lang;
@@ -1009,7 +1466,7 @@ export function createMiniGames(app) {
         </div>
       </div>
 
-      <!-- 3 Clear Game Mode Selector Cards -->
+      <!-- 4 Balanced Game Mode Selector Cards (4-col desktop, 2x2 mobile) -->
       <div class="game-mode-grid" role="tablist" aria-label="Game Modes">
         <button type="button" role="tab" aria-selected="${mode === 'ear'}" class="game-mode-card ${mode === 'ear' ? 'is-active' : ''}" data-gmode="ear">
           <span class="game-mode-icon" aria-hidden="true">🎧</span>
@@ -1018,6 +1475,14 @@ export function createMiniGames(app) {
             <span>${t.modeEarDesc}</span>
           </span>
           ${renderModeBestBadge(inst, 'ear', t)}
+        </button>
+        <button type="button" role="tab" aria-selected="${mode === 'progression'}" class="game-mode-card ${mode === 'progression' ? 'is-active' : ''}" data-gmode="progression">
+          <span class="game-mode-icon" aria-hidden="true">🎼</span>
+          <span class="game-mode-copy">
+            <strong>${t.modeProg}</strong>
+            <span>${t.modeProgDesc}</span>
+          </span>
+          ${renderModeBestBadge(inst, 'progression', t)}
         </button>
         <button type="button" role="tab" aria-selected="${mode === 'chordRead'}" class="game-mode-card ${mode === 'chordRead' ? 'is-active' : ''}" data-gmode="chordRead">
           <span class="game-mode-icon" aria-hidden="true">🎸</span>
@@ -1051,11 +1516,17 @@ export function createMiniGames(app) {
                     <button type="button" class="game-diff-btn ${fretTier === 'full12' ? 'is-active' : ''}" data-ftier="full12">${t.rangeFull}</button>
                     <button type="button" class="game-diff-btn ${fretTier === 'all12' ? 'is-active' : ''}" data-ftier="all12">${t.rangeAll12}</button>
                   `
-                  : `
-                    <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
-                    <button type="button" class="game-diff-btn ${poolSize === 'medium' ? 'is-active' : ''}" data-pool="medium">${t.poolMedium}</button>
-                    <button type="button" class="game-diff-btn ${poolSize === 'all' ? 'is-active' : ''}" data-pool="all">${t.poolAll}</button>
-                  `
+                  : mode === 'progression'
+                    ? `
+                      <button type="button" class="game-diff-btn ${progTier === 'easy' ? 'is-active' : ''}" data-ptier="easy">${t.progEasy}</button>
+                      <button type="button" class="game-diff-btn ${progTier === 'medium' ? 'is-active' : ''}" data-ptier="medium">${t.progMedium}</button>
+                      <button type="button" class="game-diff-btn ${progTier === 'all' ? 'is-active' : ''}" data-ptier="all">${t.progAll}</button>
+                    `
+                    : `
+                      <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
+                      <button type="button" class="game-diff-btn ${poolSize === 'medium' ? 'is-active' : ''}" data-pool="medium">${t.poolMedium}</button>
+                      <button type="button" class="game-diff-btn ${poolSize === 'all' ? 'is-active' : ''}" data-pool="all">${t.poolAll}</button>
+                    `
               }
             </div>
           </div>
@@ -1087,12 +1558,15 @@ export function createMiniGames(app) {
         const nextMode = btn.dataset.gmode;
         if (nextMode === mode && !roundComplete) return;
         mode = nextMode;
-        startNewRound({ autoPlay: nextMode === 'ear' });
+        startNewRound({ autoPlay: nextMode === 'ear' || nextMode === 'progression' });
         render(container);
+        if (nextMode === 'progression' && currentQuestion?.prog) {
+          playProgressionSequence(currentQuestion.prog.chords, container);
+        }
       });
     });
 
-    // Difficulty / fret tier switching
+    // Difficulty / progression / fret tier switching
     container.querySelectorAll('[data-pool]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextPool = btn.dataset.pool;
@@ -1100,6 +1574,19 @@ export function createMiniGames(app) {
         poolSize = nextPool;
         startNewRound({ autoPlay: mode === 'ear' });
         render(container);
+      });
+    });
+
+    container.querySelectorAll('[data-ptier]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTier = btn.dataset.ptier;
+        if (nextTier === progTier && !roundComplete) return;
+        progTier = nextTier;
+        startNewRound({ autoPlay: true });
+        render(container);
+        if (currentQuestion?.prog) {
+          playProgressionSequence(currentQuestion.prog.chords, container);
+        }
       });
     });
 
@@ -1114,8 +1601,11 @@ export function createMiniGames(app) {
     });
 
     container.querySelector('#game-restart-btn')?.addEventListener('click', () => {
-      startNewRound({ autoPlay: mode === 'ear' });
+      startNewRound({ autoPlay: mode === 'ear' || mode === 'progression' });
       render(container);
+      if (mode === 'progression' && currentQuestion?.prog) {
+        playProgressionSequence(currentQuestion.prog.chords, container);
+      }
     });
 
     // Ear playback
@@ -1133,6 +1623,26 @@ export function createMiniGames(app) {
       app.synth.strumChord(currentQuestion.target, inst, { mode: 'arpeggio', lowG: app.state.lowG });
     });
 
+    // Progression playback controls
+    container.querySelector('#game-play-prog')?.addEventListener('click', () => {
+      if (!currentQuestion?.prog) return;
+      hasPlayed = true;
+      playProgressionSequence(currentQuestion.prog.chords, container);
+    });
+
+    container.querySelector('#game-hear-blank')?.addEventListener('click', () => {
+      if (!currentQuestion?.target) return;
+      stopPlayback();
+      hasPlayed = true;
+      app.synth.strumChord(currentQuestion.target, inst, { mode: 'down', lowG: app.state.lowG });
+      const blankCard = container.querySelector(`[data-prog-step="${currentQuestion.blankIdx}"]`);
+      if (blankCard) {
+        blankCard.classList.add('is-playing');
+        const tid = setTimeout(() => blankCard.classList.remove('is-playing'), 650);
+        progTimers.push(tid);
+      }
+    });
+
     // Chord guess buttons
     container.querySelectorAll('[data-chord-guess]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1143,13 +1653,21 @@ export function createMiniGames(app) {
     // A/B compare & replay
     container.querySelector('#game-compare-yours')?.addEventListener('click', () => {
       if (currentQuestion?.chosenChord) {
+        stopPlayback();
         app.synth.strumChord(currentQuestion.chosenChord, inst, { mode: 'down', lowG: app.state.lowG });
       }
     });
 
     container.querySelector('#game-compare-correct')?.addEventListener('click', () => {
       if (currentQuestion?.target) {
+        stopPlayback();
         app.synth.strumChord(currentQuestion.target, inst, { mode: 'down', lowG: app.state.lowG });
+      }
+    });
+
+    container.querySelector('#game-compare-prog')?.addEventListener('click', () => {
+      if (currentQuestion?.prog) {
+        playProgressionSequence(currentQuestion.prog.chords, container);
       }
     });
 
@@ -1235,13 +1753,19 @@ export function createMiniGames(app) {
 
     // Summary actions
     container.querySelector('#game-play-again')?.addEventListener('click', () => {
-      startNewRound({ autoPlay: mode === 'ear' });
+      startNewRound({ autoPlay: mode === 'ear' || mode === 'progression' });
       render(container);
+      if (mode === 'progression' && currentQuestion?.prog) {
+        playProgressionSequence(currentQuestion.prog.chords, container);
+      }
     });
 
     container.querySelector('#game-drill-mistakes')?.addEventListener('click', () => {
-      startNewRound({ autoPlay: mode === 'ear', drillMistakes: roundMistakes });
+      startNewRound({ autoPlay: mode === 'ear' || mode === 'progression', drillMistakes: roundMistakes });
       render(container);
+      if (mode === 'progression' && currentQuestion?.prog) {
+        playProgressionSequence(currentQuestion.prog.chords, container);
+      }
     });
 
     container.querySelector('#game-save-card')?.addEventListener('click', () => {
@@ -1262,6 +1786,7 @@ export function createMiniGames(app) {
 
     container.querySelectorAll('[data-hear-chord]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        stopPlayback();
         const chordId = btn.dataset.hearChord;
         const chord = (CHORDS[inst] || []).find((c) => c.id === chordId);
         if (chord) {
@@ -1270,8 +1795,18 @@ export function createMiniGames(app) {
       });
     });
 
+    container.querySelectorAll('[data-hear-prog]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const prog = PROGRESSION_QUIZ_BANK.find((p) => p.id === btn.dataset.hearProg);
+        if (prog) {
+          playProgressionSequence(prog.chords, container, { highlightSteps: false });
+        }
+      });
+    });
+
     container.querySelectorAll('[data-hear-midi]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        stopPlayback();
         const midi = Number(btn.dataset.hearMidi);
         if (midi) app.synth.playNoteMidi(midi, inst, 0, 0.88);
       });
@@ -1280,14 +1815,16 @@ export function createMiniGames(app) {
 
   return {
     render,
-    stop() {},
+    stop: stopPlayback,
     setMode(nextMode) {
       if (nextMode) {
+        stopPlayback();
         mode = nextMode;
         currentQuestion = null;
       }
     },
     resetOnInstrumentChange() {
+      stopPlayback();
       currentQuestion = null;
       roundComplete = false;
       reviewQueue = null;
