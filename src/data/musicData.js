@@ -946,8 +946,8 @@ export const PROGRESSION_PRESETS = {
     },
     {
       id: 'campfire',
-      nameZh: '篝火民谣进行',
-      nameEn: 'Campfire Folk',
+      nameZh: '篝火民谣 1564',
+      nameEn: 'Campfire Folk 1-5-6-4',
       chords: ['G', 'D', 'Em', 'C'],
       patternId: 'folk',
       bpm: 92,
@@ -980,8 +980,8 @@ export const PROGRESSION_PRESETS = {
     },
     {
       id: 'u-sweet',
-      nameZh: '甜蜜小清新切音',
-      nameEn: 'Sweet Indie Chuck',
+      nameZh: '甜蜜切音 1625',
+      nameEn: 'Sweet Indie 1-6-2-5',
       chords: ['C', 'Am', 'Dm', 'G7'],
       patternId: 'chuck',
       bpm: 96,
