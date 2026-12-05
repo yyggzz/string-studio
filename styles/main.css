@@ -1983,6 +1983,7 @@ input {
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
+  min-height: 24px;
 }
 
 .game-review-chip {
@@ -2123,12 +2124,12 @@ input {
   50% { box-shadow: 0 0 0 8px rgba(184, 92, 40, 0); }
 }
 
-.game-audio-btns .btn-primary.is-pulse {
+.game-ear-mystery .btn-primary.is-pulse {
   animation: gamePlayPulse 1.8s ease-in-out infinite;
 }
 
-/* Desktop side-by-side layout for Chord Chart Quiz (zero scroll!) */
-.game-chordread-split {
+/* Unified zero-shift side-by-side stage for Ear Quiz & Chord Chart Quiz */
+.game-split-stage {
   width: 100%;
   max-width: 720px;
   display: flex;
@@ -2137,7 +2138,7 @@ input {
   gap: 24px;
 }
 
-.game-chordread-right {
+.game-split-right {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -2146,20 +2147,77 @@ input {
   gap: 12px;
 }
 
-.game-chart-stage {
+.game-side-box {
+  width: 174px;
+  height: 196px;
   background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 8px 16px;
-  display: inline-flex;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-sizing: border-box;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.game-ear-box.is-ok {
+  background: var(--ok-soft);
+  border-color: rgba(45, 134, 83, 0.35);
+}
+
+.game-ear-box.is-err {
+  background: var(--danger-soft);
+  border-color: rgba(196, 61, 46, 0.3);
+}
+
+.game-ear-mystery {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+}
+
+.game-ear-qmark {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.game-ear-revealed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.game-ear-revealed .chord-box-svg {
+  width: 118px;
+  height: auto;
+  display: block;
+}
+
+.game-ear-reveal-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.2;
 }
 
 .game-chart-stage .chord-box-svg {
-  width: 138px;
+  width: 136px;
   height: auto;
+  display: block;
 }
 
 .quiz-options-grid {
@@ -2174,7 +2232,7 @@ input {
   border: 1.5px solid var(--border);
   background: var(--surface-subtle);
   border-radius: var(--radius-md);
-  padding: 10px 10px;
+  padding: 11px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2226,101 +2284,45 @@ input {
   color: var(--danger);
 }
 
-/* Ear-quiz compact top answer reveal card */
-.game-reveal-card {
-  width: 100%;
-  max-width: 600px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid transparent;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-}
-
-.game-reveal-card.is-ok {
-  background: var(--ok-soft);
-  border-color: rgba(45, 134, 83, 0.28);
-}
-
-.game-reveal-card.is-err {
-  background: var(--danger-soft);
-  border-color: rgba(196, 61, 46, 0.25);
-}
-
-.game-reveal-diagram {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 3px 5px;
-  flex-shrink: 0;
-}
-
-.game-reveal-diagram .chord-box-svg {
-  width: 72px;
-  height: auto;
-  display: block;
-}
-
-.game-reveal-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.game-reveal-status {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--fg);
-}
-
-.game-reveal-card.is-ok .game-reveal-status {
-  color: var(--ok);
-}
-
-.game-reveal-card.is-err .game-reveal-status {
-  color: var(--danger);
-}
-
-.game-reveal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
-
-/* Compact top feedback bar for Chord Chart & Fretboard Finder */
-.game-fret-header {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.game-feedback-rich {
+/* Reserved zero-shift bottom feedback slot across ALL 3 game modes */
+.game-footer-slot {
   width: 100%;
   max-width: 720px;
+  min-height: 62px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   text-align: left;
+  box-sizing: border-box;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-.game-feedback-rich.is-ok {
+.game-footer-slot.is-idle {
+  justify-content: center;
+  text-align: center;
+  border-style: dashed;
+  background: rgba(250, 247, 242, 0.5);
+}
+
+.game-footer-idle {
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+
+.game-footer-slot.is-ok {
   background: var(--ok-soft);
-  border: 1px solid rgba(45, 134, 83, 0.25);
+  border-color: rgba(45, 134, 83, 0.28);
 }
 
-.game-feedback-rich.is-err {
+.game-footer-slot.is-err {
   background: var(--danger-soft);
-  border: 1px solid rgba(196, 61, 46, 0.22);
+  border-color: rgba(196, 61, 46, 0.25);
 }
 
 .game-fb-text {
@@ -2336,11 +2338,11 @@ input {
   font-weight: 700;
 }
 
-.game-feedback-rich.is-ok .game-fb-headline {
+.game-footer-slot.is-ok .game-fb-headline {
   color: var(--ok);
 }
 
-.game-feedback-rich.is-err .game-fb-headline {
+.game-footer-slot.is-err .game-fb-headline {
   color: var(--danger);
 }
 
@@ -2353,6 +2355,7 @@ input {
 
 .game-fb-btns {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
   flex-shrink: 0;
@@ -2654,21 +2657,35 @@ input {
     font-size: 14px;
   }
 
-  .game-chordread-split {
+  .game-split-stage {
     flex-direction: column;
     gap: 10px;
   }
 
-  .game-chordread-right {
+  .game-split-right {
     width: 100%;
+    gap: 9px;
   }
 
-  .game-chart-stage {
-    padding: 6px 14px;
+  .game-side-box {
+    width: 100%;
+    max-width: 240px;
+    height: 152px;
+    padding: 8px 10px;
+  }
+
+  .game-ear-qmark {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+  }
+
+  .game-ear-revealed .chord-box-svg {
+    width: 96px;
   }
 
   .game-chart-stage .chord-box-svg {
-    width: 124px;
+    width: 114px;
   }
 
   .quiz-option-btn {
@@ -2679,20 +2696,16 @@ input {
     font-size: 15.5px;
   }
 
-  .game-reveal-card {
-    padding: 10px;
-    gap: 10px;
-  }
-
-  .game-reveal-diagram .chord-box-svg {
-    width: 64px;
-  }
-
-  .game-feedback-rich {
+  .game-footer-slot {
     flex-direction: column;
     align-items: stretch;
+    min-height: 58px;
     padding: 9px 11px;
     gap: 8px;
+  }
+
+  .game-footer-slot.is-idle {
+    align-items: center;
   }
 
   .game-fb-btns {

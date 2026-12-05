@@ -753,60 +753,73 @@ export function createMiniGames(app) {
       const q = currentQuestion;
       const quality = lang === 'zh' ? q.target.qualityZh : q.target.qualityEn;
       return `
-        <div class="game-top-bar-prompt">
-          <p class="game-prompt">${hasPlayed || answered ? t.earPromptReady : t.earPrompt}</p>
-          <div class="game-audio-btns">
-            <button type="button" class="btn-primary ${!hasPlayed && !answered ? 'is-pulse' : ''}" id="game-play-ear">
-              ${hasPlayed || answered ? `🔊 ${t.replayStrum}` : `▶ ${t.playFirst}`}
-            </button>
+        <div class="game-split-stage">
+          <div class="game-side-box game-ear-box ${answered ? (lastResult?.correct ? 'is-ok' : 'is-err') : ''}">
             ${
-              hasPlayed || answered
-                ? `<button type="button" class="btn-secondary" id="game-hint-arp">🎵 ${t.hintArp}</button>`
-                : ''
+              answered
+                ? `
+                  <div class="game-ear-revealed">
+                    ${renderChordBoxSVG(q.target, inst, { compact: true, lowG, lang })}
+                    <div class="game-ear-reveal-name">${getChordName(q.target, lang)} · ${quality}</div>
+                  </div>
+                `
+                : `
+                  <div class="game-ear-mystery">
+                    <div class="game-ear-qmark" aria-hidden="true">🎧</div>
+                    <button type="button" class="btn-primary btn-sm ${!hasPlayed ? 'is-pulse' : ''}" id="game-play-ear">
+                      ${hasPlayed ? `🔊 ${t.replayStrum}` : `▶ ${t.playFirst}`}
+                    </button>
+                    ${
+                      hasPlayed
+                        ? `<button type="button" class="btn-secondary btn-sm" id="game-hint-arp">🎵 ${t.hintArp}</button>`
+                        : ''
+                    }
+                  </div>
+                `
             }
+          </div>
+
+          <div class="game-split-right">
+            <p class="game-prompt">${hasPlayed || answered ? t.earPromptReady : t.earPrompt}</p>
+            <div class="quiz-options-grid">
+              ${q.choices
+                .map((c) => {
+                  let cls = '';
+                  if (answered) {
+                    if (c.id === q.target.id) cls = 'is-correct';
+                    else if (c.id === q.chosenId) cls = 'is-wrong';
+                  }
+                  return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
+                    <span class="quiz-opt-name">${getChordName(c, lang)}</span>
+                    <span class="quiz-opt-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
+                  </button>`;
+                })
+                .join('')}
+            </div>
           </div>
         </div>
 
-        ${
-          answered && lastResult
-            ? `
-              <div class="game-reveal-card ${lastResult.correct ? 'is-ok' : 'is-err'}">
-                <div class="game-reveal-diagram">
-                  ${renderChordBoxSVG(q.target, inst, { compact: true, lowG, lang })}
-                </div>
-                <div class="game-reveal-body">
-                  <div class="game-reveal-status">
-                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${lastResult.answerLabel}</strong>（${quality}）`}
-                  </div>
-                  <div class="game-reveal-actions">
-                    ${
-                      !lastResult.correct && q.chosenChord
-                        ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">🔊 ${t.compareYours} ${getChordName(q.chosenChord, lang)}</button>
-                           <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.compareCorrect} ${getChordName(q.target, lang)}</button>`
-                        : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord}</button>`
-                    }
-                    <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
+        <div class="game-footer-slot ${answered && lastResult ? (lastResult.correct ? 'is-ok' : 'is-err') : 'is-idle'}">
+          ${
+            answered && lastResult
+              ? `
+                <div class="game-fb-text">
+                  <div class="game-fb-headline">
+                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${lastResult.answerLabel}</strong>`}
                   </div>
                 </div>
-              </div>
-            `
-            : ''
-        }
-
-        <div class="quiz-options-grid">
-          ${q.choices
-            .map((c) => {
-              let cls = '';
-              if (answered) {
-                if (c.id === q.target.id) cls = 'is-correct';
-                else if (c.id === q.chosenId) cls = 'is-wrong';
-              }
-              return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
-                <span class="quiz-opt-name">${getChordName(c, lang)}</span>
-                <span class="quiz-opt-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
-              </button>`;
-            })
-            .join('')}
+                <div class="game-fb-btns">
+                  ${
+                    !lastResult.correct && q.chosenChord
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">🔊 ${t.compareYours} ${getChordName(q.chosenChord, lang)}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.compareCorrect} ${getChordName(q.target, lang)}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord}</button>`
+                  }
+                  <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
+                </div>
+              `
+              : `<span class="game-footer-idle">${t.earFooterIdle}</span>`
+          }
         </div>
       `;
     }
@@ -815,31 +828,12 @@ export function createMiniGames(app) {
       const q = currentQuestion;
       const tip = lang === 'zh' ? q.target.tipZh : q.target.tipEn;
       return `
-        ${
-          answered && lastResult
-            ? `
-              <div class="game-feedback-rich ${lastResult.correct ? 'is-ok' : 'is-err'}">
-                <div class="game-fb-text">
-                  <div class="game-fb-headline">
-                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${lastResult.answerLabel}</strong>`}
-                  </div>
-                  ${tip ? `<div class="game-fb-tip">${tip}</div>` : ''}
-                </div>
-                <div class="game-fb-btns">
-                  <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord}</button>
-                  <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
-                </div>
-              </div>
-            `
-            : ''
-        }
-
-        <div class="game-chordread-split">
-          <div class="game-chart-stage">
+        <div class="game-split-stage">
+          <div class="game-side-box game-chart-stage">
             ${renderChordBoxSVG(q.target, inst, { showNotes: false, compact: false, lowG, lang })}
           </div>
 
-          <div class="game-chordread-right">
+          <div class="game-split-right">
             <p class="game-prompt">${t.chordReadPrompt}</p>
             <div class="quiz-options-grid">
               ${q.choices
@@ -858,6 +852,25 @@ export function createMiniGames(app) {
             </div>
           </div>
         </div>
+
+        <div class="game-footer-slot ${answered && lastResult ? (lastResult.correct ? 'is-ok' : 'is-err') : 'is-idle'}">
+          ${
+            answered && lastResult
+              ? `
+                <div class="game-fb-text">
+                  <div class="game-fb-headline">
+                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${lastResult.answerLabel}</strong>`}
+                  </div>
+                  ${tip ? `<div class="game-fb-tip">${tip}</div>` : ''}
+                </div>
+                <div class="game-fb-btns">
+                  <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">🔊 ${t.replayChord}</button>
+                  <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
+                </div>
+              `
+              : `<span class="game-footer-idle">${t.chordReadFooterIdle}</span>`
+          }
+        </div>
       `;
     }
 
@@ -867,7 +880,6 @@ export function createMiniGames(app) {
     let highlightTargets = [];
 
     if (q.findAll && !answered) {
-      // Progressive green dots as player finds each spot in Find-All mode
       for (const p of q.foundPositions) {
         highlightTargets.push({
           stringIndex: p.stringIndex,
@@ -920,35 +932,12 @@ export function createMiniGames(app) {
         : '';
 
     return `
-      <div class="game-fret-header">
-        <p class="game-prompt">
-          ${promptPrefix}
-          <strong class="target-note-badge">${q.targetNote}</strong>
-          ${t.fretFindSuffix}
-          ${progressPill}
-        </p>
-        ${
-          answered && lastResult
-            ? `
-              <div class="game-feedback-rich ${lastResult.correct ? 'is-ok' : 'is-err'}">
-                <div class="game-fb-text">
-                  <div class="game-fb-headline">
-                    ${
-                      lastResult.correct
-                        ? `✓ ${lastResult.foundAll ? t.correctAllMsg : t.correctMsg}`
-                        : `✕ ${t.wrongFretPicked} <strong>${lastResult.clickedNote}</strong> · ${t.wrongFretCorrectShown}`
-                    }
-                  </div>
-                  ${deductionTip ? `<div class="game-fb-tip">💡 ${t.deduceTipPrefix}${deductionTip}</div>` : ''}
-                </div>
-                <div class="game-fb-btns">
-                  <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
-                </div>
-              </div>
-            `
-            : `<p class="game-sub-hint">${t.fretFindHintSub}</p>`
-        }
-      </div>
+      <p class="game-prompt">
+        ${promptPrefix}
+        <strong class="target-note-badge">${q.targetNote}</strong>
+        ${t.fretFindSuffix}
+        ${progressPill}
+      </p>
 
       <div class="fretboard-scroll game-fretboard-wrap ${range <= 5 ? 'is-compact-neck' : ''}">
         ${renderHorizontalFretboardSVG({
@@ -960,6 +949,28 @@ export function createMiniGames(app) {
           lang,
           highlightTargets,
         })}
+      </div>
+
+      <div class="game-footer-slot ${answered && lastResult ? (lastResult.correct ? 'is-ok' : 'is-err') : 'is-idle'}">
+        ${
+          answered && lastResult
+            ? `
+              <div class="game-fb-text">
+                <div class="game-fb-headline">
+                  ${
+                    lastResult.correct
+                      ? `✓ ${lastResult.foundAll ? t.correctAllMsg : t.correctMsg}`
+                      : `✕ ${t.wrongFretPicked} <strong>${lastResult.clickedNote}</strong> · ${t.wrongFretCorrectShown}`
+                  }
+                </div>
+                ${deductionTip ? `<div class="game-fb-tip">💡 ${t.deduceTipPrefix}${deductionTip}</div>` : ''}
+              </div>
+              <div class="game-fb-btns">
+                <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
+              </div>
+            `
+            : `<span class="game-footer-idle">${t.fretFindHintSub}</span>`
+        }
       </div>
     `;
   }
