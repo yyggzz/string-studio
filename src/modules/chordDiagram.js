@@ -198,8 +198,8 @@ export function renderHorizontalFretboardSVG({
     const gauge = instrumentId === 'guitar' ? 3.0 - s * 0.36 : 2.1 - s * 0.16;
     const isMuted = activeChord && activeChord.frets[s] < 0;
     svg += `<line x1="${nutX - 4}" y1="${y}" x2="${stringEndX}" y2="${y}" stroke-width="${gauge.toFixed(2)}" class="fb-string ${isMuted ? 'is-muted' : ''}" data-string-line="${s}" />`;
-    svg += `<rect x="6" y="${y - 12}" width="52" height="24" rx="7" class="fb-open-btn" />`;
-    svg += `<text x="32" y="${y + 4.5}" text-anchor="middle" class="fb-tuning-label">${tuning[s].note}${tuning[s].octave}</text>`;
+    svg += `<rect x="6" y="${y - 12}" width="52" height="24" rx="7" class="fb-open-btn" pointer-events="none" />`;
+    svg += `<text x="32" y="${y + 4.5}" text-anchor="middle" class="fb-tuning-label" pointer-events="none">${tuning[s].note}${tuning[s].octave}</text>`;
   }
 
   // Active chord open/muted indicators & finger dots
@@ -212,15 +212,15 @@ export function renderHorizontalFretboardSVG({
       const isRoot = fret >= 0 && noteInfo.note === activeChord.root;
 
       if (fret < 0) {
-        svg += `<text x="${nutX - 18}" y="${y + 5}" text-anchor="middle" class="fb-muted-x">×</text>`;
+        svg += `<text x="${nutX - 18}" y="${y + 5}" text-anchor="middle" class="fb-muted-x" pointer-events="none">×</text>`;
       } else if (fret === 0) {
-        svg += `<circle cx="${nutX - 18}" cy="${y}" r="9.5" class="${isRoot ? 'fb-open-root' : 'fb-open-o'}" />`;
-        svg += `<text x="${nutX - 18}" y="${y + 4}" text-anchor="middle" class="fb-open-text">${showNotes ? noteInfo.note : 'O'}</text>`;
+        svg += `<circle cx="${nutX - 18}" cy="${y}" r="9.5" class="${isRoot ? 'fb-open-root' : 'fb-open-o'}" pointer-events="none" />`;
+        svg += `<text x="${nutX - 18}" y="${y + 4}" text-anchor="middle" class="fb-open-text" pointer-events="none">${showNotes ? noteInfo.note : 'O'}</text>`;
       } else if (fret <= fretsCount) {
         const cx = (fretXs[fret - 1] + fretXs[fret]) / 2;
         const label = showNotes ? noteInfo.note : finger > 0 ? String(finger) : '●';
-        svg += `<circle cx="${cx}" cy="${y}" r="12.5" class="${isRoot ? 'fb-dot-root' : 'fb-dot'}" />`;
-        svg += `<text x="${cx}" y="${y + 4.5}" text-anchor="middle" class="fb-dot-text">${label}</text>`;
+        svg += `<circle cx="${cx}" cy="${y}" r="12.5" class="${isRoot ? 'fb-dot-root' : 'fb-dot'}" pointer-events="none" />`;
+        svg += `<text x="${cx}" y="${y + 4.5}" text-anchor="middle" class="fb-dot-text" pointer-events="none">${label}</text>`;
       }
     }
   }
@@ -245,8 +245,8 @@ export function renderHorizontalFretboardSVG({
             ? 'fb-game-target is-ok-soft'
             : 'fb-game-target';
     const r = variant === 'ok-soft' ? 12 : 14;
-    svg += `<circle cx="${cx}" cy="${y}" r="${r}" class="${cls}" />`;
-    svg += `<text x="${cx}" y="${y + 4.5}" text-anchor="middle" class="fb-dot-text">${revealNote || '?'}</text>`;
+    svg += `<circle cx="${cx}" cy="${y}" r="${r}" class="${cls}" pointer-events="none" />`;
+    svg += `<text x="${cx}" y="${y + 4.5}" text-anchor="middle" class="fb-dot-text" pointer-events="none">${revealNote || '?'}</text>`;
   }
 
   // Clickable transparent hit targets for every string & fret (0..maxClickableFret)
@@ -256,10 +256,13 @@ export function renderHorizontalFretboardSVG({
     for (let s = 0; s < numStrings; s++) {
       const y = stringY(s);
       const midiBase = tuning[s].midi;
+      const strNum = tuning[s].stringNum;
 
       // Left open-string hit zone covering both the tuning button and O/X slot
       const openNote = midiToNoteName(midiBase);
-      svg += `<g class="fb-hit-zone fb-hit-open" data-zone="fret" data-string="${s}" data-fret="0" data-midi="${midiBase}" data-note="${openNote.note}" data-cx="${nutX - 18}" data-cy="${y}">
+      const openAria =
+        lang === 'en' ? `String ${strNum} Open ${openNote.full}` : `${strNum}弦 空弦 ${openNote.full}`;
+      svg += `<g class="fb-hit-zone fb-hit-open" role="button" tabindex="0" aria-label="${openAria}" data-zone="fret" data-string="${s}" data-fret="0" data-midi="${midiBase}" data-note="${openNote.note}" data-cx="${nutX - 18}" data-cy="${y}">
         <rect x="4" y="${y - rowGap / 2}" width="${nutX - 8}" height="${rowGap}" rx="6" fill="transparent" />
       </g>`;
 
@@ -269,7 +272,9 @@ export function renderHorizontalFretboardSVG({
         const cx = (x0 + fretXs[f]) / 2;
         const midi = midiBase + f;
         const noteInfo = midiToNoteName(midi);
-        svg += `<g class="fb-hit-zone" data-zone="fret" data-string="${s}" data-fret="${f}" data-midi="${midi}" data-note="${noteInfo.note}" data-cx="${cx.toFixed(1)}" data-cy="${y}">
+        const fretAria =
+          lang === 'en' ? `String ${strNum} Fret ${f} ${noteInfo.full}` : `${strNum}弦 ${f}品 ${noteInfo.full}`;
+        svg += `<g class="fb-hit-zone" role="button" tabindex="0" aria-label="${fretAria}" data-zone="fret" data-string="${s}" data-fret="${f}" data-midi="${midi}" data-note="${noteInfo.note}" data-cx="${cx.toFixed(1)}" data-cy="${y}">
           <rect x="${x0}" y="${y - rowGap / 2}" width="${w}" height="${rowGap}" fill="transparent" />
         </g>`;
       }

@@ -412,5 +412,9 @@ export function createMetronomeView(app) {
   return {
     render,
     stop,
+    togglePlay() {
+      if (isRunning) stop();
+      else start();
+    },
   };
 }

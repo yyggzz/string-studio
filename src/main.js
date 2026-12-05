@@ -13,6 +13,7 @@ import { createTunerView } from './modules/tunerView.js';
 import { createMetronomeView } from './modules/metronomeView.js';
 
 const PROGRESS_KEY = 'fretflow_progress_v1';
+const PREFS_KEY = 'fretflow_prefs_v1';
 
 function loadProgress() {
   try {
@@ -22,6 +23,40 @@ function loadProgress() {
     // ignore
   }
   return { xp: 0, streakDays: 1, lastDate: todayKey() };
+}
+
+function loadPrefs() {
+  const defaults = { lang: 'zh', instrument: 'guitar', lowG: false, volume: 0.78 };
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    const vol = Number(parsed.volume);
+    return {
+      lang: parsed.lang === 'en' ? 'en' : 'zh',
+      instrument: parsed.instrument === 'ukulele' ? 'ukulele' : 'guitar',
+      lowG: Boolean(parsed.lowG),
+      volume: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : defaults.volume,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePrefs(state) {
+  try {
+    localStorage.setItem(
+      PREFS_KEY,
+      JSON.stringify({
+        lang: state.lang,
+        instrument: state.instrument,
+        lowG: state.lowG,
+        volume: state.volume,
+      })
+    );
+  } catch {
+    // ignore
+  }
 }
 
 function todayKey() {
@@ -55,18 +90,47 @@ function isDevEnvironment() {
   }
 }
 
+function parseTabFromHash(visibleTabs) {
+  try {
+    const raw = (window.location.hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+    return visibleTabs.includes(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function speakerIconSvg(muted) {
+  if (muted) {
+    return `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="3.5 7.5 7.5 7.5 11.5 4.2 11.5 15.8 7.5 12.5 3.5 12.5" fill="currentColor" stroke="none"></polygon>
+      <line x1="14.2" y1="7.5" x2="18.2" y2="12.5"></line>
+      <line x1="18.2" y1="7.5" x2="14.2" y2="12.5"></line>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <polygon points="3.5 7.5 7.5 7.5 11.5 4.2 11.5 15.8 7.5 12.5 3.5 12.5" fill="currentColor" stroke="none"></polygon>
+    <path d="M14.2 7.2a3.8 3.8 0 0 1 0 5.6"></path>
+    <path d="M16.6 4.8a7 7 0 0 1 0 10.4"></path>
+  </svg>`;
+}
+
 export function initStudio(mountEl) {
   const isDev = isDevEnvironment();
   const visibleTabs = ['fretboard', 'practice', 'tuner', 'metronome', 'games'];
 
   const progress = loadProgress();
+  const prefs = loadPrefs();
+  const initialHashTab = parseTabFromHash(visibleTabs);
+  let lastNonZeroVolume = prefs.volume > 0 ? prefs.volume : 0.78;
+  let mobilePopoverOpen = false;
+
   const state = {
     isDev,
-    lang: 'zh',
-    instrument: 'guitar', // 'guitar' | 'ukulele'
-    lowG: false,
-    activeTab: 'fretboard',
-    volume: 0.78,
+    lang: prefs.lang,
+    instrument: prefs.instrument, // 'guitar' | 'ukulele'
+    lowG: prefs.lowG,
+    activeTab: initialHashTab || 'fretboard',
+    volume: prefs.volume,
     progress,
   };
 
@@ -90,10 +154,12 @@ export function initStudio(mountEl) {
       }
       state.progress.xp += xpGain;
       saveProgress(state.progress);
-      const xpEl = mountEl.querySelector('#hdr-xp-val');
-      const stEl = mountEl.querySelector('#hdr-streak-val');
-      if (xpEl) xpEl.textContent = String(state.progress.xp);
-      if (stEl) stEl.textContent = String(state.progress.streakDays);
+      mountEl.querySelectorAll('#hdr-xp-val, #mob-xp-val').forEach((el) => {
+        el.textContent = String(state.progress.xp);
+      });
+      mountEl.querySelectorAll('#hdr-streak-val, #mob-streak-val').forEach((el) => {
+        el.textContent = String(state.progress.streakDays);
+      });
     },
   };
 
@@ -109,6 +175,84 @@ export function initStudio(mountEl) {
     Object.values(views).forEach((v) => v.stop && v.stop());
   }
 
+  function syncVolumeUI() {
+    const t = app.t();
+    const muted = state.volume <= 0.001;
+    const pct = Math.round(state.volume * 100);
+    const muteLabel = muted ? t.unmute : t.mute;
+
+    const desktopSlider = mountEl.querySelector('#hdr-volume');
+    const mobileSlider = mountEl.querySelector('#mobile-volume-slider');
+    const mobilePct = mountEl.querySelector('#mobile-volume-pct');
+    if (desktopSlider && Number(desktopSlider.value) !== pct) desktopSlider.value = String(pct);
+    if (mobileSlider && Number(mobileSlider.value) !== pct) mobileSlider.value = String(pct);
+    if (mobilePct) mobilePct.textContent = `${pct}%`;
+
+    mountEl.querySelectorAll('#btn-vol-mute, #btn-mobile-mute').forEach((btn) => {
+      btn.innerHTML = speakerIconSvg(muted);
+      btn.classList.toggle('is-muted', muted);
+      btn.setAttribute('aria-label', muteLabel);
+      btn.setAttribute('title', muteLabel);
+    });
+
+    const mobileTrigger = mountEl.querySelector('#btn-mobile-audio');
+    if (mobileTrigger) {
+      mobileTrigger.innerHTML = speakerIconSvg(muted);
+      mobileTrigger.classList.toggle('is-muted', muted);
+    }
+  }
+
+  function setVolume(nextVol) {
+    const clamped = Math.max(0, Math.min(1, Number(nextVol) || 0));
+    state.volume = clamped;
+    if (clamped > 0.01) lastNonZeroVolume = clamped;
+    synth.setVolume(clamped);
+    savePrefs(state);
+    syncVolumeUI();
+  }
+
+  function toggleMute() {
+    if (state.volume > 0.001) {
+      lastNonZeroVolume = state.volume;
+      setVolume(0);
+    } else {
+      setVolume(lastNonZeroVolume || 0.78);
+    }
+  }
+
+  function setMobilePopover(open) {
+    mobilePopoverOpen = open;
+    const pop = mountEl.querySelector('#mobile-audio-popover');
+    const btn = mountEl.querySelector('#btn-mobile-audio');
+    if (pop) pop.hidden = !open;
+    if (btn) {
+      btn.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    }
+  }
+
+  function setActiveTab(nextTab, { updateHash = true } = {}) {
+    if (!visibleTabs.includes(nextTab) || nextTab === state.activeTab) return;
+    stopAllActive();
+    setMobilePopover(false);
+    state.activeTab = nextTab;
+    mountEl.querySelectorAll('[data-tab]').forEach((el) => {
+      el.classList.toggle('is-active', el.dataset.tab === nextTab);
+    });
+    if (updateHash) {
+      const targetHash = `#/${nextTab}`;
+      if (window.location.hash !== targetHash) {
+        try {
+          window.history.pushState(null, '', targetHash);
+        } catch {
+          window.location.hash = targetHash;
+        }
+      }
+    }
+    renderActiveTab();
+    window.scrollTo({ top: 0 });
+  }
+
   const TAB_ICONS = {
     fretboard: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/></svg>`,
     practice: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
@@ -119,6 +263,11 @@ export function initStudio(mountEl) {
 
   function renderShell() {
     const t = app.t();
+    const isMuted = state.volume <= 0.001;
+    const volPct = Math.round(state.volume * 100);
+    const muteLabel = isMuted ? t.unmute : t.mute;
+    mobilePopoverOpen = false;
+
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
     document.title = `${isDev ? '[DEV] ' : ''}${t.appName} — ${t.appSubtitle}`;
 
@@ -149,10 +298,12 @@ export function initStudio(mountEl) {
                 : ''
             }
 
-            <label class="vol-control" title="${t.volume}">
-              <span aria-hidden="true">🔊</span>
-              <input type="range" id="hdr-volume" min="0" max="100" value="${Math.round(state.volume * 100)}" />
-            </label>
+            <div class="vol-control" title="${t.volume}">
+              <button type="button" class="vol-icon-btn ${isMuted ? 'is-muted' : ''}" id="btn-vol-mute" title="${muteLabel}" aria-label="${muteLabel}">
+                ${speakerIconSvg(isMuted)}
+              </button>
+              <input type="range" id="hdr-volume" min="0" max="100" value="${volPct}" aria-label="${t.volume}" />
+            </div>
 
             <div class="streak-badge" title="${t.streakUnit}">
               🔥 <strong id="hdr-streak-val">${state.progress.streakDays}</strong>
@@ -160,7 +311,26 @@ export function initStudio(mountEl) {
               ⭐ <strong id="hdr-xp-val">${state.progress.xp}</strong> <span class="badge-unit">${t.xpUnit}</span>
             </div>
 
+            <button type="button" class="mobile-tools-btn ${isMuted ? 'is-muted' : ''}" id="btn-mobile-audio" aria-label="${t.audioPanel}" title="${t.audioPanel}" aria-expanded="false" aria-controls="mobile-audio-popover">
+              ${speakerIconSvg(isMuted)}
+            </button>
+
             <button type="button" class="lang-btn" id="btn-lang-toggle">${state.lang === 'zh' ? 'EN' : '中文'}</button>
+          </div>
+        </div>
+
+        <div class="mobile-audio-popover" id="mobile-audio-popover" hidden>
+          <div class="mobile-popover-row">
+            <button type="button" class="vol-icon-btn ${isMuted ? 'is-muted' : ''}" id="btn-mobile-mute" title="${muteLabel}" aria-label="${muteLabel}">
+              ${speakerIconSvg(isMuted)}
+            </button>
+            <input type="range" class="mobile-vol-slider" id="mobile-volume-slider" min="0" max="100" value="${volPct}" aria-label="${t.volume}" />
+            <span class="mobile-vol-pct" id="mobile-volume-pct">${volPct}%</span>
+          </div>
+          <div class="mobile-popover-stats">
+            <span>🔥 <strong id="mob-streak-val">${state.progress.streakDays}</strong> ${t.streakUnit}</span>
+            <span class="badge-sep">·</span>
+            <span>⭐ <strong id="mob-xp-val">${state.progress.xp}</strong> ${t.xpUnit}</span>
           </div>
         </div>
 
@@ -231,6 +401,7 @@ export function initStudio(mountEl) {
       if (state.instrument === 'guitar') return;
       stopAllActive();
       state.instrument = 'guitar';
+      savePrefs(state);
       views.games.resetOnInstrumentChange();
       renderShell();
     });
@@ -239,37 +410,47 @@ export function initStudio(mountEl) {
       if (state.instrument === 'ukulele') return;
       stopAllActive();
       state.instrument = 'ukulele';
+      savePrefs(state);
       views.games.resetOnInstrumentChange();
       renderShell();
     });
 
     mountEl.querySelector('#chk-lowg')?.addEventListener('change', (e) => {
       state.lowG = e.target.checked;
+      savePrefs(state);
       renderActiveTab();
     });
 
+    mountEl.querySelector('#btn-vol-mute')?.addEventListener('click', toggleMute);
+    mountEl.querySelector('#btn-mobile-mute')?.addEventListener('click', toggleMute);
+
     mountEl.querySelector('#hdr-volume')?.addEventListener('input', (e) => {
-      state.volume = Number(e.target.value) / 100;
-      synth.setVolume(state.volume);
+      setVolume(Number(e.target.value) / 100);
+    });
+
+    mountEl.querySelector('#mobile-volume-slider')?.addEventListener('input', (e) => {
+      setVolume(Number(e.target.value) / 100);
+    });
+
+    mountEl.querySelector('#btn-mobile-audio')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMobilePopover(!mobilePopoverOpen);
+    });
+
+    mountEl.querySelector('#mobile-audio-popover')?.addEventListener('click', (e) => {
+      e.stopPropagation();
     });
 
     mountEl.querySelector('#btn-lang-toggle')?.addEventListener('click', () => {
       stopAllActive();
       state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      savePrefs(state);
       renderShell();
     });
 
     mountEl.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextTab = btn.dataset.tab;
-        if (nextTab === state.activeTab) return;
-        stopAllActive();
-        state.activeTab = nextTab;
-        mountEl.querySelectorAll('[data-tab]').forEach((el) => {
-          el.classList.toggle('is-active', el.dataset.tab === nextTab);
-        });
-        renderActiveTab();
-        window.scrollTo({ top: 0 });
+        setActiveTab(btn.dataset.tab, { updateHash: true });
       });
     });
 
@@ -282,10 +463,56 @@ export function initStudio(mountEl) {
     views[state.activeTab].render(host);
   }
 
+  // Close mobile audio popover on outside click
+  document.addEventListener('click', () => {
+    if (mobilePopoverOpen) setMobilePopover(false);
+  });
+
+  // URL hash routing sync (Browser Back / Forward & direct links)
+  const syncTabFromHash = () => {
+    const hashTab = parseTabFromHash(visibleTabs) || 'fretboard';
+    setActiveTab(hashTab, { updateHash: false });
+  };
+  window.addEventListener('hashchange', syncTabFromHash);
+  window.addEventListener('popstate', syncTabFromHash);
+
+  // Global keyboard shortcuts: Space play/stop for Rhythm & Metronome, Escape closes popover
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobilePopoverOpen) {
+      setMobilePopover(false);
+      return;
+    }
+    if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const activeEl = document.activeElement;
+    const tag = activeEl?.tagName;
+    if (
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      activeEl?.isContentEditable ||
+      (tag === 'INPUT' && activeEl.type !== 'range' && activeEl.type !== 'checkbox')
+    ) {
+      return;
+    }
+    const activeView = views[state.activeTab];
+    if (activeView && typeof activeView.togglePlay === 'function') {
+      e.preventDefault();
+      activeView.togglePlay();
+    }
+  });
+
   renderShell();
 }
 
 const appRoot = document.getElementById('app');
 if (appRoot) {
   initStudio(appRoot);
+}
+
+// Register lightweight offline-capable PWA Service Worker
+if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // ignore registration errors in unsupported/private contexts
+    });
+  });
 }

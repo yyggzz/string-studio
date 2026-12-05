@@ -1002,8 +1002,10 @@ export function createMiniGames(app) {
           <h2 class="section-title">${t.title}</h2>
           <p class="section-subtitle">${t.subtitle}</p>
         </div>
-        <div class="game-best-pill" title="${t.bestStreak}">
-          🏆 <span>${t.bestStreak}</span> <strong>${stats.bestStreak}</strong>
+        <div class="game-best-pill" title="${t.currentStreak} · ${t.bestStreak}">
+          🔥 <span>${t.currentStreak}</span> <strong id="game-streak-val">${stats.currentStreak}</strong>
+          <span class="badge-sep">·</span>
+          🏆 <span>${t.bestStreakShort}</span> <strong id="game-best-val">${stats.bestStreak}</strong>
         </div>
       </div>
 
@@ -1062,7 +1064,6 @@ export function createMiniGames(app) {
             ${reviewQueue ? `<span class="game-review-chip">${t.reviewTag}</span>` : ''}
             <span class="game-q-counter">${Math.min(roundIndex + 1, roundTotal)} / ${roundTotal}</span>
             <div class="game-dots-bar" aria-label="Round progress">${renderProgressDots()}</div>
-            <span class="game-hud-stat" title="${t.streak}">🔥 <strong>${stats.currentStreak}</strong></span>
             <span class="game-hud-stat is-score">✓ <strong>${correctSoFar}</strong></span>
             ${
               roundResults.length > 0 && !roundComplete
@@ -1207,15 +1208,22 @@ export function createMiniGames(app) {
       }
     }
 
-    // Fretboard clicks
+    // Fretboard clicks & keyboard activation
     if (mode === 'fretFind' && !roundComplete && !answered) {
       container.querySelectorAll('.fb-hit-zone').forEach((zone) => {
-        zone.addEventListener('click', () => {
+        const triggerFretPick = () => {
           const midi = Number(zone.dataset.midi);
           const note = zone.dataset.note;
           const stringIndex = Number(zone.dataset.string);
           const fret = Number(zone.dataset.fret);
           submitFretAnswer(stringIndex, fret, midi, note, container);
+        };
+        zone.addEventListener('click', triggerFretPick);
+        zone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerFretPick();
+          }
         });
       });
     }

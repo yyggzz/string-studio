@@ -125,27 +125,44 @@ export function createFretboardView(app) {
         })
         .join('');
 
+    const escapeHtml = (str) =>
+      String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
     const renderSavedCustomButtons = (items) =>
       items
         .map((c) => {
           const isActive = viewMode === 'chord' && activeChord && activeChord.id === c.id;
-          return `<div class="chord-chip-wrap">
-            <button type="button" class="chord-chip ${isActive ? 'is-active' : ''}" data-chord-id="${c.id}">
-              <span class="chord-chip-name">${c.name}</span>
-              <span class="chord-chip-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
+          const safeName = escapeHtml(c.name);
+          const safeSub = escapeHtml(lang === 'zh' ? c.qualityZh : c.qualityEn);
+          return `<div class="chord-chip-wrap ${isActive ? 'is-active-wrap' : ''}">
+            <button type="button" class="chord-chip ${isActive ? 'is-active' : ''}" data-chord-id="${c.id}" title="${safeName}">
+              <span class="chord-chip-name">${safeName}</span>
+              <span class="chord-chip-sub">${safeSub}</span>
             </button>
-            <button type="button" class="chord-chip-del" data-del-custom="${c.id}" title="Delete" aria-label="Delete">×</button>
+            <button type="button" class="chord-chip-del" data-del-custom="${c.id}" title="${t.delete}" aria-label="${t.delete}">×</button>
           </div>`;
         })
         .join('');
 
     const defaultHint = viewMode === 'custom' ? t.customHint : t.openStringHint;
     const detectedNotesStr = activeChord?.detected?.notes?.length ? activeChord.detected.notes.join(' · ') : '—';
+    const isCustomEmpty = viewMode === 'custom' && Boolean(activeChord?.detected?.empty);
 
     const formatChordTitle = (rawName) => {
-      const m = String(rawName || '').match(/^(.+?)\s*\((.+?)\)$/);
-      if (!m) return `<div class="chord-big-title">${rawName}</div>`;
-      return `<div class="chord-title-row"><span class="chord-big-title">${m[1]}</span><span class="chord-title-badge">${m[2]}</span></div>`;
+      const text = String(rawName || '');
+      const m = text.match(/^(.+?)\s*\((.+?)\)$/);
+      if (!m) {
+        const sizeCls = text.length > 14 ? 'is-very-long' : text.length > 8 ? 'is-long' : '';
+        const safe = escapeHtml(text);
+        return `<div class="chord-big-title ${sizeCls}" title="${safe}">${safe}</div>`;
+      }
+      const mainText = m[1];
+      const sizeCls = mainText.length > 14 ? 'is-very-long' : mainText.length > 8 ? 'is-long' : '';
+      return `<div class="chord-title-row" title="${escapeHtml(text)}"><span class="chord-big-title ${sizeCls}">${escapeHtml(mainText)}</span><span class="chord-title-badge">${escapeHtml(m[2])}</span></div>`;
     };
 
     container.innerHTML = `
@@ -155,8 +172,8 @@ export function createFretboardView(app) {
           <p class="section-subtitle">${t.subtitle}</p>
         </div>
         <div class="toolbar-pills">
-          <button type="button" class="btn-pill ${!showNotes ? 'is-active' : ''}" id="fb-mode-fingers">${t.showFingers}</button>
-          <button type="button" class="btn-pill ${showNotes ? 'is-active' : ''}" id="fb-mode-notes">${t.showNotes}</button>
+          <button type="button" class="btn-pill ${viewMode === 'chord' && !showNotes ? 'is-active' : ''}" id="fb-mode-fingers">${t.showFingers}</button>
+          <button type="button" class="btn-pill ${viewMode === 'chord' && showNotes ? 'is-active' : ''}" id="fb-mode-notes">${t.showNotes}</button>
           <button type="button" class="btn-pill ${viewMode === 'custom' ? 'is-active' : ''}" id="fb-mode-custom">✦ ${t.customMode}</button>
           <button type="button" class="btn-pill ${viewMode === 'free' ? 'is-active' : ''}" id="fb-mode-free">${t.clearFret}</button>
         </div>
@@ -221,8 +238,9 @@ export function createFretboardView(app) {
                   </div>
                   <div class="custom-save-row">
                     <input type="text" id="fb-custom-name" class="text-input" placeholder="${t.customNamePlaceholder}" maxlength="20" />
-                    <button type="button" class="btn-primary" id="fb-custom-save">${t.saveCustom}</button>
+                    <button type="button" class="btn-primary" id="fb-custom-save" ${isCustomEmpty ? 'disabled' : ''}>${t.saveCustom}</button>
                   </div>
+                  ${isCustomEmpty ? `<div class="custom-save-warn" role="alert">${t.allMutedWarning}</div>` : ''}
                 </div>
               `
               : activeChord
@@ -405,10 +423,12 @@ export function createFretboardView(app) {
     // Bind mode toggles
     container.querySelector('#fb-mode-fingers')?.addEventListener('click', () => {
       showNotes = false;
+      if (viewMode !== 'chord') viewMode = 'chord';
       render(container);
     });
     container.querySelector('#fb-mode-notes')?.addEventListener('click', () => {
       showNotes = true;
+      if (viewMode !== 'chord') viewMode = 'chord';
       render(container);
     });
     container.querySelector('#fb-mode-free')?.addEventListener('click', () => {
@@ -443,7 +463,7 @@ export function createFretboardView(app) {
       lastPluckedLabel = '';
       render(container);
     });
-    container.querySelector('#fb-custom-save')?.addEventListener('click', () => {
+    const saveCustomDraft = () => {
       const draft = buildCustomChordObj(inst);
       if (draft.detected.empty) return;
       const input = container.querySelector('#fb-custom-name');
@@ -468,6 +488,13 @@ export function createFretboardView(app) {
       viewMode = 'chord';
       lastPluckedLabel = '';
       render(container);
+    };
+    container.querySelector('#fb-custom-save')?.addEventListener('click', saveCustomDraft);
+    container.querySelector('#fb-custom-name')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveCustomDraft();
+      }
     });
 
     // Delete saved custom chord
@@ -718,6 +745,40 @@ export function createFretboardView(app) {
             // ignore
           }
         }
+      });
+
+      zone.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        const stringIdx = Number(zone.dataset.string);
+        const startFret = Number(zone.dataset.fret);
+        const startMidi = Number(zone.dataset.midi);
+        const displayString = totalStrings - stringIdx;
+        if (viewMode === 'custom') {
+          const curFret = customFretsByInst[inst][stringIdx];
+          const nextFret = startFret === 0 ? (curFret === 0 ? -1 : 0) : curFret === startFret ? 0 : startFret;
+          customFretsByInst[inst][stringIdx] = nextFret;
+          if (nextFret >= 0) {
+            app.synth.playNoteMidi(tuning[stringIdx].midi + nextFret, inst, 0, 0.85);
+          }
+          const updated = buildCustomChordObj(inst);
+          lastPluckedLabel =
+            lang === 'zh'
+              ? `已更新 ${displayString}弦 → 识别和弦：${updated.name}（${updated.qualityZh}）`
+              : `Updated String ${displayString} → Detected: ${updated.name} (${updated.qualityEn})`;
+          render(container);
+          return;
+        }
+        const info = midiToNoteName(startMidi);
+        app.synth.playNoteMidi(startMidi, inst, 0, 0.86);
+        vibrateString(stringIdx);
+        drawSlideOverlay(stringIdx, startFret, startFret, info.note);
+        setHint(
+          lang === 'zh'
+            ? `指板单音：${displayString}弦 ${startFret === 0 ? '空弦' : `${startFret}品`} → ${info.full}`
+            : `Fret Note: String ${displayString}, ${startFret === 0 ? 'Open' : `Fret ${startFret}`} → ${info.full}`
+        );
+        app.recordPractice(1);
       });
     });
 

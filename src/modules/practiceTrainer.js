@@ -446,7 +446,7 @@ export function createPracticeTrainer(app) {
           <div class="pt-track-section">
             ${buildBeatGroupsHtml(pattern, activeSlots, t)}
             <div class="pt-track-foot">
-              <span class="pattern-desc">${lang === 'zh' ? pattern.descZh : pattern.descEn}</span>
+              <span class="pattern-desc">${isCustomPattern ? t.customPatternDesc : lang === 'zh' ? pattern.descZh : pattern.descEn}</span>
               <span class="pt-edit-tip">${t.clickBeatHint}</span>
             </div>
           </div>
@@ -771,6 +771,10 @@ export function createPracticeTrainer(app) {
   return {
     render,
     stop,
+    togglePlay() {
+      if (isPlaying) stop();
+      else start();
+    },
     applyConfig({ chords, bars, bpm, patternId } = {}) {
       stop();
       const cfg = getCfg();

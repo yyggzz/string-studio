@@ -66,7 +66,7 @@ export function createTunerView(app) {
         noteEl.textContent = '--';
         noteEl.classList.remove('is-intune');
       }
-      if (hzEl) hzEl.textContent = '440.0 Hz';
+      if (hzEl) hzEl.textContent = app.t().tuner.refPitchIdle;
       if (verdict) delete verdict.dataset.locked;
       updateStatusUI();
       updateLevelMeter(0);
@@ -312,7 +312,7 @@ export function createTunerView(app) {
 
           <div class="tuner-readout">
             <div class="tuner-note-big" id="tuner-note-display">--</div>
-            <div class="tuner-hz" id="tuner-hz-display">440.0 Hz</div>
+            <div class="tuner-hz" id="tuner-hz-display">${t.refPitchIdle}</div>
             <div class="tuner-verdict-pill is-idle" id="tuner-tune-verdict">${micActive ? t.listening : t.micIdle}</div>
           </div>
 
