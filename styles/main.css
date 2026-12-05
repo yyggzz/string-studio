@@ -1798,11 +1798,15 @@ input {
 }
 
 /* Tab 5: Ear & Fretboard Mini-Games */
+.game-section-header {
+  margin-bottom: -4px;
+}
+
 .game-best-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 6px 13px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1826,8 +1830,8 @@ input {
 .game-mode-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 13px 16px;
+  gap: 10px;
+  padding: 10px 14px;
   border-radius: var(--radius-lg);
   border: 1.5px solid var(--border);
   background: var(--surface);
@@ -1844,17 +1848,17 @@ input {
 .game-mode-card.is-active {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 0 2px 10px rgba(184, 92, 40, 0.1);
+  box-shadow: 0 2px 8px rgba(184, 92, 40, 0.1);
 }
 
 .game-mode-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: var(--surface-subtle);
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: 17px;
   flex-shrink: 0;
 }
 
@@ -1870,10 +1874,10 @@ input {
 }
 
 .game-mode-copy strong {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--fg);
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .game-mode-card.is-active .game-mode-copy strong {
@@ -1881,9 +1885,9 @@ input {
 }
 
 .game-mode-copy span {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--fg-muted);
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .game-mode-best {
@@ -1914,15 +1918,15 @@ input {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
-  padding: 12px 18px;
+  gap: 8px 14px;
+  padding: 9px 16px;
   background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
 }
 
 .game-pool-strip {
-  padding: 7px 18px;
-  font-size: 12px;
+  padding: 5px 16px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--fg-muted);
   background: rgba(250, 247, 242, 0.55);
@@ -1958,7 +1962,7 @@ input {
   color: var(--fg-muted);
   font-size: 12px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 3.5px 10px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -1977,7 +1981,7 @@ input {
 .game-progress-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 
@@ -2004,8 +2008,8 @@ input {
 }
 
 .game-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   background: var(--border);
   transition: background 0.15s ease, transform 0.15s ease;
@@ -2045,7 +2049,7 @@ input {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  padding: 3px 6px;
+  padding: 2px 6px;
   border-radius: 6px;
 }
 
@@ -2058,97 +2062,137 @@ input {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
   text-align: center;
-  padding: 24px 20px 26px;
+  padding: 16px 20px 18px;
+}
+
+.game-top-bar-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
 }
 
 .game-prompt {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--fg);
 }
 
 .game-sub-hint {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--fg-muted);
 }
 
 .target-note-badge {
   display: inline-block;
-  margin: 0 6px;
-  padding: 2px 13px;
-  border-radius: 9px;
+  margin: 0 5px;
+  padding: 1px 11px;
+  border-radius: 8px;
   background: var(--accent);
   color: var(--accent-fg);
-  font-size: 20px;
+  font-size: 18px;
   vertical-align: baseline;
+}
+
+.game-findall-chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
 }
 
 .game-audio-btns {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 @keyframes gamePlayPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(184, 92, 40, 0.36); }
-  50% { box-shadow: 0 0 0 9px rgba(184, 92, 40, 0); }
+  50% { box-shadow: 0 0 0 8px rgba(184, 92, 40, 0); }
 }
 
 .game-audio-btns .btn-primary.is-pulse {
   animation: gamePlayPulse 1.8s ease-in-out infinite;
 }
 
+/* Desktop side-by-side layout for Chord Chart Quiz (zero scroll!) */
+.game-chordread-split {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.game-chordread-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
 .game-chart-stage {
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 12px 22px;
+  padding: 8px 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .game-chart-stage .chord-box-svg {
-  width: 158px;
+  width: 138px;
   height: auto;
 }
 
 .quiz-options-grid {
   width: 100%;
-  max-width: 480px;
+  max-width: 460px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 9px;
 }
 
 .quiz-option-btn {
   border: 1.5px solid var(--border);
   background: var(--surface-subtle);
   border-radius: var(--radius-md);
-  padding: 13px 12px;
+  padding: 10px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease, transform 0.08s ease;
 }
 
 .quiz-opt-name {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--fg);
   line-height: 1.2;
 }
 
 .quiz-opt-sub {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--fg-muted);
 }
@@ -2182,16 +2226,16 @@ input {
   color: var(--danger);
 }
 
-/* Ear-quiz answer reveal card with mini diagram + A/B compare */
+/* Ear-quiz compact top answer reveal card */
 .game-reveal-card {
   width: 100%;
-  max-width: 560px;
-  padding: 14px 16px;
+  max-width: 600px;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
   border: 1.5px solid transparent;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   text-align: left;
 }
 
@@ -2208,13 +2252,13 @@ input {
 .game-reveal-diagram {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  padding: 3px 5px;
   flex-shrink: 0;
 }
 
 .game-reveal-diagram .chord-box-svg {
-  width: 84px;
+  width: 72px;
   height: auto;
   display: block;
 }
@@ -2224,11 +2268,11 @@ input {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .game-reveal-status {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--fg);
 }
@@ -2245,14 +2289,22 @@ input {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 7px;
+}
+
+/* Compact top feedback bar for Chord Chart & Fretboard Finder */
+.game-fret-header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
 }
 
-/* Rich feedback bar for Chord Chart & Fretboard Finder */
 .game-feedback-rich {
   width: 100%;
-  max-width: 640px;
-  padding: 13px 16px;
+  max-width: 720px;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -2276,11 +2328,11 @@ input {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .game-fb-headline {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
@@ -2293,26 +2345,26 @@ input {
 }
 
 .game-fb-tip {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--fg);
-  line-height: 1.45;
+  line-height: 1.4;
   opacity: 0.9;
 }
 
 .game-fb-btns {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-shrink: 0;
 }
 
 .game-fretboard-wrap {
   width: 100%;
-  max-width: 820px;
+  max-width: 800px;
 }
 
 .game-fretboard-wrap.is-compact-neck {
-  max-width: 620px;
+  max-width: 560px;
 }
 
 .game-fretboard-wrap.is-compact-neck .fretboard-svg {
@@ -2320,39 +2372,60 @@ input {
   width: 100%;
 }
 
-/* Round Complete Summary Card */
+/* Compact Round Complete Summary Card */
 .game-summary {
   width: 100%;
-  max-width: 560px;
+  max-width: 780px;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.game-summary-top {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
 }
 
 .game-summary-hero {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 12px;
 }
 
 .game-summary-badge {
-  font-size: 42px;
-  line-height: 1.1;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.game-summary-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .game-summary-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   color: var(--fg);
 }
 
 .game-summary-sub {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 12.5px;
   color: var(--fg-muted);
+}
+
+.game-summary-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
 }
 
 .game-summary-stats {
@@ -2366,7 +2439,7 @@ input {
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 10px 8px;
+  padding: 9px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2374,13 +2447,13 @@ input {
 }
 
 .game-sum-stat span {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--fg-muted);
   font-weight: 600;
 }
 
 .game-sum-stat strong {
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 800;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
@@ -2391,24 +2464,17 @@ input {
   font-size: 15px;
 }
 
-.game-share-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
 .game-mistakes-box {
   width: 100%;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 12px 14px;
+  padding: 10px 12px;
   text-align: left;
 }
 
 .game-mistakes-title {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--fg-muted);
   margin-bottom: 8px;
@@ -2422,16 +2488,15 @@ input {
   padding: 6px 0;
 }
 
-.game-mistakes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.game-mistakes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.game-mistake-row {
+.game-mistake-card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
@@ -2439,29 +2504,73 @@ input {
   border: 1px solid var(--border);
 }
 
-.game-mistake-info {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
+.game-mistake-diagram {
+  flex-shrink: 0;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px 4px;
 }
 
-.game-mistake-info strong {
-  font-size: 14.5px;
+.game-mistake-diagram .chord-box-svg {
+  width: 66px;
+  height: auto;
+  display: block;
+}
+
+.game-mistake-note-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 17px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.game-mistake-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.game-mistake-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.game-mistake-name strong {
+  font-size: 15px;
   color: var(--accent);
 }
 
-.game-mistake-info span {
-  font-size: 12.5px;
+.game-mistake-name span {
+  font-size: 11.5px;
   color: var(--fg-muted);
 }
 
-.game-summary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+.game-mistake-pos {
+  font-size: 12px;
+  color: var(--fg);
+  line-height: 1.3;
+}
+
+.game-mistake-pos strong {
+  color: var(--accent);
+}
+
+.game-mistake-tip {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  line-height: 1.3;
 }
 
 @media (max-width: 768px) {
@@ -2478,7 +2587,7 @@ input {
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 9px 5px;
+    padding: 8px 5px;
     gap: 4px;
     border-radius: var(--radius-md);
   }
@@ -2505,19 +2614,24 @@ input {
   }
 
   .game-hud-bar {
-    padding: 10px 12px;
-    gap: 8px;
+    padding: 8px 10px;
+    gap: 7px;
   }
 
   .game-pool-strip {
-    padding: 6px 12px;
-    font-size: 11.5px;
+    padding: 5px 10px;
+    font-size: 11px;
     text-align: center;
   }
 
   .game-diff-group {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .game-diff-btn {
+    font-size: 11px;
+    padding: 3.5px 7px;
   }
 
   .game-progress-group {
@@ -2532,58 +2646,80 @@ input {
   }
 
   .game-stage-body {
-    padding: 16px 12px 18px;
-    gap: 14px;
+    padding: 14px 10px 16px;
+    gap: 11px;
   }
 
   .game-prompt {
-    font-size: 14.5px;
+    font-size: 14px;
   }
 
-  .game-chart-stage {
-    padding: 8px 16px;
-  }
-
-  .game-chart-stage .chord-box-svg {
-    width: 136px;
-  }
-
-  .quiz-option-btn {
-    padding: 11px 8px;
-  }
-
-  .quiz-opt-name {
-    font-size: 16px;
-  }
-
-  .game-reveal-card {
+  .game-chordread-split {
     flex-direction: column;
-    align-items: stretch;
-    text-align: center;
-    padding: 12px;
     gap: 10px;
   }
 
-  .game-reveal-diagram {
-    align-self: center;
+  .game-chordread-right {
+    width: 100%;
   }
 
-  .game-reveal-actions {
-    justify-content: center;
+  .game-chart-stage {
+    padding: 6px 14px;
+  }
+
+  .game-chart-stage .chord-box-svg {
+    width: 124px;
+  }
+
+  .quiz-option-btn {
+    padding: 10px 8px;
+  }
+
+  .quiz-opt-name {
+    font-size: 15.5px;
+  }
+
+  .game-reveal-card {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .game-reveal-diagram .chord-box-svg {
+    width: 64px;
   }
 
   .game-feedback-rich {
     flex-direction: column;
     align-items: stretch;
-    padding: 11px 12px;
+    padding: 9px 11px;
+    gap: 8px;
   }
 
   .game-fb-btns {
     justify-content: flex-end;
   }
 
+  .game-summary-top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .game-summary-hero {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .game-summary-actions-bar {
+    justify-content: center;
+  }
+
   .game-summary-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .game-mistakes-grid {
+    grid-template-columns: 1fr;
   }
 }
 

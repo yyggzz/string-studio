@@ -1,11 +1,11 @@
 /**
  * Tab 5: Ear-Training & Fretboard Mini-Games.
- * 10-question structured rounds with 3 distinct, beginner-friendly modes:
- * 1) Ear Chord Quiz (4-choice + play-first guidance + mini diagram & A/B compare on miss)
- * 2) Chord Chart Quiz (recognize chord from vertical diagram + instant strum reveal)
- * 3) Fretboard Note Finder (highlights all valid positions + open-string deduction tip)
- * Plus persistent cross-round streak, per-mode best scores, transparent chord pools,
- * and zero-backend Wordle-style text copy + high-res Canvas PNG score card export.
+ * 10-question structured rounds with 3 distinct, zero-scroll modes:
+ * 1) Ear Chord Quiz (4-choice + play-first guidance + top answer reveal with mini diagram & A/B compare)
+ * 2) Chord Chart Quiz (desktop side-by-side chart + 4-choice + instant strum reveal)
+ * 3) Fretboard Note Finder (3 tiers: 0–5 any 1 / 0–5 find ALL / 0–12 chromatic + top feedback & deduction tip)
+ * Plus visual mistake review (mini chord diagrams & fret coordinates), persistent cross-round streak,
+ * per-mode best scores, and zero-backend Wordle copy + Canvas PNG score card export.
  */
 
 import { CHORDS, NOTE_NAMES, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
@@ -15,7 +15,7 @@ const LEGACY_STATS_KEY = 'fretflow_game_stats_v1';
 const GAME_STATS_KEY = 'fretflow_game_stats_v2';
 const ROUND_LENGTH = 10;
 
-// Curated starter & core chord pools per instrument (musically ordered, not arbitrary array slices)
+// Curated starter & core chord pools per instrument (musically ordered)
 const CURATED_POOLS = {
   guitar: {
     easy: ['C', 'G', 'D', 'Em'],
@@ -99,7 +99,6 @@ function drawBrandLogo(ctx, x, y, size) {
   ctx.arc(64, 64, 39, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Beamed eighth-note path matching favicon.svg
   ctx.fillStyle = '#ffffff';
   const notePath = new Path2D(
     'M51 84 V39.5 C51 36.2 53.3 33.4 56.5 32.7 L91.5 25.2 C95.6 24.3 99.5 27.4 99.5 31.6 V74.5 C99.5 76.7 97.7 78.5 95.5 78.5 C93.3 78.5 91.5 76.7 91.5 74.5 V42.2 L59 49.2 V84 C59 86.2 57.2 88 55 88 C52.8 88 51 86.2 51 84 Z'
@@ -128,17 +127,17 @@ function drawBrandLogo(ctx, x, y, size) {
 export function createMiniGames(app) {
   let mode = 'ear'; // 'ear' | 'chordRead' | 'fretFind'
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all'
-  let fretRange = 5; // 5 (natural notes) | 12 (all 12 chromatic notes)
+  let fretTier = 'easy5'; // 'easy5' (0-5 any 1) | 'all5' (0-5 find ALL) | 'full12' (0-12 chromatic)
 
   const stats = loadGameStats();
 
   // Round state
   let roundTotal = ROUND_LENGTH;
-  let roundIndex = 0; // 0 .. roundTotal - 1
+  let roundIndex = 0;
   let roundResults = []; // Array<'ok' | 'err'>
   let roundComplete = false;
-  let roundMistakes = []; // Array<{ key, kind, chord?, chosenChord?, targetNote? }>
-  let reviewQueue = null; // null for normal round, or array of missed items for mistake drill
+  let roundMistakes = [];
+  let reviewQueue = null;
 
   // Current question state
   let currentQuestion = null;
@@ -148,6 +147,10 @@ export function createMiniGames(app) {
   let lastResult = null;
   let copyFeedback = false;
   let saveCardFeedback = false;
+
+  function getFretRange() {
+    return fretTier === 'full12' ? 12 : 5;
+  }
 
   function getChordPool() {
     const inst = app.state.instrument;
@@ -164,7 +167,9 @@ export function createMiniGames(app) {
 
   function getPoolPreviewText(t, lang) {
     if (mode === 'fretFind') {
-      return `${t.poolPreviewPrefix}${fretRange <= 5 ? t.rangeEasyPreview : t.rangeFullPreview}`;
+      const desc =
+        fretTier === 'all5' ? t.rangeAll5Preview : fretTier === 'full12' ? t.rangeFullPreview : t.rangeEasyPreview;
+      return `${t.poolPreviewPrefix}${desc}`;
     }
     const pool = getChordPool();
     if (poolSize === 'all') {
@@ -180,14 +185,18 @@ export function createMiniGames(app) {
   }
 
   function getDiffLabel(t) {
-    if (mode === 'fretFind') return fretRange <= 5 ? t.rangeEasy : t.rangeFull;
+    if (mode === 'fretFind') {
+      if (fretTier === 'all5') return t.rangeAll5;
+      if (fretTier === 'full12') return t.rangeFull;
+      return t.rangeEasy;
+    }
     if (poolSize === 'easy') return t.poolEasy;
     if (poolSize === 'medium') return t.poolMedium;
     return t.poolAll;
   }
 
   function getRankTitle(pct, t) {
-    const isHard = mode === 'fretFind' ? fretRange === 12 : poolSize === 'all';
+    const isHard = mode === 'fretFind' ? fretTier !== 'easy5' : poolSize === 'all';
     if (pct === 100 && isHard) return t.rankMaster;
     if (pct >= 90) return pct === 100 ? t.rankMaster : t.rankPro;
     if (pct >= 70) return t.rankSolid;
@@ -200,7 +209,7 @@ export function createMiniGames(app) {
   }
 
   function recordRoundCompletion() {
-    if (reviewQueue) return; // Don't overwrite 10-question bests with shorter mistake drills
+    if (reviewQueue) return;
     const inst = app.state.instrument;
     const key = `${inst}:${mode}`;
     const score = roundResults.filter((r) => r === 'ok').length;
@@ -223,13 +232,36 @@ export function createMiniGames(app) {
     const positions = [];
     for (let s = 0; s < tuning.length; s++) {
       for (let f = 0; f <= maxFret; f++) {
-        const info = midiToNoteName(tuning[s].midi + f);
+        const midi = tuning[s].midi + f;
+        const info = midiToNoteName(midi);
         if (info.note === targetNote) {
-          positions.push({ stringIndex: s, fret: f, stringNum: tuning[s].stringNum, openNote: tuning[s].note });
+          positions.push({
+            stringIndex: s,
+            fret: f,
+            midi,
+            stringNum: tuning[s].stringNum,
+            openNote: tuning[s].note,
+          });
         }
       }
     }
     return positions;
+  }
+
+  function formatPositionsList(positions, lang) {
+    return positions
+      .slice()
+      .sort((a, b) => a.stringNum - b.stringNum || a.fret - b.fret)
+      .map((p) =>
+        lang === 'zh'
+          ? p.fret === 0
+            ? `${p.stringNum}弦空弦`
+            : `${p.stringNum}弦${p.fret}品`
+          : p.fret === 0
+            ? `S${p.stringNum} Open`
+            : `S${p.stringNum} F${p.fret}`
+      )
+      .join(' · ');
   }
 
   function buildDeductionTip(targetNote, inst, lowG, maxFret, lang) {
@@ -292,7 +324,8 @@ export function createMiniGames(app) {
       }
     } else {
       const naturalNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
-      const notePool = fretRange <= 5 ? naturalNotes : NOTE_NAMES;
+      const range = getFretRange();
+      const notePool = fretTier === 'full12' ? NOTE_NAMES : naturalNotes;
       let targetNote;
       if (reviewQueue && reviewQueue[roundIndex]?.targetNote) {
         targetNote = reviewQueue[roundIndex].targetNote;
@@ -301,9 +334,13 @@ export function createMiniGames(app) {
         targetNote = filtered[Math.floor(Math.random() * filtered.length)];
       }
       lastTargetKey = targetNote;
+      const allMatches = findAllNotePositions(targetNote, inst, lowG, range);
       currentQuestion = {
         type: 'fretFind',
         targetNote,
+        findAll: fretTier === 'all5',
+        totalPositions: allMatches.length,
+        foundPositions: [], // Array<{ stringIndex, fret }>
         clicked: null,
       };
     }
@@ -358,17 +395,62 @@ export function createMiniGames(app) {
 
   function submitFretAnswer(stringIndex, fret, midi, note, container) {
     if (answered || !currentQuestion) return;
-    answered = true;
     const inst = app.state.instrument;
-
     app.synth.playNoteMidi(midi, inst, 0, 0.88);
+
+    const isMatch = note === currentQuestion.targetNote;
+
+    if (currentQuestion.findAll) {
+      // Already found this exact spot? Just replay sound, no penalty
+      const alreadyFound = currentQuestion.foundPositions.some(
+        (p) => p.stringIndex === stringIndex && p.fret === fret
+      );
+      if (alreadyFound) return;
+
+      if (isMatch) {
+        currentQuestion.foundPositions.push({ stringIndex, fret });
+        if (currentQuestion.foundPositions.length >= currentQuestion.totalPositions) {
+          answered = true;
+          currentQuestion.clicked = { stringIndex, fret, note };
+          roundResults.push('ok');
+          applyOutcomeStats(true);
+          lastResult = {
+            correct: true,
+            foundAll: true,
+            clickedNote: note,
+            targetNote: currentQuestion.targetNote,
+          };
+        }
+        render(container);
+        return;
+      }
+
+      // Wrong tap ends this question & reveals all remaining target positions
+      answered = true;
+      currentQuestion.clicked = { stringIndex, fret, note };
+      roundResults.push('err');
+      applyOutcomeStats(false);
+      recordMistake({
+        key: currentQuestion.targetNote,
+        kind: 'note',
+        targetNote: currentQuestion.targetNote,
+      });
+      lastResult = {
+        correct: false,
+        clickedNote: note,
+        targetNote: currentQuestion.targetNote,
+      };
+      render(container);
+      return;
+    }
+
+    // Standard single-match mode (easy5 or full12)
+    answered = true;
     currentQuestion.clicked = { stringIndex, fret, note };
+    roundResults.push(isMatch ? 'ok' : 'err');
+    applyOutcomeStats(isMatch);
 
-    const isCorrect = note === currentQuestion.targetNote;
-    roundResults.push(isCorrect ? 'ok' : 'err');
-    applyOutcomeStats(isCorrect);
-
-    if (!isCorrect) {
+    if (!isMatch) {
       recordMistake({
         key: currentQuestion.targetNote,
         kind: 'note',
@@ -377,7 +459,7 @@ export function createMiniGames(app) {
     }
 
     lastResult = {
-      correct: isCorrect,
+      correct: isMatch,
       clickedNote: note,
       targetNote: currentQuestion.targetNote,
     };
@@ -429,18 +511,15 @@ export function createMiniGames(app) {
     const ctx = canvas.getContext('2d');
     const fontStack = "'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif";
 
-    // Outer warm backdrop
     ctx.fillStyle = '#f6f2eb';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle decorative accent corner glow
     const bgGlow = ctx.createRadialGradient(W * 0.82, H * 0.12, 20, W * 0.82, H * 0.12, 420);
     bgGlow.addColorStop(0, 'rgba(184, 92, 40, 0.12)');
     bgGlow.addColorStop(1, 'rgba(184, 92, 40, 0)');
     ctx.fillStyle = bgGlow;
     ctx.fillRect(0, 0, W, H);
 
-    // Main elevated card
     ctx.save();
     ctx.shadowColor = 'rgba(31, 27, 24, 0.08)';
     ctx.shadowBlur = 32;
@@ -455,7 +534,6 @@ export function createMiniGames(app) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Header: unified brand logo + title
     drawBrandLogo(ctx, 104, 102, 76);
 
     ctx.fillStyle = '#25201d';
@@ -467,7 +545,6 @@ export function createMiniGames(app) {
     ctx.font = `500 22px ${fontStack}`;
     ctx.fillText(instName, 198, 170);
 
-    // Mode + Difficulty pill
     const pillText = `${getModeLabel(mode, t)}  ·  ${getDiffLabel(t)}`;
     ctx.font = `700 22px ${fontStack}`;
     const pillW = Math.min(W - 208, ctx.measureText(pillText).width + 54);
@@ -482,12 +559,10 @@ export function createMiniGames(app) {
     ctx.textAlign = 'center';
     ctx.fillText(pillText, W / 2, 258);
 
-    // Hero score
     ctx.fillStyle = '#25201d';
     ctx.font = `800 132px ${fontStack}`;
     ctx.fillText(`${correctCount} / ${roundTotal}`, W / 2, 424);
 
-    // Rank badge pill
     const rankLabel = `🏆  ${rank}  ·  ${pct}%`;
     ctx.font = `700 28px ${fontStack}`;
     const rankW = Math.min(W - 200, ctx.measureText(rankLabel).width + 64);
@@ -497,7 +572,6 @@ export function createMiniGames(app) {
     ctx.fillStyle = '#ffffff';
     ctx.fillText(rankLabel, W / 2, 506);
 
-    // 10-question visual dot strip
     const count = roundResults.length || roundTotal;
     const dotR = 20;
     const dotGap = 18;
@@ -512,7 +586,6 @@ export function createMiniGames(app) {
       ctx.fill();
     }
 
-    // Two clean bottom metric boxes
     const boxW = 340;
     const boxH = 116;
     const boxY = 678;
@@ -537,7 +610,6 @@ export function createMiniGames(app) {
       ctx.fillText(b.value, b.x + boxW / 2, boxY + 90);
     }
 
-    // Footer divider & URL
     ctx.strokeStyle = '#ece4d9';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -564,6 +636,8 @@ export function createMiniGames(app) {
   }
 
   function renderSummary(t, inst, lang) {
+    const lowG = app.state.lowG;
+    const range = getFretRange();
     const correctCount = roundResults.filter((r) => r === 'ok').length;
     const pct = roundTotal ? Math.round((correctCount / roundTotal) * 100) : 0;
     const badge = pct === 100 ? '🏆' : pct >= 80 ? '🌟' : pct >= 60 ? '👍' : '💪';
@@ -579,10 +653,29 @@ export function createMiniGames(app) {
 
     return `
       <div class="game-summary">
-        <div class="game-summary-hero">
-          <div class="game-summary-badge" aria-hidden="true">${badge}</div>
-          <h3 class="game-summary-title">${t.summaryTitle}</h3>
-          <p class="game-summary-sub">${headline}</p>
+        <div class="game-summary-top">
+          <div class="game-summary-hero">
+            <span class="game-summary-badge" aria-hidden="true">${badge}</span>
+            <div class="game-summary-heading">
+              <h3 class="game-summary-title">${t.summaryTitle}</h3>
+              <p class="game-summary-sub">${headline}</p>
+            </div>
+          </div>
+
+          <div class="game-summary-actions-bar">
+            <button type="button" class="btn-secondary btn-sm" id="game-copy-result">
+              📋 ${copyFeedback ? t.copiedResult : t.copyResult}
+            </button>
+            <button type="button" class="btn-secondary btn-sm" id="game-save-card">
+              📸 ${saveCardFeedback ? t.savedCard : t.saveCard}
+            </button>
+            ${
+              roundMistakes.length > 0
+                ? `<button type="button" class="btn-secondary btn-sm" id="game-drill-mistakes">🎯 ${t.practiceMistakes} (${roundMistakes.length})</button>`
+                : ''
+            }
+            <button type="button" class="btn-primary btn-sm" id="game-play-again">↻ ${t.playAgain}</button>
+          </div>
         </div>
 
         <div class="game-summary-stats">
@@ -604,53 +697,44 @@ export function createMiniGames(app) {
           </div>
         </div>
 
-        <!-- Zero-backend Share Strip -->
-        <div class="game-share-row">
-          <button type="button" class="btn-secondary btn-sm" id="game-copy-result">
-            📋 ${copyFeedback ? t.copiedResult : t.copyResult}
-          </button>
-          <button type="button" class="btn-secondary btn-sm" id="game-save-card">
-            📸 ${saveCardFeedback ? t.savedCard : t.saveCard}
-          </button>
-        </div>
-
         <div class="game-mistakes-box">
           <div class="game-mistakes-title">${t.mistakesTitle}</div>
           ${
             roundMistakes.length === 0
               ? `<div class="game-mistakes-empty">✨ ${t.mistakesEmpty}</div>`
-              : `<div class="game-mistakes-list">
+              : `<div class="game-mistakes-grid">
                   ${roundMistakes
                     .map((m) => {
                       if (m.kind === 'chord') {
-                        return `<div class="game-mistake-row">
-                          <div class="game-mistake-info">
-                            <strong>${getChordName(m.chord, lang)}</strong>
-                            <span>${lang === 'zh' ? m.chord.qualityZh : m.chord.qualityEn}</span>
+                        return `<div class="game-mistake-card">
+                          <div class="game-mistake-diagram">
+                            ${renderChordBoxSVG(m.chord, inst, { compact: true, lowG, lang })}
                           </div>
-                          <button type="button" class="btn-secondary btn-sm" data-hear-chord="${m.chord.id}">🔊 ${t.listenBtn}</button>
+                          <div class="game-mistake-meta">
+                            <div class="game-mistake-name">
+                              <strong>${getChordName(m.chord, lang)}</strong>
+                              <span>${lang === 'zh' ? m.chord.qualityZh : m.chord.qualityEn}</span>
+                            </div>
+                            <button type="button" class="btn-secondary btn-sm" data-hear-chord="${m.chord.id}">🔊 ${t.listenBtn}</button>
+                          </div>
                         </div>`;
                       }
-                      const tip = buildDeductionTip(m.targetNote, inst, app.state.lowG, fretRange, lang);
-                      return `<div class="game-mistake-row">
-                        <div class="game-mistake-info">
-                          <strong>${m.targetNote}</strong>
-                          <span>${tip}</span>
+                      const positions = findAllNotePositions(m.targetNote, inst, lowG, range);
+                      const posText = formatPositionsList(positions, lang);
+                      const tip = buildDeductionTip(m.targetNote, inst, lowG, range, lang);
+                      const sampleMidi = positions[0]?.midi || 60;
+                      return `<div class="game-mistake-card is-note-card">
+                        <div class="game-mistake-note-badge">${m.targetNote}</div>
+                        <div class="game-mistake-meta">
+                          <div class="game-mistake-pos">${t.positionsPrefix}<strong>${posText}</strong></div>
+                          <div class="game-mistake-tip">💡 ${tip}</div>
                         </div>
+                        <button type="button" class="btn-secondary btn-sm" data-hear-midi="${sampleMidi}">🔊 ${t.listenBtn}</button>
                       </div>`;
                     })
                     .join('')}
                 </div>`
           }
-        </div>
-
-        <div class="game-summary-actions">
-          ${
-            roundMistakes.length > 0
-              ? `<button type="button" class="btn-secondary" id="game-drill-mistakes">🎯 ${t.practiceMistakes} (${roundMistakes.length})</button>`
-              : ''
-          }
-          <button type="button" class="btn-primary" id="game-play-again">↻ ${t.playAgain}</button>
         </div>
       </div>
     `;
@@ -669,33 +753,18 @@ export function createMiniGames(app) {
       const q = currentQuestion;
       const quality = lang === 'zh' ? q.target.qualityZh : q.target.qualityEn;
       return `
-        <p class="game-prompt">${hasPlayed || answered ? t.earPromptReady : t.earPrompt}</p>
-
-        <div class="game-audio-btns">
-          <button type="button" class="btn-primary btn-lg ${!hasPlayed && !answered ? 'is-pulse' : ''}" id="game-play-ear">
-            ${hasPlayed || answered ? `🔊 ${t.replayStrum}` : `▶ ${t.playFirst}`}
-          </button>
-          ${
-            hasPlayed || answered
-              ? `<button type="button" class="btn-secondary" id="game-hint-arp">🎵 ${t.hintArp}</button>`
-              : ''
-          }
-        </div>
-
-        <div class="quiz-options-grid">
-          ${q.choices
-            .map((c) => {
-              let cls = '';
-              if (answered) {
-                if (c.id === q.target.id) cls = 'is-correct';
-                else if (c.id === q.chosenId) cls = 'is-wrong';
-              }
-              return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
-                <span class="quiz-opt-name">${getChordName(c, lang)}</span>
-                <span class="quiz-opt-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
-              </button>`;
-            })
-            .join('')}
+        <div class="game-top-bar-prompt">
+          <p class="game-prompt">${hasPlayed || answered ? t.earPromptReady : t.earPrompt}</p>
+          <div class="game-audio-btns">
+            <button type="button" class="btn-primary ${!hasPlayed && !answered ? 'is-pulse' : ''}" id="game-play-ear">
+              ${hasPlayed || answered ? `🔊 ${t.replayStrum}` : `▶ ${t.playFirst}`}
+            </button>
+            ${
+              hasPlayed || answered
+                ? `<button type="button" class="btn-secondary" id="game-hint-arp">🎵 ${t.hintArp}</button>`
+                : ''
+            }
+          </div>
         </div>
 
         ${
@@ -723,18 +792,6 @@ export function createMiniGames(app) {
             `
             : ''
         }
-      `;
-    }
-
-    if (mode === 'chordRead') {
-      const q = currentQuestion;
-      const tip = lang === 'zh' ? q.target.tipZh : q.target.tipEn;
-      return `
-        <p class="game-prompt">${t.chordReadPrompt}</p>
-
-        <div class="game-chart-stage">
-          ${renderChordBoxSVG(q.target, inst, { showNotes: false, compact: false, lowG, lang })}
-        </div>
 
         <div class="quiz-options-grid">
           ${q.choices
@@ -751,7 +808,13 @@ export function createMiniGames(app) {
             })
             .join('')}
         </div>
+      `;
+    }
 
+    if (mode === 'chordRead') {
+      const q = currentQuestion;
+      const tip = lang === 'zh' ? q.target.tipZh : q.target.tipEn;
+      return `
         ${
           answered && lastResult
             ? `
@@ -770,21 +833,61 @@ export function createMiniGames(app) {
             `
             : ''
         }
+
+        <div class="game-chordread-split">
+          <div class="game-chart-stage">
+            ${renderChordBoxSVG(q.target, inst, { showNotes: false, compact: false, lowG, lang })}
+          </div>
+
+          <div class="game-chordread-right">
+            <p class="game-prompt">${t.chordReadPrompt}</p>
+            <div class="quiz-options-grid">
+              ${q.choices
+                .map((c) => {
+                  let cls = '';
+                  if (answered) {
+                    if (c.id === q.target.id) cls = 'is-correct';
+                    else if (c.id === q.chosenId) cls = 'is-wrong';
+                  }
+                  return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
+                    <span class="quiz-opt-name">${getChordName(c, lang)}</span>
+                    <span class="quiz-opt-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
+                  </button>`;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
       `;
     }
 
+    // mode === 'fretFind'
     const q = currentQuestion;
+    const range = getFretRange();
     let highlightTargets = [];
-    if (answered && q.clicked) {
-      const validPositions = findAllNotePositions(q.targetNote, inst, lowG, fretRange);
+
+    if (q.findAll && !answered) {
+      // Progressive green dots as player finds each spot in Find-All mode
+      for (const p of q.foundPositions) {
+        highlightTargets.push({
+          stringIndex: p.stringIndex,
+          fret: p.fret,
+          revealNote: q.targetNote,
+          variant: 'ok',
+        });
+      }
+    } else if (answered && q.clicked) {
+      const validPositions = findAllNotePositions(q.targetNote, inst, lowG, range);
       if (lastResult?.correct) {
         for (const p of validPositions) {
-          const isClicked = p.stringIndex === q.clicked.stringIndex && p.fret === q.clicked.fret;
+          const isPicked = q.findAll
+            ? true
+            : p.stringIndex === q.clicked.stringIndex && p.fret === q.clicked.fret;
           highlightTargets.push({
             stringIndex: p.stringIndex,
             fret: p.fret,
             revealNote: q.targetNote,
-            variant: isClicked ? 'ok' : 'ok-soft',
+            variant: isPicked ? 'ok' : 'ok-soft',
           });
         }
       } else {
@@ -805,51 +908,59 @@ export function createMiniGames(app) {
       }
     }
 
-    const deductionTip = buildDeductionTip(q.targetNote, inst, lowG, fretRange, lang);
+    const deductionTip = buildDeductionTip(q.targetNote, inst, lowG, range, lang);
+    const promptPrefix = q.findAll
+      ? t.fretFindAllPrompt.replace('{total}', String(q.totalPositions))
+      : t.fretFindPrompt;
+    const progressPill =
+      q.findAll && !answered
+        ? `<span class="game-findall-chip">${t.fretFindAllProgress
+            .replace('{found}', String(q.foundPositions.length))
+            .replace('{total}', String(q.totalPositions))}</span>`
+        : '';
 
     return `
       <div class="game-fret-header">
         <p class="game-prompt">
-          ${t.fretFindPrompt}
+          ${promptPrefix}
           <strong class="target-note-badge">${q.targetNote}</strong>
           ${t.fretFindSuffix}
+          ${progressPill}
         </p>
-        <p class="game-sub-hint">${t.fretFindHintSub}</p>
+        ${
+          answered && lastResult
+            ? `
+              <div class="game-feedback-rich ${lastResult.correct ? 'is-ok' : 'is-err'}">
+                <div class="game-fb-text">
+                  <div class="game-fb-headline">
+                    ${
+                      lastResult.correct
+                        ? `✓ ${lastResult.foundAll ? t.correctAllMsg : t.correctMsg}`
+                        : `✕ ${t.wrongFretPicked} <strong>${lastResult.clickedNote}</strong> · ${t.wrongFretCorrectShown}`
+                    }
+                  </div>
+                  ${deductionTip ? `<div class="game-fb-tip">💡 ${t.deduceTipPrefix}${deductionTip}</div>` : ''}
+                </div>
+                <div class="game-fb-btns">
+                  <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
+                </div>
+              </div>
+            `
+            : `<p class="game-sub-hint">${t.fretFindHintSub}</p>`
+        }
       </div>
 
-      <div class="fretboard-scroll game-fretboard-wrap ${fretRange <= 5 ? 'is-compact-neck' : ''}">
+      <div class="fretboard-scroll game-fretboard-wrap ${range <= 5 ? 'is-compact-neck' : ''}">
         ${renderHorizontalFretboardSVG({
           instrumentId: inst,
           lowG,
-          fretsCount: fretRange,
+          fretsCount: range,
           clickable: !answered,
-          maxClickableFret: fretRange,
+          maxClickableFret: range,
           lang,
           highlightTargets,
         })}
       </div>
-
-      ${
-        answered && lastResult
-          ? `
-            <div class="game-feedback-rich ${lastResult.correct ? 'is-ok' : 'is-err'}">
-              <div class="game-fb-text">
-                <div class="game-fb-headline">
-                  ${
-                    lastResult.correct
-                      ? `✓ ${t.correctMsg}`
-                      : `✕ ${t.wrongFretPicked} <strong>${lastResult.clickedNote}</strong> · ${t.wrongFretCorrectShown}`
-                  }
-                </div>
-                ${deductionTip ? `<div class="game-fb-tip">💡 ${t.deduceTipPrefix}${deductionTip}</div>` : ''}
-              </div>
-              <div class="game-fb-btns">
-                <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
-              </div>
-            </div>
-          `
-          : ''
-      }
     `;
   }
 
@@ -872,7 +983,7 @@ export function createMiniGames(app) {
     const poolPreview = getPoolPreviewText(t, lang);
 
     container.innerHTML = `
-      <div class="section-header">
+      <div class="section-header game-section-header">
         <div>
           <h2 class="section-title">${t.title}</h2>
           <p class="section-subtitle">${t.subtitle}</p>
@@ -882,7 +993,7 @@ export function createMiniGames(app) {
         </div>
       </div>
 
-      <!-- 3 Clear Game Mode Selector Cards with Per-Mode Best Scores -->
+      <!-- 3 Clear Game Mode Selector Cards -->
       <div class="game-mode-grid" role="tablist" aria-label="Game Modes">
         <button type="button" role="tab" aria-selected="${mode === 'ear'}" class="game-mode-card ${mode === 'ear' ? 'is-active' : ''}" data-gmode="ear">
           <span class="game-mode-icon" aria-hidden="true">🎧</span>
@@ -910,7 +1021,7 @@ export function createMiniGames(app) {
         </button>
       </div>
 
-      <!-- Unified Game Stage Card with Top Round HUD & Transparent Pool Preview -->
+      <!-- Unified Compact Game Stage Card -->
       <div class="card game-stage-card">
         <div class="game-hud-bar">
           <div class="game-diff-group">
@@ -919,8 +1030,9 @@ export function createMiniGames(app) {
               ${
                 mode === 'fretFind'
                   ? `
-                    <button type="button" class="game-diff-btn ${fretRange === 5 ? 'is-active' : ''}" data-frange="5">${t.rangeEasy}</button>
-                    <button type="button" class="game-diff-btn ${fretRange === 12 ? 'is-active' : ''}" data-frange="12">${t.rangeFull}</button>
+                    <button type="button" class="game-diff-btn ${fretTier === 'easy5' ? 'is-active' : ''}" data-ftier="easy5">${t.rangeEasy}</button>
+                    <button type="button" class="game-diff-btn ${fretTier === 'all5' ? 'is-active' : ''}" data-ftier="all5">${t.rangeAll5}</button>
+                    <button type="button" class="game-diff-btn ${fretTier === 'full12' ? 'is-active' : ''}" data-ftier="full12">${t.rangeFull}</button>
                   `
                   : `
                     <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
@@ -964,7 +1076,7 @@ export function createMiniGames(app) {
       });
     });
 
-    // Difficulty / range switching
+    // Difficulty / fret tier switching
     container.querySelectorAll('[data-pool]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextPool = btn.dataset.pool;
@@ -975,11 +1087,11 @@ export function createMiniGames(app) {
       });
     });
 
-    container.querySelectorAll('[data-frange]').forEach((btn) => {
+    container.querySelectorAll('[data-ftier]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextRange = Number(btn.dataset.frange);
-        if (nextRange === fretRange && !roundComplete) return;
-        fretRange = nextRange;
+        const nextTier = btn.dataset.ftier;
+        if (nextTier === fretTier && !roundComplete) return;
+        fretTier = nextTier;
         startNewRound({ autoPlay: false });
         render(container);
       });
@@ -1109,6 +1221,13 @@ export function createMiniGames(app) {
         if (chord) {
           app.synth.strumChord(chord, inst, { mode: 'down', lowG: app.state.lowG });
         }
+      });
+    });
+
+    container.querySelectorAll('[data-hear-midi]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const midi = Number(btn.dataset.hearMidi);
+        if (midi) app.synth.playNoteMidi(midi, inst, 0, 0.88);
       });
     });
   }
