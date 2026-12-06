@@ -358,26 +358,8 @@ input {
   transition: none !important;
 }
 
-.mobile-popover-lowg {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--fg);
-  cursor: pointer;
-}
-
-.mobile-popover-lowg input {
-  accent-color: var(--accent);
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  cursor: pointer;
+.mobile-lowg-pill {
+  display: none;
 }
 
 .mobile-popover-footer {
@@ -2611,6 +2593,28 @@ input {
   font-weight: 800;
 }
 
+.pool-prog-pick {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  border-width: 1.5px;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.pool-prog-pick:hover {
+  border-color: var(--accent);
+}
+
+.pool-prog-pick.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.pool-prog-pick.is-selected .pool-prog-name {
+  color: var(--accent);
+}
+
 .game-hud-controls {
   display: flex;
   flex-wrap: wrap;
@@ -4728,6 +4732,30 @@ input {
     display: none;
   }
 
+  .mobile-lowg-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--fg-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .mobile-lowg-pill.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
   .fretboard-scroll {
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -5337,6 +5365,52 @@ input {
 @media (max-width: 480px) {
   .metro-option-grid.metro-sound-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .header-inner {
+    padding: 7px 6px;
+    gap: 3px;
+  }
+
+  .brand-block {
+    gap: 4px;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+  }
+
+  .brand-title {
+    font-size: 12px;
+    gap: 3px;
+  }
+
+  .env-dev-badge {
+    font-size: 8px;
+    padding: 1px 3.5px;
+  }
+
+  .header-controls {
+    gap: 3px;
+  }
+
+  .inst-btn,
+  .lang-btn {
+    padding: 4px 5px;
+    font-size: 10.5px;
+  }
+
+  .mobile-lowg-pill {
+    padding: 4px 5px;
+    font-size: 10px;
+  }
+
+  .mobile-tools-btn {
+    width: 24px;
+    height: 24px;
   }
 }
 

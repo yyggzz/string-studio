@@ -8,17 +8,28 @@
  * per-mode best scores, and zero-backend Wordle copy + Canvas PNG score card export.
  */
 
-import { CHORDS, NOTE_NAMES, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+import { CHORDS, NOTE_NAMES, findChord, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
 import { renderChordBoxSVG, renderHorizontalFretboardSVG } from './chordDiagram.js';
 
 const LEGACY_STATS_KEY = 'fretflow_game_stats_v1';
 const GAME_STATS_KEY = 'fretflow_game_stats_v2';
 const GAME_CUSTOM_POOL_KEY = 'fretflow_game_custom_pool_v1';
+const GAME_CUSTOM_PROG_KEY = 'fretflow_game_custom_prog_v1';
+const SAVED_LOOPS_KEY = 'fretflow_saved_loops_v1';
 const DEFAULT_CUSTOM_POOL = {
   guitar: ['C', 'Am', 'F', 'G'],
   ukulele: ['C', 'Am', 'F', 'G'],
 };
+const DEFAULT_CUSTOM_PROG_POOL = ['c_1564', 'c_1645', 'c_6415', 'c_4536'];
 const ROUND_LENGTH = 10;
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 function loadCustomPools() {
   const fallback = {
@@ -47,6 +58,64 @@ function saveCustomPools(pools) {
     localStorage.setItem(GAME_CUSTOM_POOL_KEY, JSON.stringify(pools));
   } catch {
     // ignore storage errors
+  }
+}
+
+function loadCustomProgPools() {
+  const fallback = {
+    guitar: [...DEFAULT_CUSTOM_PROG_POOL],
+    ukulele: [...DEFAULT_CUSTOM_PROG_POOL],
+  };
+  try {
+    const raw = localStorage.getItem(GAME_CUSTOM_PROG_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    for (const inst of ['guitar', 'ukulele']) {
+      if (Array.isArray(parsed?.[inst])) {
+        const clean = [...new Set(parsed[inst].filter((id) => typeof id === 'string' && id.length > 0))];
+        if (clean.length >= 2) fallback[inst] = clean;
+      }
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveCustomProgPools(pools) {
+  try {
+    localStorage.setItem(GAME_CUSTOM_PROG_KEY, JSON.stringify(pools));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadSaved4BarLoopsForInst(inst) {
+  try {
+    const raw = localStorage.getItem(SAVED_LOOPS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const fallbackDistractors = ['C', 'G', 'Am', 'F', 'Dm', 'Em'];
+    return parsed
+      .filter((l) => l && l.instrument === inst && Array.isArray(l.chords) && l.chords.length === 4)
+      .map((l) => {
+        const chords = l.chords.map((cid) => findChord(inst, cid)?.id || 'C');
+        const distractors = [...new Set([...chords, ...fallbackDistractors])].slice(0, 6);
+        return {
+          id: `saved_${l.id}`,
+          tier: 'saved',
+          isSavedLoop: true,
+          key: '',
+          chords,
+          degrees: ['', '', '', ''],
+          nameZh: l.name || chords.join(' - '),
+          nameEn: l.name || chords.join(' - '),
+          distractors,
+        };
+      });
+  } catch {
+    return [];
   }
 }
 
@@ -357,13 +426,15 @@ function drawBrandLogo(ctx, x, y, size) {
 export function createMiniGames(app) {
   let mode = 'ear'; // 'ear' | 'progression' | 'chordRead' | 'fretFind'
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all' | 'custom'
-  let progTier = 'easy'; // 'easy' (Key C) | 'medium' (C & G) | 'all' (All + 7ths)
+  let progTier = 'easy'; // 'easy' (Key C) | 'medium' (C & G) | 'all' (All + 7ths) | 'custom'
   let fretTier = 'easy5'; // 'easy5' | 'all5' | 'all12'
   let quizTimbre = 'instrument'; // 'instrument' (Guitar/Ukulele) | 'piano' (Acoustic Piano)
 
   const stats = loadGameStats();
   const customPoolsByInst = loadCustomPools();
-  let customPoolDraft = null; // Array<string> while user is editing inside the custom drawer
+  let customPoolDraft = null; // Array<string> while user is editing inside the custom chord drawer
+  const customProgPoolsByInst = loadCustomProgPools();
+  let customProgDraft = null; // Array<string> while user is editing inside the custom progression drawer
 
   // Round state
   let roundTotal = ROUND_LENGTH;
@@ -418,8 +489,7 @@ export function createMiniGames(app) {
   }
 
   function resolveChordById(inst, chordId) {
-    const all = CHORDS[inst] || [];
-    return all.find((c) => c.id === chordId) || all[0];
+    return findChord(inst, chordId);
   }
 
   function playProgressionSequence(chordIds, container, { highlightSteps = true } = {}) {
@@ -503,9 +573,28 @@ export function createMiniGames(app) {
     return poolSize === 'easy' ? all.slice(0, 4) : all.slice(0, Math.min(8, all.length));
   }
 
+  function getAllAvailableProgressions(inst = app.state.instrument) {
+    return [...loadSaved4BarLoopsForInst(inst), ...PROGRESSION_QUIZ_BANK];
+  }
+
+  function getCustomProgIds(inst = app.state.instrument) {
+    const all = getAllAvailableProgressions(inst);
+    const validIds = new Set(all.map((p) => p.id));
+    const saved = (customProgPoolsByInst[inst] || []).filter((id) => validIds.has(id));
+    if (saved.length >= 2) return saved;
+    return [...DEFAULT_CUSTOM_PROG_POOL];
+  }
+
   function getProgressionPool() {
     if (progTier === 'easy') return PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'easy');
     if (progTier === 'medium') return PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'easy' || p.tier === 'medium');
+    if (progTier === 'custom') {
+      const inst = app.state.instrument;
+      const all = getAllAvailableProgressions(inst);
+      const byId = new Map(all.map((p) => [p.id, p]));
+      const picked = getCustomProgIds(inst).map((id) => byId.get(id)).filter(Boolean);
+      if (picked.length >= 2) return picked;
+    }
     return PROGRESSION_QUIZ_BANK;
   }
 
@@ -520,6 +609,12 @@ export function createMiniGames(app) {
       return `${t.poolPreviewPrefix}${desc}`;
     }
     if (mode === 'progression') {
+      if (progTier === 'custom') {
+        const picked = getProgressionPool();
+        const names = picked.slice(0, 3).map((p) => (lang === 'zh' ? p.nameZh : p.nameEn));
+        const suffix = picked.length > 3 ? ` · ${t.progCustomPreview.replace('{n}', String(picked.length))}` : '';
+        return `${t.poolPreviewPrefix}${escapeHtml(names.join(' / '))}${suffix}`;
+      }
       const desc =
         progTier === 'all'
           ? t.progAllPreview
@@ -551,6 +646,7 @@ export function createMiniGames(app) {
     if (mode === 'progression') {
       if (progTier === 'medium') return t.progMedium;
       if (progTier === 'all') return t.progAll;
+      if (progTier === 'custom') return `${t.progCustom} (${getProgressionPool().length})`;
       return t.progEasy;
     }
     if (poolSize === 'easy') return t.poolEasy;
@@ -708,19 +804,26 @@ export function createMiniGames(app) {
       if (reviewQueue && reviewQueue[roundIndex]?.prog) {
         prog = reviewQueue[roundIndex].prog;
         blankIdx = reviewQueue[roundIndex].blankIdx;
+      } else if (bank.length === 2) {
+        // Keep 2-progression drills genuinely unpredictable (allow repeats, cap identical streak at 3)
+        const candidates = sameTargetRun >= 3 ? bank.filter((p) => p.id !== lastTargetKey) : bank;
+        prog = candidates[Math.floor(Math.random() * candidates.length)];
+        blankIdx = 1 + Math.floor(Math.random() * 3);
       } else {
         const filtered = bank.length > 1 ? bank.filter((p) => p.id !== lastTargetKey) : bank;
         prog = filtered[Math.floor(Math.random() * filtered.length)];
         // Hide bar 2, 3, or 4 (indices 1..3) so bar 1 always anchors the key center for the ear
         blankIdx = 1 + Math.floor(Math.random() * 3);
       }
+      sameTargetRun = prog.id === lastTargetKey ? sameTargetRun + 1 : 1;
       lastTargetKey = prog.id;
 
       const allChords = CHORDS[inst] || [];
-      const byId = new Map(allChords.map((c) => [c.id, c]));
-      const chords = prog.chords.map((cid) => byId.get(cid) || allChords[0]);
+      const chords = prog.chords.map((cid) => findChord(inst, cid));
       const target = chords[blankIdx];
-      const diatonicPool = prog.distractors.map((cid) => byId.get(cid)).filter(Boolean);
+      const diatonicPool = prog.distractors
+        .map((cid) => findChord(inst, cid))
+        .filter((c, idx, arr) => c && arr.findIndex((x) => x.id === c.id) === idx);
       const choices = buildChordChoices(target, diatonicPool.length >= 4 ? diatonicPool : allChords);
 
       currentQuestion = {
@@ -1119,13 +1222,12 @@ export function createMiniGames(app) {
                         const cleanName = (ch) =>
                           ch.id === 'F' ? 'F' : getChordName(ch, lang).replace(/\s*\([^)]*\)$/, '');
                         const seqHtml = m.prog.chords
-                          .map((cid, idx) =>
-                            idx === m.blankIdx
-                              ? `<mark class="game-mistake-mark">${cleanName(resolveChordById(inst, cid))}</mark>`
-                              : cleanName(resolveChordById(inst, cid))
-                          )
+                          .map((cid, idx) => {
+                            const lbl = escapeHtml(cleanName(resolveChordById(inst, cid)));
+                            return idx === m.blankIdx ? `<mark class="game-mistake-mark">${lbl}</mark>` : lbl;
+                          })
                           .join(' → ');
-                        const pTitle = lang === 'zh' ? m.prog.nameZh : m.prog.nameEn;
+                        const pTitle = escapeHtml(lang === 'zh' ? m.prog.nameZh : m.prog.nameEn);
                         return `<div class="game-mistake-card is-prog-card">
                           <div class="game-mistake-diagram">
                             ${renderChordBoxSVG(m.chord, inst, { compact: true, lowG, lang })}
@@ -1186,8 +1288,8 @@ export function createMiniGames(app) {
       const cleanName = (ch) => (ch.id === 'F' ? 'F' : getChordName(ch, lang).replace(/\s*\([^)]*\)$/, ''));
       const cleanQuality = (ch) =>
         ch.id === 'F' ? (lang === 'zh' ? '大三和弦' : 'Major') : lang === 'zh' ? ch.qualityZh : ch.qualityEn;
-      const progTitle = lang === 'zh' ? q.prog.nameZh : q.prog.nameEn;
-      const fullSeqText = q.chords.map((c) => cleanName(c)).join(' → ');
+      const progTitle = escapeHtml(lang === 'zh' ? q.prog.nameZh : q.prog.nameEn);
+      const fullSeqText = escapeHtml(q.chords.map((c) => cleanName(c)).join(' → '));
       return `
         <div class="prog-stage-wrap">
           <div class="prog-top-row">
@@ -1206,18 +1308,18 @@ export function createMiniGames(app) {
             ${q.chords
               .map((ch, idx) => {
                 const isBlank = idx === q.blankIdx;
-                const deg = q.prog.degrees[idx] || '';
+                const deg = q.prog.degrees?.[idx] || '';
                 let cardCls = 'prog-bar-card';
                 if (isBlank && !answered) cardCls += ' is-blank';
                 if (isBlank && answered) cardCls += lastResult?.correct ? ' is-revealed-ok' : ' is-revealed-err';
-                const chordDisplay = isBlank && !answered ? '?' : cleanName(ch);
+                const chordDisplay = isBlank && !answered ? '?' : escapeHtml(cleanName(ch));
                 const subDisplay =
                   isBlank && !answered
                     ? lang === 'zh'
                       ? '待猜和弦'
                       : 'Mystery'
                     : answered
-                      ? deg
+                      ? deg || cleanQuality(ch)
                       : cleanQuality(ch);
                 return `
                   <div class="${cardCls}" role="listitem" data-prog-step="${idx}">
@@ -1239,7 +1341,7 @@ export function createMiniGames(app) {
                   else if (c.id === q.chosenId) cls = 'is-wrong';
                 }
                 return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
-                  <span class="quiz-opt-name">${cleanName(c)}</span>
+                  <span class="quiz-opt-name">${escapeHtml(cleanName(c))}</span>
                   <span class="quiz-opt-sub">${cleanQuality(c)}</span>
                 </button>`;
               })
@@ -1253,16 +1355,16 @@ export function createMiniGames(app) {
               ? `
                 <div class="game-fb-text">
                   <div class="game-fb-headline">
-                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${cleanName(q.target)}</strong>`}
+                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${escapeHtml(cleanName(q.target))}</strong>`}
                   </div>
                   <div class="game-fb-tip">💡 ${t.progTipPrefix}<strong>${progTitle}</strong>（${fullSeqText}）</div>
                 </div>
                 <div class="game-fb-btns">
                   ${
                     !lastResult.correct && q.chosenChord
-                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${cleanName(q.chosenChord)}</button>
-                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${cleanName(q.target)}</button>`
-                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.replayChord} ${cleanName(q.target)}</button>`
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${escapeHtml(cleanName(q.chosenChord))}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${escapeHtml(cleanName(q.target))}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.replayChord} ${escapeHtml(cleanName(q.target))}</button>`
                   }
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
                 </div>
@@ -1527,6 +1629,79 @@ export function createMiniGames(app) {
   }
 
   function renderPoolDrawer(t, inst, lang) {
+    if (mode === 'progression' && progTier === 'custom') {
+      const savedLoops = loadSaved4BarLoopsForInst(inst);
+      const easyList = PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'easy');
+      const medList = PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'medium');
+      const allList = PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'all');
+      const draftIds = Array.isArray(customProgDraft) ? customProgDraft : getCustomProgIds(inst);
+      const selectedSet = new Set(draftIds);
+      const count = selectedSet.size;
+      const canApply = count >= 2;
+      const statusText = (canApply ? t.progCustomSelected : t.progCustomNeedMin).replace('{n}', String(count));
+
+      const formatChordSeq = (chords) =>
+        chords.map((cid) => getChordName(findChord(inst, cid), lang).replace(/\s*\([^)]*\)$/, '')).join(' → ');
+
+      const renderProgCard = (p) => {
+        const isOn = selectedSet.has(p.id);
+        const title = escapeHtml(lang === 'zh' ? p.nameZh : p.nameEn);
+        const keyLbl = p.isSavedLoop
+          ? t.progSavedKeyBadge
+          : lang === 'zh'
+            ? `${p.key} 调`
+            : `Key of ${p.key}`;
+        const degText = (p.degrees || []).filter(Boolean).join(' · ');
+        return `
+          <button type="button" class="pool-prog-item pool-prog-pick ${isOn ? 'is-selected' : ''}" data-pick-pool-prog="${p.id}" aria-pressed="${isOn}">
+            <div class="pool-prog-head">
+              <span class="pool-prog-name">${isOn ? '<span class="pool-pick-check" aria-hidden="true">✓</span> ' : ''}${title}</span>
+              <span class="pool-prog-key">${keyLbl}</span>
+            </div>
+            <div class="pool-prog-meta">
+              <span class="pool-prog-chords">${escapeHtml(formatChordSeq(p.chords))}</span>
+              ${degText ? `<span class="pool-prog-deg">${degText}</span>` : ''}
+            </div>
+          </button>
+        `;
+      };
+
+      return `
+        <div class="game-pool-drawer is-custom-picker" id="game-pool-drawer">
+          <div class="pool-custom-head">
+            <span class="pool-custom-status ${canApply ? '' : 'is-warn'}">${statusText}</span>
+            <div class="pool-custom-actions">
+              <button type="button" class="pool-custom-action-btn" id="pool-prog-c">${t.progCustomSelectC}</button>
+              <button type="button" class="pool-custom-action-btn" id="pool-prog-clear">${t.customPoolClear}</button>
+              <button type="button" class="btn-primary btn-sm pool-custom-apply-btn" id="pool-prog-apply" ${canApply ? '' : 'disabled'}>${t.customPoolApply}</button>
+            </div>
+          </div>
+          <div class="pool-custom-groups">
+            ${
+              savedLoops.length
+                ? `<div class="pool-custom-group">
+                    <div class="pool-custom-group-title">${t.progCustomGroupSaved}</div>
+                    <div class="pool-prog-grid">${savedLoops.map(renderProgCard).join('')}</div>
+                  </div>`
+                : ''
+            }
+            <div class="pool-custom-group">
+              <div class="pool-custom-group-title">${t.progCustomGroupEasy}</div>
+              <div class="pool-prog-grid">${easyList.map(renderProgCard).join('')}</div>
+            </div>
+            <div class="pool-custom-group">
+              <div class="pool-custom-group-title">${t.progCustomGroupMedium}</div>
+              <div class="pool-prog-grid">${medList.map(renderProgCard).join('')}</div>
+            </div>
+            <div class="pool-custom-group">
+              <div class="pool-custom-group-title">${t.progCustomGroupAll}</div>
+              <div class="pool-prog-grid">${allList.map(renderProgCard).join('')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     if (mode === 'progression') {
       const list = getProgressionPool();
       return `
@@ -1534,8 +1709,13 @@ export function createMiniGames(app) {
           <div class="pool-prog-grid">
             ${list
               .map((p) => {
-                const title = lang === 'zh' ? p.nameZh : p.nameEn;
-                const keyLbl = lang === 'zh' ? `${p.key} 调` : `Key of ${p.key}`;
+                const title = escapeHtml(lang === 'zh' ? p.nameZh : p.nameEn);
+                const keyLbl = p.isSavedLoop
+                  ? t.progSavedKeyBadge
+                  : lang === 'zh'
+                    ? `${p.key} 调`
+                    : `Key of ${p.key}`;
+                const degText = (p.degrees || []).filter(Boolean).join(' · ');
                 return `
                   <div class="pool-prog-item">
                     <div class="pool-prog-head">
@@ -1543,8 +1723,8 @@ export function createMiniGames(app) {
                       <span class="pool-prog-key">${keyLbl}</span>
                     </div>
                     <div class="pool-prog-meta">
-                      <span class="pool-prog-chords">${p.chords.join(' → ')}</span>
-                      <span class="pool-prog-deg">${p.degrees.join(' · ')}</span>
+                      <span class="pool-prog-chords">${escapeHtml(p.chords.map((cid) => getChordName(findChord(inst, cid), lang).replace(/\s*\([^)]*\)$/, '')).join(' → '))}</span>
+                      ${degText ? `<span class="pool-prog-deg">${degText}</span>` : ''}
                     </div>
                   </div>
                 `;
@@ -1641,7 +1821,9 @@ export function createMiniGames(app) {
     const correctSoFar = roundResults.filter((r) => r === 'ok').length;
     const poolPreview = getPoolPreviewText(t, lang);
     const poolCount = getPoolCount();
-    const isCustomPoolMode = (mode === 'ear' || mode === 'chordRead') && poolSize === 'custom';
+    const isCustomChordMode = (mode === 'ear' || mode === 'chordRead') && poolSize === 'custom';
+    const isCustomProgMode = mode === 'progression' && progTier === 'custom';
+    const isCustomPoolMode = isCustomChordMode || isCustomProgMode;
     const toggleLabel = isCustomPoolMode
       ? poolDrawerOpen
         ? t.hideCustomPool
@@ -1714,6 +1896,7 @@ export function createMiniGames(app) {
                         <button type="button" class="game-diff-btn ${progTier === 'easy' ? 'is-active' : ''}" data-ptier="easy">${t.progEasy}</button>
                         <button type="button" class="game-diff-btn ${progTier === 'medium' ? 'is-active' : ''}" data-ptier="medium">${t.progMedium}</button>
                         <button type="button" class="game-diff-btn ${progTier === 'all' ? 'is-active' : ''}" data-ptier="all">${t.progAll}</button>
+                        <button type="button" class="game-diff-btn ${progTier === 'custom' ? 'is-active' : ''}" data-ptier="custom">${t.progCustom}</button>
                       `
                       : `
                         <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
@@ -1771,12 +1954,53 @@ export function createMiniGames(app) {
     // Pool list / custom editor drawer toggle
     container.querySelector('#game-pool-toggle')?.addEventListener('click', () => {
       poolDrawerOpen = !poolDrawerOpen;
-      if (poolDrawerOpen && isCustomPoolMode) {
+      if (poolDrawerOpen && isCustomChordMode) {
         customPoolDraft = [...getCustomPoolIds(inst)];
+      } else if (poolDrawerOpen && isCustomProgMode) {
+        customProgDraft = [...getCustomProgIds(inst)];
       } else if (!poolDrawerOpen) {
         customPoolDraft = null;
+        customProgDraft = null;
       }
       render(container);
+    });
+
+    // Custom progression pool picker handlers
+    container.querySelectorAll('[data-pick-pool-prog]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.pickPoolProg;
+        const next = new Set(Array.isArray(customProgDraft) ? customProgDraft : getCustomProgIds(inst));
+        if (next.has(pid)) next.delete(pid);
+        else next.add(pid);
+        customProgDraft = getAllAvailableProgressions(inst)
+          .map((p) => p.id)
+          .filter((id) => next.has(id));
+        render(container);
+      });
+    });
+
+    container.querySelector('#pool-prog-c')?.addEventListener('click', () => {
+      customProgDraft = PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'easy').map((p) => p.id);
+      render(container);
+    });
+
+    container.querySelector('#pool-prog-clear')?.addEventListener('click', () => {
+      customProgDraft = [];
+      render(container);
+    });
+
+    container.querySelector('#pool-prog-apply')?.addEventListener('click', () => {
+      const picked = Array.isArray(customProgDraft) ? customProgDraft : getCustomProgIds(inst);
+      if (picked.length < 2) return;
+      customProgPoolsByInst[inst] = [...picked];
+      saveCustomProgPools(customProgPoolsByInst);
+      customProgDraft = null;
+      poolDrawerOpen = false;
+      startNewRound({ autoPlay: true });
+      render(container);
+      if (currentQuestion?.prog) {
+        playProgressionSequence(currentQuestion.prog.chords, container);
+      }
     });
 
     // Custom pool chord picker handlers
@@ -1842,6 +2066,7 @@ export function createMiniGames(app) {
         mode = nextMode;
         poolDrawerOpen = false;
         customPoolDraft = null;
+        customProgDraft = null;
         startNewRound({ autoPlay: nextMode === 'ear' || nextMode === 'progression' });
         render(container);
         if (nextMode === 'progression' && currentQuestion?.prog) {
@@ -1880,8 +2105,24 @@ export function createMiniGames(app) {
     container.querySelectorAll('[data-ptier]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextTier = btn.dataset.ptier;
+        if (nextTier === 'custom') {
+          if (progTier === 'custom') {
+            poolDrawerOpen = !poolDrawerOpen;
+            customProgDraft = poolDrawerOpen ? [...getCustomProgIds(inst)] : null;
+            render(container);
+            return;
+          }
+          progTier = 'custom';
+          customProgDraft = [...getCustomProgIds(inst)];
+          poolDrawerOpen = true;
+          startNewRound({ autoPlay: false });
+          render(container);
+          return;
+        }
         if (nextTier === progTier && !roundComplete) return;
         progTier = nextTier;
+        poolDrawerOpen = false;
+        customProgDraft = null;
         startNewRound({ autoPlay: true });
         render(container);
         if (currentQuestion?.prog) {
@@ -2099,7 +2340,7 @@ export function createMiniGames(app) {
 
     container.querySelectorAll('[data-hear-prog]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const prog = PROGRESSION_QUIZ_BANK.find((p) => p.id === btn.dataset.hearProg);
+        const prog = getAllAvailableProgressions(inst).find((p) => p.id === btn.dataset.hearProg);
         if (prog) {
           playProgressionSequence(prog.chords, container, { highlightSteps: false });
         }
@@ -2131,6 +2372,7 @@ export function createMiniGames(app) {
       roundComplete = false;
       reviewQueue = null;
       customPoolDraft = null;
+      customProgDraft = null;
       poolDrawerOpen = false;
     },
   };

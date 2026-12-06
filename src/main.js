@@ -361,7 +361,8 @@ export function initStudio(mountEl) {
 
             ${
               state.instrument === 'ukulele'
-                ? `<label class="lowg-toggle"><input type="checkbox" id="chk-lowg" ${state.lowG ? 'checked' : ''} /> <span class="lbl-full">${t.lowG}</span><span class="lbl-short">Low-G</span></label>`
+                ? `<label class="lowg-toggle"><input type="checkbox" id="chk-lowg" ${state.lowG ? 'checked' : ''} /> <span class="lbl-full">${t.lowG}</span></label>
+                   <button type="button" class="mobile-lowg-pill ${state.lowG ? 'is-active' : ''}" id="btn-mobile-lowg" aria-pressed="${state.lowG}" title="${t.lowG}">Low-G</button>`
                 : ''
             }
 
@@ -398,11 +399,6 @@ export function initStudio(mountEl) {
             <input type="range" class="mobile-vol-slider" id="mobile-volume-slider" min="0" max="100" value="${volPct}" aria-label="${t.volume}" />
             <span class="mobile-vol-pct" id="mobile-volume-pct">${volPct}%</span>
           </div>
-          ${
-            state.instrument === 'ukulele'
-              ? `<label class="mobile-popover-lowg"><input type="checkbox" id="chk-mobile-lowg" ${state.lowG ? 'checked' : ''} /> <span>${t.lowG}</span></label>`
-              : ''
-          }
           <div class="mobile-popover-footer">
             <div class="mobile-popover-stats">
               <span>🔥 <strong id="mob-streak-val">${state.progress.streakDays}</strong> ${t.streakUnit}</span>
@@ -500,9 +496,12 @@ export function initStudio(mountEl) {
       state.lowG = checked;
       savePrefs(state);
       const desktopChk = mountEl.querySelector('#chk-lowg');
-      const mobileChk = mountEl.querySelector('#chk-mobile-lowg');
+      const mobilePill = mountEl.querySelector('#btn-mobile-lowg');
       if (desktopChk) desktopChk.checked = checked;
-      if (mobileChk) mobileChk.checked = checked;
+      if (mobilePill) {
+        mobilePill.classList.toggle('is-active', checked);
+        mobilePill.setAttribute('aria-pressed', String(checked));
+      }
       renderActiveTab();
     };
 
@@ -510,8 +509,8 @@ export function initStudio(mountEl) {
       handleLowGChange(e.target.checked);
     });
 
-    mountEl.querySelector('#chk-mobile-lowg')?.addEventListener('change', (e) => {
-      handleLowGChange(e.target.checked);
+    mountEl.querySelector('#btn-mobile-lowg')?.addEventListener('click', () => {
+      handleLowGChange(!state.lowG);
     });
 
     mountEl.querySelector('#btn-vol-mute')?.addEventListener('click', toggleMute);
