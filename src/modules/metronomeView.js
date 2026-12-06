@@ -9,10 +9,10 @@
  */
 
 const TIME_SIG_CONFIGS = {
-  '2/4': { beats: 2, defaultLevels: [2, 1] },
-  '3/4': { beats: 3, defaultLevels: [2, 1, 1] },
   '4/4': { beats: 4, defaultLevels: [2, 1, 1, 1] },
+  '3/4': { beats: 3, defaultLevels: [2, 1, 1] },
   '6/8': { beats: 6, defaultLevels: [2, 1, 1, 2, 1, 1] },
+  '2/4': { beats: 2, defaultLevels: [2, 1] },
 };
 
 const QUICK_TEMPOS = [

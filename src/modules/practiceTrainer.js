@@ -455,7 +455,6 @@ export function createPracticeTrainer(app) {
         const info = tokenSymbol(tok, t);
         const isFirstInGroup = idx === startIdx;
         slotsHtml += `<button type="button" class="strum-slot ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}" title="${t.clickBeatTooltip}">
-          ${is68 ? `<span class="slot-beat">${pattern.labels[idx] || String(idx + 1)}</span>` : ''}
           <span class="slot-arrow">${info.arrow}</span>
           <span class="slot-label">${info.label}</span>
         </button>`;
