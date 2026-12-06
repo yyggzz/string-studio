@@ -8,7 +8,15 @@
  * per-mode best scores, and zero-backend Wordle copy + Canvas PNG score card export.
  */
 
-import { CHORDS, NOTE_NAMES, findChord, getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+import {
+  CHORDS,
+  NOTE_NAMES,
+  findChord,
+  getChordName,
+  getInstrumentTuning,
+  loadSavedCustomChords,
+  midiToNoteName,
+} from '../data/musicData.js';
 import { renderChordBoxSVG, renderHorizontalFretboardSVG } from './chordDiagram.js';
 
 const LEGACY_STATS_KEY = 'fretflow_game_stats_v1';
@@ -41,7 +49,7 @@ function loadCustomPools() {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     for (const inst of ['guitar', 'ukulele']) {
-      const validIds = new Set((CHORDS[inst] || []).map((c) => c.id));
+      const validIds = new Set([...loadSavedCustomChords(inst), ...(CHORDS[inst] || [])].map((c) => c.id));
       if (Array.isArray(parsed?.[inst])) {
         const clean = [...new Set(parsed[inst].filter((id) => validIds.has(id)))];
         if (clean.length >= 2) fallback[inst] = clean;
@@ -546,13 +554,17 @@ export function createMiniGames(app) {
     return fretTier === 'all5' || fretTier === 'all12';
   }
 
+  function getAllSelectableChords(inst = app.state.instrument) {
+    return [...loadSavedCustomChords(inst), ...(CHORDS[inst] || [])];
+  }
+
   function getCustomPoolIds(inst) {
-    const all = CHORDS[inst] || [];
+    const all = getAllSelectableChords(inst);
     const validIds = new Set(all.map((c) => c.id));
     const saved = (customPoolsByInst[inst] || []).filter((id) => validIds.has(id));
     if (saved.length >= 2) return saved;
     const fallback = (DEFAULT_CUSTOM_POOL[inst] || []).filter((id) => validIds.has(id));
-    return fallback.length >= 2 ? fallback : all.slice(0, 4).map((c) => c.id);
+    return fallback.length >= 2 ? fallback : (CHORDS[inst] || []).slice(0, 4).map((c) => c.id);
   }
 
   function getChordPool() {
@@ -560,7 +572,8 @@ export function createMiniGames(app) {
     const all = CHORDS[inst] || [];
     if (poolSize === 'all') return all;
     if (poolSize === 'custom') {
-      const byId = new Map(all.map((c) => [c.id, c]));
+      const selectable = getAllSelectableChords(inst);
+      const byId = new Map(selectable.map((c) => [c.id, c]));
       const picked = getCustomPoolIds(inst).map((id) => byId.get(id)).filter(Boolean);
       if (picked.length >= 2) return picked;
     }
@@ -627,7 +640,7 @@ export function createMiniGames(app) {
     if (poolSize === 'all') {
       return `${t.poolPreviewPrefix}${t.poolAllSummary.replace('{n}', String(pool.length))}`;
     }
-    return `${t.poolPreviewPrefix}${pool.map((c) => getChordName(c, lang)).join(' · ')}`;
+    return `${t.poolPreviewPrefix}${escapeHtml(pool.map((c) => getChordName(c, lang)).join(' · '))}`;
   }
 
   function getModeLabel(m, t) {
@@ -1246,7 +1259,7 @@ export function createMiniGames(app) {
                           </div>
                           <div class="game-mistake-meta">
                             <div class="game-mistake-name">
-                              <strong>${getChordName(m.chord, lang)}</strong>
+                              <strong>${escapeHtml(getChordName(m.chord, lang))}</strong>
                               <span>${lang === 'zh' ? m.chord.qualityZh : m.chord.qualityEn}</span>
                             </div>
                             <button type="button" class="btn-secondary btn-sm" data-hear-chord="${m.chord.id}">${ICO_SPEAKER} ${t.listenBtn}</button>
@@ -1395,7 +1408,7 @@ export function createMiniGames(app) {
                 ? `
                   <div class="game-ear-revealed">
                     ${renderChordBoxSVG(q.target, inst, { compact: true, lowG, lang })}
-                    <div class="game-ear-reveal-name">${getChordName(q.target, lang)} · ${quality}</div>
+                    <div class="game-ear-reveal-name">${escapeHtml(getChordName(q.target, lang))} · ${quality}</div>
                   </div>
                 `
                 : `
@@ -1425,7 +1438,7 @@ export function createMiniGames(app) {
                     else if (c.id === q.chosenId) cls = 'is-wrong';
                   }
                   return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
-                    <span class="quiz-opt-name">${getChordName(c, lang)}</span>
+                    <span class="quiz-opt-name">${escapeHtml(getChordName(c, lang))}</span>
                     <span class="quiz-opt-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
                   </button>`;
                 })
@@ -1440,14 +1453,14 @@ export function createMiniGames(app) {
               ? `
                 <div class="game-fb-text">
                   <div class="game-fb-headline">
-                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${lastResult.answerLabel}</strong>`}
+                    ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${escapeHtml(lastResult.answerLabel)}</strong>`}
                   </div>
                 </div>
                 <div class="game-fb-btns">
                   ${
                     !lastResult.correct && q.chosenChord
-                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${getChordName(q.chosenChord, lang)}</button>
-                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${getChordName(q.target, lang)}</button>`
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${escapeHtml(getChordName(q.chosenChord, lang))}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${escapeHtml(getChordName(q.target, lang))}</button>`
                       : `<button type="button" class="btn-secondary btn-sm" id="game-compare-correct">${ICO_SPEAKER} ${t.replayChord}</button>`
                   }
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
@@ -1479,7 +1492,7 @@ export function createMiniGames(app) {
                     else if (c.id === q.chosenId) cls = 'is-wrong';
                   }
                   return `<button type="button" class="quiz-option-btn ${cls}" data-chord-guess="${c.id}" ${answered ? 'disabled' : ''}>
-                    <span class="quiz-opt-name">${getChordName(c, lang)}</span>
+                    <span class="quiz-opt-name">${escapeHtml(getChordName(c, lang))}</span>
                     <span class="quiz-opt-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
                   </button>`;
                 })
@@ -1747,6 +1760,7 @@ export function createMiniGames(app) {
     }
 
     if ((mode === 'ear' || mode === 'chordRead') && poolSize === 'custom') {
+      const savedCustom = loadSavedCustomChords(inst);
       const allChords = CHORDS[inst] || [];
       const lvl1 = allChords.filter((c) => c.level === 1);
       const lvl2 = allChords.filter((c) => c.level === 2);
@@ -1761,7 +1775,7 @@ export function createMiniGames(app) {
         const isOn = selectedSet.has(c.id);
         return `<button type="button" class="pool-pick-chip ${isOn ? 'is-selected' : ''}" data-pick-pool-chord="${c.id}" aria-pressed="${isOn}">
           ${isOn ? '<span class="pool-pick-check" aria-hidden="true">✓</span>' : ''}
-          <span>${getChordName(c, lang)}</span>
+          <span>${escapeHtml(getChordName(c, lang))}</span>
         </button>`;
       };
 
@@ -1776,6 +1790,14 @@ export function createMiniGames(app) {
             </div>
           </div>
           <div class="pool-custom-groups">
+            ${
+              savedCustom.length
+                ? `<div class="pool-custom-group">
+                    <div class="pool-custom-group-title">★ ${fbT.myCustomChords}</div>
+                    <div class="pool-chip-grid">${savedCustom.map(renderChip).join('')}</div>
+                  </div>`
+                : ''
+            }
             <div class="pool-custom-group">
               <div class="pool-custom-group-title">${fbT.level1}</div>
               <div class="pool-chip-grid">${lvl1.map(renderChip).join('')}</div>
@@ -1797,7 +1819,7 @@ export function createMiniGames(app) {
             .map(
               (c) => `
                 <span class="pool-chord-chip">
-                  <strong>${getChordName(c, lang)}</strong>
+                  <strong>${escapeHtml(getChordName(c, lang))}</strong>
                   <span>${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
                 </span>
               `
@@ -2010,8 +2032,8 @@ export function createMiniGames(app) {
         const next = new Set(Array.isArray(customPoolDraft) ? customPoolDraft : getCustomPoolIds(inst));
         if (next.has(cid)) next.delete(cid);
         else next.add(cid);
-        // Keep order aligned with library order for clean summary display
-        customPoolDraft = (CHORDS[inst] || []).map((c) => c.id).filter((id) => next.has(id));
+        // Keep order aligned with custom + library order for clean summary display
+        customPoolDraft = getAllSelectableChords(inst).map((c) => c.id).filter((id) => next.has(id));
         render(container);
       });
     });
@@ -2331,7 +2353,7 @@ export function createMiniGames(app) {
       btn.addEventListener('click', () => {
         stopPlayback();
         const chordId = btn.dataset.hearChord;
-        const chord = (CHORDS[inst] || []).find((c) => c.id === chordId);
+        const chord = findChord(inst, chordId);
         if (chord) {
           playQuizChord(chord, inst, { strumMode: 'down' });
         }
