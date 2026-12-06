@@ -12,16 +12,27 @@ import {
   CHORDS,
   DRILL_PRESETS,
   GROOVE_PRESETS,
+  NOTE_NAMES,
   PROGRESSION_PRESETS,
   STRUM_PATTERNS,
   TIME_SIGNATURES,
   findChord,
   getChordName,
+  getInstrumentTuning,
 } from '../data/musicData.js';
 import { renderChordBoxSVG } from './chordDiagram.js';
 
 const SAVED_LOOPS_KEY = 'fretflow_saved_loops_v1';
 const SLOT_CYCLE = ['D', 'U', 'X', '-'];
+
+// Clean monochrome SVG icons for the Mini Backing Band track pills
+const BAND_ICONS = {
+  drums: `<svg class="pt-track-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="10" cy="8" rx="6.5" ry="2.8"></ellipse><path d="M3.5 8v5.2c0 1.55 2.91 2.8 6.5 2.8s6.5-1.25 6.5-2.8V8"></path><path d="M6.2 3.5l3.6 3.5M13.8 3.5L10.2 7"></path></svg>`,
+  bass: `<svg class="pt-track-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13c1.8-4 3.5-4 5.3 0s3.5 4 5.3 0 2.2-2.2 2.4-2.5"></path><line x1="3" y1="6" x2="17" y2="6" stroke-dasharray="2 2.5"></line></svg>`,
+  keys: `<svg class="pt-track-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2"></rect><line x1="7.5" y1="4.5" x2="7.5" y2="15.5"></line><line x1="12.5" y1="4.5" x2="12.5" y2="15.5"></line><rect x="6.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect><rect x="11.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect></svg>`,
+  chord: `<svg class="pt-track-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5V5.5l8-1.5v9"></path><circle cx="6" cy="14.5" r="2"></circle><circle cx="14" cy="13" r="2"></circle></svg>`,
+  metro: `<svg class="pt-track-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 16.5L8.6 3.5h2.8l3.1 13H5.5z"></path><line x1="10" y1="14" x2="14.5" y2="6.5"></line></svg>`,
+};
 
 export function createPracticeTrainer(app) {
   let stateByInstrument = {
@@ -43,8 +54,12 @@ export function createPracticeTrainer(app) {
     },
   };
 
-  let metronomeOn = true;
+  // Independent backing-band mixer tracks (toggled live without interrupting playback)
+  let drumsOn = true;
+  let bassOn = true;
+  let keysOn = false;
   let chordAudioOn = true;
+  let metronomeOn = false;
   let editingSlotIdx = null;
   let showSaveRow = false;
   let justSaved = false;
@@ -101,6 +116,149 @@ export function createPracticeTrainer(app) {
       .join('');
   }
 
+  function noteNameToPc(noteName) {
+    if (!noteName) return 0;
+    const flatMap = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
+    const norm = flatMap[noteName] || noteName;
+    const idx = NOTE_NAMES.indexOf(norm);
+    return idx >= 0 ? idx : 0;
+  }
+
+  // Returns { rootMidi, fifthMidi } in warm electric-bass register (D2=38 .. C#3=49), respecting slash chords
+  function getChordBassPair(chord) {
+    let bassNoteName = chord?.root || 'C';
+    if (chord?.id && chord.id.includes('/')) {
+      const slashPart = chord.id.split('/')[1];
+      if (slashPart) bassNoteName = slashPart;
+    }
+    const pc = noteNameToPc(bassNoteName);
+    // Keep bass in MIDI 38..49 (D2..C#3) so it stays deep yet audible on phone/laptop speakers
+    let rootMidi = 36 + pc;
+    if (rootMidi < 38) rootMidi += 12;
+    const fifthMidi = rootMidi + 7 <= 53 ? rootMidi + 7 : rootMidi - 5;
+    return { rootMidi, fifthMidi };
+  }
+
+  // Extracts a warm mid-register Rhodes chord voicing (MIDI 55..70) from the active chord's sounding tones
+  function getChordKeysVoicing(chord, inst) {
+    const tuning = getInstrumentTuning(inst, app.state.lowG);
+    const pcs = new Set();
+    if (chord?.frets) {
+      chord.frets.forEach((f, sIdx) => {
+        if (f >= 0 && tuning[sIdx]) {
+          pcs.add((tuning[sIdx].midi + f) % 12);
+        }
+      });
+    }
+    if (pcs.size === 0) {
+      const r = noteNameToPc(chord?.root || 'C');
+      pcs.add(r);
+      pcs.add((r + 4) % 12);
+      pcs.add((r + 7) % 12);
+    }
+    const rootPc = noteNameToPc(chord?.root || 'C');
+    const orderedPcs = [...pcs].sort((a, b) => ((a - rootPc + 12) % 12) - ((b - rootPc + 12) % 12));
+    // Place root around G3..F#4 (55..66) and stack chord tones smoothly upward
+    let baseRoot = 60 + rootPc;
+    if (baseRoot > 66) baseRoot -= 12;
+    const voicing = [baseRoot];
+    orderedPcs.slice(1, 4).forEach((pc) => {
+      let m = 60 + pc;
+      while (m <= baseRoot) m += 12;
+      while (m - baseRoot > 14) m -= 12;
+      voicing.push(m);
+    });
+    return voicing.sort((a, b) => a - b);
+  }
+
+  function scheduleBandTracks(slotIdx, audioTime, pattern, chord, inst, slotDuration) {
+    const sig = pattern.timeSig || '4/4';
+    const pid = pattern.id || 'island';
+
+    // 1) Backing Drums: style-matched acoustic groove
+    if (drumsOn) {
+      if (sig === '3/4') {
+        if (slotIdx === 0) app.synth.playDrumHit('kick', audioTime, 0.84);
+        if (slotIdx === 2 || slotIdx === 4) app.synth.playDrumHit('rim', audioTime, 0.66);
+        if (slotIdx === 0 || slotIdx === 2 || slotIdx === 3 || slotIdx === 4 || slotIdx === 5) {
+          app.synth.playDrumHit('hat', audioTime, slotIdx % 2 === 0 ? 0.56 : 0.36);
+        }
+      } else if (sig === '6/8') {
+        if (slotIdx === 0) app.synth.playDrumHit('kick', audioTime, 0.86);
+        if (slotIdx === 2) app.synth.playDrumHit('kick', audioTime, 0.52);
+        if (slotIdx === 3) app.synth.playDrumHit('snare', audioTime, 0.78);
+        app.synth.playDrumHit(slotIdx === 5 ? 'hatOpen' : 'hat', audioTime, slotIdx === 0 || slotIdx === 3 ? 0.62 : 0.4);
+      } else if (sig === '2/4') {
+        if (slotIdx === 0) app.synth.playDrumHit('kick', audioTime, 0.84);
+        if (slotIdx === 2) app.synth.playDrumHit('snare', audioTime, 0.76);
+        app.synth.playDrumHit('hat', audioTime, slotIdx % 2 === 0 ? 0.58 : 0.38);
+      } else {
+        // 4/4 patterns (8 slots: 0..7)
+        if (pid === 'all-downs') {
+          if (slotIdx === 0 || slotIdx === 4) app.synth.playDrumHit('kick', audioTime, 0.78);
+          if (slotIdx === 2 || slotIdx === 6) app.synth.playDrumHit('rim', audioTime, 0.64);
+          if (slotIdx % 2 === 0) app.synth.playDrumHit('hat', audioTime, slotIdx === 0 ? 0.58 : 0.44);
+        } else if (pid === 'chuck') {
+          if (slotIdx === 0 || slotIdx === 3 || slotIdx === 5) {
+            app.synth.playDrumHit('kick', audioTime, slotIdx === 0 ? 0.88 : 0.68);
+          }
+          if (slotIdx === 2 || slotIdx === 6) app.synth.playDrumHit('snare', audioTime, 0.82);
+          app.synth.playDrumHit(slotIdx === 7 ? 'hatOpen' : 'hat', audioTime, slotIdx % 2 === 0 ? 0.6 : 0.38);
+        } else if (pid === 'folk') {
+          if (slotIdx === 0 || slotIdx === 4) app.synth.playDrumHit('kick', audioTime, 0.82);
+          if (slotIdx === 2 || slotIdx === 6) app.synth.playDrumHit('snare', audioTime, 0.74);
+          app.synth.playDrumHit('hat', audioTime, slotIdx % 2 === 0 ? 0.56 : 0.36);
+        } else {
+          // Island Pop (default 4/4): syncopated kick on 1, 2&, 3 + crisp 2/4 snare + hi-hat groove
+          if (slotIdx === 0 || slotIdx === 3 || slotIdx === 4) {
+            app.synth.playDrumHit('kick', audioTime, slotIdx === 0 ? 0.88 : slotIdx === 4 ? 0.74 : 0.62);
+          }
+          if (slotIdx === 2 || slotIdx === 6) app.synth.playDrumHit('snare', audioTime, 0.78);
+          app.synth.playDrumHit(slotIdx === 7 ? 'hatOpen' : 'hat', audioTime, slotIdx % 2 === 0 ? 0.58 : 0.38);
+        }
+      }
+    }
+
+    // 2) Chord-Aware Finger Bass locked to the kick groove
+    if (bassOn) {
+      const { rootMidi, fifthMidi } = getChordBassPair(chord);
+      if (sig === '3/4') {
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.2, 0.76);
+        else if (slotIdx === 2) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.7, 0.58);
+        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.6, 0.52);
+      } else if (sig === '6/8') {
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.7, 0.78);
+        else if (slotIdx === 3) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 2.7, 0.64);
+      } else if (sig === '2/4') {
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 1.8, 0.76);
+        else if (slotIdx === 2) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.8, 0.62);
+      } else if (pid === 'island') {
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.7, 0.78);
+        else if (slotIdx === 3) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 0.95, 0.58);
+        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 3.4, 0.66);
+      } else if (pid === 'chuck') {
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.5, 0.78);
+        else if (slotIdx === 3) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.8, 0.64);
+        else if (slotIdx === 5) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.4, 0.66);
+      } else {
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 3.5, 0.76);
+        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 3.5, 0.64);
+      }
+    }
+
+    // 3) Warm Mellow Rhodes Electric Piano Pad
+    if (keysOn) {
+      const voicing = getChordKeysVoicing(chord, inst);
+      if (slotIdx === 0) {
+        const holdSlots = sig === '2/4' ? 3.8 : sig === '3/4' ? 5.6 : sig === '6/8' ? 2.9 : 3.9;
+        app.synth.playKeysChord(voicing, audioTime, slotDuration * holdSlots, 0.44);
+      } else if ((sig === '4/4' && slotIdx === 4) || (sig === '6/8' && slotIdx === 3)) {
+        const holdSlots = sig === '6/8' ? 2.8 : 3.8;
+        app.synth.playKeysChord(voicing, audioTime, slotDuration * holdSlots, 0.3);
+      }
+    }
+  }
+
   function stop() {
     isPlaying = false;
     if (timerId) {
@@ -131,7 +289,7 @@ export function createPracticeTrainer(app) {
       const slotDuration = 60 / cfg.bpm / pattern.subdivisions;
 
       while (nextSlotTime < ctx.currentTime + scheduleAhead) {
-        scheduleSlot(currentSlot, currentBarIdx, nextSlotTime, pattern, slots, cfg);
+        scheduleSlot(currentSlot, currentBarIdx, nextSlotTime, pattern, slots, cfg, slotDuration);
         nextSlotTime += slotDuration;
         currentSlot++;
 
@@ -149,7 +307,7 @@ export function createPracticeTrainer(app) {
     updatePlaybackUI();
   }
 
-  function scheduleSlot(slotIdx, barIdx, audioTime, pattern, slots, cfg) {
+  function scheduleSlot(slotIdx, barIdx, audioTime, pattern, slots, cfg, slotDuration) {
     const inst = app.state.instrument;
     const chord = findChord(inst, cfg.bars[barIdx]);
     const token = slots[slotIdx];
@@ -160,6 +318,8 @@ export function createPracticeTrainer(app) {
     if (metronomeOn && isBeatStart) {
       app.synth.playClick(slotIdx === 0, audioTime);
     }
+
+    scheduleBandTracks(slotIdx, audioTime, pattern, chord, inst, slotDuration);
 
     if (chordAudioOn && token !== '-') {
       const mode = token === 'D' ? 'down' : token === 'U' ? 'up' : 'chuck';
@@ -470,9 +630,25 @@ export function createPracticeTrainer(app) {
               <input type="range" id="pt-bpm-slider" min="40" max="150" value="${cfg.bpm}" />
             </label>
 
-            <div class="toggle-checks">
-              <label class="check-pill"><input type="checkbox" id="pt-metro" ${metronomeOn ? 'checked' : ''} /> ${t.metronome}</label>
-              <label class="check-pill"><input type="checkbox" id="pt-audio" ${chordAudioOn ? 'checked' : ''} /> ${t.chordAudio}</label>
+            <div class="pt-band-mixer" role="group" aria-label="${t.bandLabel}">
+              <span class="pt-band-label">${t.bandLabel}</span>
+              <div class="pt-band-pills">
+                <button type="button" class="pt-track-pill ${drumsOn ? 'is-active' : ''}" data-band-track="drums" aria-pressed="${drumsOn}">
+                  <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.drums}<span>${t.drums}</span>
+                </button>
+                <button type="button" class="pt-track-pill ${bassOn ? 'is-active' : ''}" data-band-track="bass" aria-pressed="${bassOn}">
+                  <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.bass}<span>${t.bass}</span>
+                </button>
+                <button type="button" class="pt-track-pill ${keysOn ? 'is-active' : ''}" data-band-track="keys" aria-pressed="${keysOn}">
+                  <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.keys}<span>${t.keys}</span>
+                </button>
+                <button type="button" class="pt-track-pill ${chordAudioOn ? 'is-active' : ''}" data-band-track="chord" aria-pressed="${chordAudioOn}">
+                  <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.chord}<span>${t.chordAudio}</span>
+                </button>
+                <button type="button" class="pt-track-pill ${metronomeOn ? 'is-active' : ''}" data-band-track="metro" aria-pressed="${metronomeOn}">
+                  <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.metro}<span>${t.metronome}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -572,12 +748,30 @@ export function createPracticeTrainer(app) {
       if (out) out.textContent = `${cfg.bpm} BPM`;
     });
 
-    // Option toggles
-    container.querySelector('#pt-metro')?.addEventListener('change', (e) => {
-      metronomeOn = e.target.checked;
-    });
-    container.querySelector('#pt-audio')?.addEventListener('change', (e) => {
-      chordAudioOn = e.target.checked;
+    // Live backing-band track toggles (works seamlessly mid-playback without restarting)
+    container.querySelectorAll('[data-band-track]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const track = btn.dataset.bandTrack;
+        let nextVal = false;
+        if (track === 'drums') {
+          drumsOn = !drumsOn;
+          nextVal = drumsOn;
+        } else if (track === 'bass') {
+          bassOn = !bassOn;
+          nextVal = bassOn;
+        } else if (track === 'keys') {
+          keysOn = !keysOn;
+          nextVal = keysOn;
+        } else if (track === 'chord') {
+          chordAudioOn = !chordAudioOn;
+          nextVal = chordAudioOn;
+        } else if (track === 'metro') {
+          metronomeOn = !metronomeOn;
+          nextVal = metronomeOn;
+        }
+        btn.classList.toggle('is-active', nextVal);
+        btn.setAttribute('aria-pressed', String(nextVal));
+      });
     });
 
     // Time signature switch (4/4, 3/4, 6/8, 2/4)

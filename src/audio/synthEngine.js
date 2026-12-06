@@ -840,4 +840,241 @@ export class SynthEngine {
     noise.start(startTime);
     noise.stop(startTime + nDur + 0.004);
   }
+
+  /**
+   * Acoustic backing-band drum kit synthesis (zero external samples).
+   * piece: 'kick' | 'snare' | 'hat' | 'hatOpen' | 'rim'
+   */
+  playDrumHit(piece, when = 0, velocity = 0.8) {
+    const ctx = this.ensureContext();
+    const startTime = when > 0 ? when : ctx.currentTime;
+    const vel = Math.max(0.05, Math.min(1.2, velocity));
+
+    if (piece === 'kick') {
+      // Punchy warm acoustic bass drum + subtle beater click for phone/laptop clarity
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(148, startTime);
+      osc.frequency.exponentialRampToValueAtTime(55, startTime + 0.038);
+      osc.frequency.exponentialRampToValueAtTime(45, startTime + 0.21);
+
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(0.62 * vel, startTime + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.23);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + 0.25);
+
+      // Soft beater click
+      const click = ctx.createBufferSource();
+      click.buffer = this.getNoiseBuffer();
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1750, startTime);
+      bp.Q.setValueAtTime(1.6, startTime);
+      const cGain = ctx.createGain();
+      cGain.gain.setValueAtTime(0.001, startTime);
+      cGain.gain.linearRampToValueAtTime(0.16 * vel, startTime + 0.0015);
+      cGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.013);
+      click.connect(bp);
+      bp.connect(cGain);
+      cGain.connect(this.masterGain);
+      click.start(startTime);
+      click.stop(startTime + 0.018);
+      return;
+    }
+
+    if (piece === 'snare') {
+      // 1) Woody shell body
+      const body = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(196, startTime);
+      body.frequency.exponentialRampToValueAtTime(148, startTime + 0.075);
+      bodyGain.gain.setValueAtTime(0.001, startTime);
+      bodyGain.gain.linearRampToValueAtTime(0.24 * vel, startTime + 0.002);
+      bodyGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.095);
+      body.connect(bodyGain);
+      bodyGain.connect(this.masterGain);
+      body.start(startTime);
+      body.stop(startTime + 0.11);
+
+      // 2) Crisp snare-wire brush/snap noise
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(1450, startTime);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(7400, startTime);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, startTime);
+      nGain.gain.linearRampToValueAtTime(0.34 * vel, startTime + 0.002);
+      nGain.gain.exponentialRampToValueAtTime(0.0009, startTime + 0.145);
+      noise.connect(hp);
+      hp.connect(lp);
+      lp.connect(nGain);
+      nGain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + 0.16);
+      return;
+    }
+
+    if (piece === 'rim') {
+      // Warm acoustic cross-stick / rimshot (ideal for waltz & quiet folk)
+      const body = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      body.type = 'sine';
+      body.frequency.setValueAtTime(430, startTime);
+      bGain.gain.setValueAtTime(0.001, startTime);
+      bGain.gain.linearRampToValueAtTime(0.16 * vel, startTime + 0.0015);
+      bGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.028);
+      body.connect(bGain);
+      bGain.connect(this.masterGain);
+      body.start(startTime);
+      body.stop(startTime + 0.035);
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.getNoiseBuffer();
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1850, startTime);
+      bp.Q.setValueAtTime(3.6, startTime);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, startTime);
+      nGain.gain.linearRampToValueAtTime(0.28 * vel, startTime + 0.001);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.024);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.masterGain);
+      noise.start(startTime);
+      noise.stop(startTime + 0.03);
+      return;
+    }
+
+    // Closed or half-open Hi-Hat
+    const isOpen = piece === 'hatOpen';
+    const dur = isOpen ? 0.165 : 0.042;
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer();
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(7000, startTime);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(9500, startTime);
+    bp.Q.setValueAtTime(1.1, startTime);
+    const hGain = ctx.createGain();
+    hGain.gain.setValueAtTime(0.001, startTime);
+    hGain.gain.linearRampToValueAtTime((isOpen ? 0.19 : 0.17) * vel, startTime + 0.0015);
+    hGain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+    noise.connect(hp);
+    hp.connect(bp);
+    bp.connect(hGain);
+    hGain.connect(this.masterGain);
+    noise.start(startTime);
+    noise.stop(startTime + dur + 0.01);
+  }
+
+  /**
+   * Warm fingerstyle electric bass note following chord roots & fifths.
+   */
+  playBassNote(midi, when = 0, durationSec = 0.55, velocity = 0.72) {
+    const ctx = this.ensureContext();
+    const startTime = when > 0 ? when : ctx.currentTime;
+    const freq = midiToFreq(midi);
+    const dur = Math.max(0.14, durationSec);
+    const vel = Math.max(0.05, Math.min(1.1, velocity));
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.setValueAtTime(1.2, startTime);
+    lp.frequency.setValueAtTime(Math.min(920, freq * 6.5), startTime);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(190, freq * 2.4), startTime + 0.14);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0008, startTime);
+    env.gain.linearRampToValueAtTime(0.36 * vel, startTime + 0.008);
+    env.gain.setTargetAtTime(0.22 * vel, startTime + 0.05, 0.12);
+    env.gain.setValueAtTime(0.2 * vel, Math.max(startTime + 0.05, startTime + dur - 0.045));
+    env.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+
+    // Warm fundamental sine + subtle triangle harmonic body (audible on small speakers too)
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(freq, startTime);
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.76;
+
+    const body = ctx.createOscillator();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(freq, startTime);
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.value = 0.42;
+
+    sub.connect(subGain);
+    body.connect(bodyGain);
+    subGain.connect(lp);
+    bodyGain.connect(lp);
+    lp.connect(env);
+    env.connect(this.masterGain);
+
+    sub.start(startTime);
+    body.start(startTime);
+    sub.stop(startTime + dur + 0.02);
+    body.stop(startTime + dur + 0.02);
+  }
+
+  /**
+   * Soft mellow Rhodes-style electric piano chord pad for backing-band warmth.
+   */
+  playKeysChord(midiNotes, when = 0, durationSec = 1.4, velocity = 0.42) {
+    if (!Array.isArray(midiNotes) || midiNotes.length === 0) return;
+    const ctx = this.ensureContext();
+    const startTime = when > 0 ? when : ctx.currentTime;
+    const dur = Math.max(0.25, durationSec);
+    const perNoteVel = (Math.max(0.05, Math.min(1, velocity)) / Math.sqrt(midiNotes.length)) * 0.42;
+
+    const bus = ctx.createBiquadFilter();
+    bus.type = 'lowpass';
+    bus.frequency.setValueAtTime(2150, startTime);
+    bus.Q.setValueAtTime(0.6, startTime);
+    bus.connect(this.masterGain);
+
+    midiNotes.forEach((midi, idx) => {
+      const t0 = startTime + idx * 0.011; // subtle natural pianist hand roll
+      const freq = midiToFreq(midi);
+
+      // Warm fundamental body
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0008, t0);
+      gain.gain.linearRampToValueAtTime(perNoteVel, t0 + 0.016);
+      gain.gain.exponentialRampToValueAtTime(perNoteVel * 0.45, t0 + dur * 0.55);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+
+      // Gentle Rhodes bell-tine overtone (2x harmonic, fast decay)
+      const tine = ctx.createOscillator();
+      tine.type = 'sine';
+      tine.frequency.setValueAtTime(freq * 2, t0);
+      const tGain = ctx.createGain();
+      tGain.gain.setValueAtTime(0.0008, t0);
+      tGain.gain.linearRampToValueAtTime(perNoteVel * 0.22, t0 + 0.006);
+      tGain.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.min(0.22, dur * 0.35));
+      tine.connect(tGain);
+      tGain.connect(bus);
+      tine.start(t0);
+      tine.stop(t0 + Math.min(0.25, dur * 0.4));
+    });
+  }
 }

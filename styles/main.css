@@ -1815,6 +1815,83 @@ input {
   cursor: pointer;
 }
 
+.pt-band-mixer {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.pt-band-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  margin-right: 2px;
+}
+
+.pt-band-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pt-track-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.pt-track-pill:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.pt-track-pill.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pt-track-pill .pt-track-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex-shrink: 0;
+  transition: background 0.14s ease;
+}
+
+.pt-track-pill.is-active .pt-track-dot {
+  background: var(--accent);
+}
+
+.pt-track-ico {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.pt-track-pill.is-active .pt-track-ico {
+  opacity: 1;
+}
+
 .custom-chord-chips {
   display: flex;
   flex-wrap: wrap;
@@ -4922,6 +4999,33 @@ input {
   .practice-controls-row {
     gap: 8px;
     padding-top: 8px;
+  }
+
+  .pt-band-mixer {
+    padding-top: 8px;
+    gap: 6px;
+  }
+
+  .pt-band-label {
+    display: none;
+  }
+
+  .pt-band-pills {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+  }
+
+  .pt-track-pill {
+    padding: 6px 3px;
+    min-height: 36px;
+    font-size: 11px;
+    gap: 3px;
+  }
+
+  .pt-track-pill .pt-track-dot {
+    display: none;
   }
 
   .pt-transport-group {
