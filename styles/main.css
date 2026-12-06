@@ -3190,6 +3190,138 @@ input {
   padding: 6px 0;
 }
 
+.game-summary-stamp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+.game-stamp-brand {
+  color: var(--fg-muted);
+}
+
+.game-stamp-brand strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.game-stamp-meta {
+  font-weight: 500;
+}
+
+/* Score Card Preview & Mobile Share Modal */
+.share-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(20, 16, 13, 0.64);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.share-modal-card {
+  width: min(410px, 100%);
+  max-height: min(92vh, 720px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 22px 54px rgba(15, 11, 8, 0.34);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.share-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.share-modal-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.share-modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--fg-muted);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.share-modal-close:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.share-modal-body {
+  padding: 14px 16px 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.share-modal-img {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(31, 27, 24, 0.12);
+  display: block;
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+
+.share-modal-tip {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+.share-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.share-modal-actions .btn-primary,
+.share-modal-actions .btn-secondary {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
 .game-mistakes-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

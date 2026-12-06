@@ -460,6 +460,7 @@ export function createMiniGames(app) {
   let answered = false;
   let lastResult = null;
   let saveCardFeedback = false;
+  let shareModalDataUrl = null;
   let savedFretScrollRatio = 0;
   let poolDrawerOpen = false;
 
@@ -770,6 +771,7 @@ export function createMiniGames(app) {
     lastTargetKey = null;
     sameTargetRun = 0;
     saveCardFeedback = false;
+    shareModalDataUrl = null;
     prepareQuestion(autoPlay);
   }
 
@@ -1024,16 +1026,42 @@ export function createMiniGames(app) {
     }
   }
 
+  function canNativeSharePng() {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.share || !navigator.canShare) return false;
+      const testFile = new File([''], 'card.png', { type: 'image/png' });
+      return navigator.canShare({ files: [testFile] });
+    } catch {
+      return false;
+    }
+  }
+
+  function dataUrlToPngFile(dataUrl, filename) {
+    const parts = dataUrl.split(',');
+    const byteStr = atob(parts[1] || '');
+    const bytes = new Uint8Array(byteStr.length);
+    for (let i = 0; i < byteStr.length; i++) {
+      bytes[i] = byteStr.charCodeAt(i);
+    }
+    return new File([bytes], filename, { type: 'image/png' });
+  }
+
   function generateScoreCardDataUrl() {
     const tAll = app.t();
     const t = tAll.games;
-    const instName = app.state.instrument === 'guitar' ? tAll.guitar : tAll.ukulele;
+    const baseInstName = app.state.instrument === 'guitar' ? tAll.guitar : tAll.ukulele;
+    const instName =
+      app.state.instrument === 'ukulele' && app.state.lowG ? `${baseInstName} · Low-G` : baseInstName;
     const correctCount = roundResults.filter((r) => r === 'ok').length;
     const pct = roundTotal ? Math.round((correctCount / roundTotal) * 100) : 0;
     const rank = getRankTitle(pct, t);
+    const streakDays = Number(app.state.progress?.streakDays) || 1;
+    const totalXp = Number(app.state.progress?.xp) || 0;
+    const now = new Date();
+    const dateStamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 
     const W = 900;
-    const H = 1040;
+    const H = 1080;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -1044,7 +1072,7 @@ export function createMiniGames(app) {
     ctx.fillRect(0, 0, W, H);
 
     const bgGlow = ctx.createRadialGradient(W * 0.82, H * 0.12, 20, W * 0.82, H * 0.12, 420);
-    bgGlow.addColorStop(0, 'rgba(184, 92, 40, 0.12)');
+    bgGlow.addColorStop(0, 'rgba(184, 92, 40, 0.13)');
     bgGlow.addColorStop(1, 'rgba(184, 92, 40, 0)');
     ctx.fillStyle = bgGlow;
     ctx.fillRect(0, 0, W, H);
@@ -1053,30 +1081,38 @@ export function createMiniGames(app) {
     ctx.shadowColor = 'rgba(31, 27, 24, 0.08)';
     ctx.shadowBlur = 32;
     ctx.shadowOffsetY = 12;
-    drawRoundedRect(ctx, 56, 56, W - 112, H - 112, 36);
+    drawRoundedRect(ctx, 52, 52, W - 104, H - 104, 36);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.restore();
 
-    drawRoundedRect(ctx, 56, 56, W - 112, H - 112, 36);
+    drawRoundedRect(ctx, 52, 52, W - 104, H - 104, 36);
     ctx.strokeStyle = '#e6ddd1';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    drawBrandLogo(ctx, 104, 102, 76);
+    drawBrandLogo(ctx, 98, 98, 76);
 
     ctx.fillStyle = '#25201d';
-    ctx.font = `800 36px ${fontStack}`;
+    ctx.font = `800 35px ${fontStack}`;
     ctx.textAlign = 'left';
-    ctx.fillText(tAll.appName, 198, 136);
+    ctx.fillText(tAll.appName, 192, 132);
 
     ctx.fillStyle = '#746a62';
     ctx.font = `500 22px ${fontStack}`;
-    ctx.fillText(instName, 198, 170);
+    ctx.fillText(instName, 192, 166);
 
-    const pillText = `${getModeLabel(mode, t)}  ·  ${getDiffLabel(t)}`;
-    ctx.font = `700 22px ${fontStack}`;
-    const pillW = Math.min(W - 208, ctx.measureText(pillText).width + 54);
+    // Date check-in stamp top-right
+    ctx.fillStyle = '#8d8278';
+    ctx.font = `600 20px ${fontStack}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(dateStamp, W - 98, 132);
+
+    const timbreSuffix =
+      (mode === 'ear' || mode === 'progression') && usePianoTimbre() ? `  ·  ${t.timbrePiano}` : '';
+    const pillText = `${getModeLabel(mode, t)}  ·  ${getDiffLabel(t)}${timbreSuffix}`;
+    ctx.font = `700 21px ${fontStack}`;
+    const pillW = Math.min(W - 180, ctx.measureText(pillText).width + 52);
     drawRoundedRect(ctx, (W - pillW) / 2, 224, pillW, 52, 26);
     ctx.fillStyle = '#fdf3ec';
     ctx.fill();
@@ -1090,23 +1126,23 @@ export function createMiniGames(app) {
 
     ctx.fillStyle = '#25201d';
     ctx.font = `800 132px ${fontStack}`;
-    ctx.fillText(`${correctCount} / ${roundTotal}`, W / 2, 424);
+    ctx.fillText(`${correctCount} / ${roundTotal}`, W / 2, 422);
 
     const rankLabel = `🏆  ${rank}  ·  ${pct}%`;
     ctx.font = `700 28px ${fontStack}`;
-    const rankW = Math.min(W - 200, ctx.measureText(rankLabel).width + 64);
-    drawRoundedRect(ctx, (W - rankW) / 2, 466, rankW, 60, 30);
+    const rankW = Math.min(W - 180, ctx.measureText(rankLabel).width + 64);
+    drawRoundedRect(ctx, (W - rankW) / 2, 464, rankW, 60, 30);
     ctx.fillStyle = '#b85c28';
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(rankLabel, W / 2, 506);
+    ctx.fillText(rankLabel, W / 2, 504);
 
     const count = roundResults.length || roundTotal;
     const dotR = 20;
     const dotGap = 18;
     const stripW = count * (dotR * 2) + (count - 1) * dotGap;
     const startX = (W - stripW) / 2 + dotR;
-    const dotY = 602;
+    const dotY = 598;
     for (let i = 0; i < count; i++) {
       const cx = startX + i * (dotR * 2 + dotGap);
       ctx.beginPath();
@@ -1115,15 +1151,21 @@ export function createMiniGames(app) {
       ctx.fill();
     }
 
-    const boxW = 340;
-    const boxH = 116;
-    const boxY = 678;
+    // 3-column Practice Milestones: Best Streak · Practice Days · Total XP
+    const boxGap = 16;
+    const totalBoxW = W - 196; // 704px inside card
+    const boxW = Math.floor((totalBoxW - boxGap * 2) / 3);
+    const boxH = 122;
+    const boxY = 674;
+    const boxStartX = Math.round((W - (boxW * 3 + boxGap * 2)) / 2);
     const boxes = [
-      { x: W / 2 - boxW - 14, label: t.summaryBestRun, value: `🔥 ${stats.bestStreak}` },
-      { x: W / 2 + 14, label: t.summaryRank, value: rank },
+      { label: t.cardBestStreak, value: `🏆 ${stats.bestStreak}` },
+      { label: t.cardPracticeDays, value: `🔥 ${t.cardDaysVal.replace('{n}', String(streakDays))}` },
+      { label: t.cardTotalXp, value: `⭐ ${totalXp}` },
     ];
-    for (const b of boxes) {
-      drawRoundedRect(ctx, b.x, boxY, boxW, boxH, 20);
+    boxes.forEach((b, idx) => {
+      const bx = boxStartX + idx * (boxW + boxGap);
+      drawRoundedRect(ctx, bx, boxY, boxW, boxH, 20);
       ctx.fillStyle = '#faf7f2';
       ctx.fill();
       ctx.strokeStyle = '#e6ddd1';
@@ -1131,24 +1173,30 @@ export function createMiniGames(app) {
       ctx.stroke();
 
       ctx.fillStyle = '#746a62';
-      ctx.font = `600 21px ${fontStack}`;
-      ctx.fillText(b.label, b.x + boxW / 2, boxY + 42);
+      ctx.font = `600 20px ${fontStack}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, bx + boxW / 2, boxY + 42);
 
       ctx.fillStyle = '#25201d';
-      ctx.font = `800 34px ${fontStack}`;
-      ctx.fillText(b.value, b.x + boxW / 2, boxY + 90);
-    }
+      ctx.font = `800 32px ${fontStack}`;
+      ctx.fillText(b.value, bx + boxW / 2, boxY + 92);
+    });
 
     ctx.strokeStyle = '#ece4d9';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(110, 856);
-    ctx.lineTo(W - 110, 856);
+    ctx.moveTo(98, 862);
+    ctx.lineTo(W - 98, 862);
     ctx.stroke();
 
-    ctx.fillStyle = '#746a62';
-    ctx.font = `600 24px ${fontStack}`;
-    ctx.fillText('stringstudio.app', W / 2, 916);
+    ctx.fillStyle = '#25201d';
+    ctx.font = `700 25px ${fontStack}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('stringstudio.app', W / 2, 922);
+
+    ctx.fillStyle = '#8d8278';
+    ctx.font = `500 19px ${fontStack}`;
+    ctx.fillText(tAll.appSubtitle, W / 2, 960);
 
     return canvas.toDataURL('image/png');
   }
@@ -1283,7 +1331,53 @@ export function createMiniGames(app) {
                 </div>`
           }
         </div>
+
+        ${(() => {
+          const tAll = app.t();
+          const instLabel = inst === 'guitar' ? tAll.practice.instGuitar : tAll.practice.instUke;
+          const lowGTag = inst === 'ukulele' && lowG ? ' Low-G' : '';
+          const streakDays = Number(app.state.progress?.streakDays) || 1;
+          const totalXp = Number(app.state.progress?.xp) || 0;
+          const daysStr = t.cardDaysVal.replace('{n}', String(streakDays));
+          return `
+            <div class="game-summary-stamp">
+              <span class="game-stamp-brand"><strong>${tAll.appName}</strong> · stringstudio.app</span>
+              <span class="game-stamp-meta">${instLabel}${lowGTag} · ${getModeLabel(mode, t)} · ${getDiffLabel(t)} · 🔥 ${t.cardPracticeDays} ${daysStr} · ⭐ ${totalXp} ${tAll.xpUnit}</span>
+            </div>
+          `;
+        })()}
       </div>
+
+      ${
+        shareModalDataUrl
+          ? (() => {
+              const nativeShareOk = canNativeSharePng();
+              return `
+                <div class="share-modal-backdrop" id="game-share-modal" role="dialog" aria-modal="true" aria-label="${t.shareModalTitle}">
+                  <div class="share-modal-card">
+                    <div class="share-modal-head">
+                      <h4 class="share-modal-title">${t.shareModalTitle}</h4>
+                      <button type="button" class="share-modal-close" id="game-share-close" aria-label="${t.shareCloseBtn}">×</button>
+                    </div>
+                    <div class="share-modal-body">
+                      <img class="share-modal-img" src="${shareModalDataUrl}" alt="${t.shareModalTitle}" />
+                      <p class="share-modal-tip">📱 ${t.shareLongPressTip}</p>
+                    </div>
+                    <div class="share-modal-actions">
+                      ${
+                        nativeShareOk
+                          ? `<button type="button" class="btn-primary btn-sm" id="game-share-native">📤 ${t.shareNativeBtn}</button>
+                             <button type="button" class="btn-secondary btn-sm" id="game-share-download">⬇ ${saveCardFeedback ? t.savedCard : t.shareDownloadBtn}</button>`
+                          : `<button type="button" class="btn-primary btn-sm" id="game-share-download">⬇ ${saveCardFeedback ? t.savedCard : t.shareDownloadBtn}</button>
+                             <button type="button" class="btn-secondary btn-sm" id="game-share-close-btn">${t.shareCloseBtn}</button>`
+                      }
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()
+          : ''
+      }
     `;
   }
 
@@ -2335,9 +2429,54 @@ export function createMiniGames(app) {
 
     container.querySelector('#game-save-card')?.addEventListener('click', () => {
       try {
-        const dataUrl = generateScoreCardDataUrl();
+        shareModalDataUrl = generateScoreCardDataUrl();
+        saveCardFeedback = false;
+        render(container);
+      } catch {
+        // ignore canvas error
+      }
+    });
+
+    const closeShareModal = () => {
+      if (!shareModalDataUrl) return;
+      shareModalDataUrl = null;
+      render(container);
+    };
+
+    container.querySelector('#game-share-close')?.addEventListener('click', closeShareModal);
+    container.querySelector('#game-share-close-btn')?.addEventListener('click', closeShareModal);
+    container.querySelector('#game-share-modal')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeShareModal();
+    });
+
+    container.querySelector('#game-share-native')?.addEventListener('click', async () => {
+      if (!shareModalDataUrl) return;
+      try {
+        const filename = `stringstudio-${app.state.instrument}-${mode}.png`;
+        const file = dataUrlToPngFile(shareModalDataUrl, filename);
+        await navigator.share({
+          files: [file],
+          title: `${app.t().appName} · ${getModeLabel(mode, t)}`,
+        });
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // Fallback to direct download if native share fails unexpectedly
         const a = document.createElement('a');
-        a.href = dataUrl;
+        a.href = shareModalDataUrl;
+        a.download = `stringstudio-${app.state.instrument}-${mode}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        saveCardFeedback = true;
+        render(container);
+      }
+    });
+
+    container.querySelector('#game-share-download')?.addEventListener('click', () => {
+      if (!shareModalDataUrl) return;
+      try {
+        const a = document.createElement('a');
+        a.href = shareModalDataUrl;
         a.download = `stringstudio-${app.state.instrument}-${mode}.png`;
         document.body.appendChild(a);
         a.click();
@@ -2345,7 +2484,7 @@ export function createMiniGames(app) {
         saveCardFeedback = true;
         render(container);
       } catch {
-        // ignore canvas error
+        // ignore download error
       }
     });
 
@@ -2386,6 +2525,7 @@ export function createMiniGames(app) {
         stopPlayback();
         mode = nextMode;
         currentQuestion = null;
+        shareModalDataUrl = null;
       }
     },
     resetOnInstrumentChange() {
@@ -2396,6 +2536,7 @@ export function createMiniGames(app) {
       customPoolDraft = null;
       customProgDraft = null;
       poolDrawerOpen = false;
+      shareModalDataUrl = null;
     },
   };
 }
