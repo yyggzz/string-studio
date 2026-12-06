@@ -316,7 +316,7 @@ export function createPracticeTrainer(app) {
     const isAccent = Array.isArray(pattern.accentSlots) ? pattern.accentSlots.includes(slotIdx) : slotIdx === 0;
 
     if (metronomeOn && isBeatStart) {
-      app.synth.playClick(slotIdx === 0, audioTime, { gain: 0.55 });
+      app.synth.playClick(slotIdx === 0, audioTime, { gain: 0.72 });
     }
 
     scheduleBandTracks(slotIdx, audioTime, pattern, chord, inst, slotDuration);
