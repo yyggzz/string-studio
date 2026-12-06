@@ -1892,6 +1892,15 @@ input {
   opacity: 1;
 }
 
+.pt-band-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+  margin: 0 2px;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
 .custom-chord-chips {
   display: flex;
   flex-wrap: wrap;
@@ -5024,7 +5033,8 @@ input {
     gap: 3px;
   }
 
-  .pt-track-pill .pt-track-dot {
+  .pt-track-pill .pt-track-dot,
+  .pt-band-divider {
     display: none;
   }
 

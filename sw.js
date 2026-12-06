@@ -5,7 +5,7 @@
  * - Uses stale-while-revalidate for static JS, CSS, and icon assets so updates roll out cleanly.
  */
 
-const CACHE_NAME = 'string-studio-v13';
+const CACHE_NAME = 'string-studio-v14';
 
 const APP_SHELL_ASSETS = [
   './',

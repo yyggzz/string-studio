@@ -860,13 +860,13 @@ export class SynthEngine {
       osc.frequency.exponentialRampToValueAtTime(45, startTime + 0.21);
 
       gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.linearRampToValueAtTime(0.62 * vel, startTime + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.23);
+      gain.gain.linearRampToValueAtTime(0.4 * vel, startTime + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.22);
 
       osc.connect(gain);
       gain.connect(this.masterGain);
       osc.start(startTime);
-      osc.stop(startTime + 0.25);
+      osc.stop(startTime + 0.24);
 
       // Soft beater click
       const click = ctx.createBufferSource();
@@ -877,7 +877,7 @@ export class SynthEngine {
       bp.Q.setValueAtTime(1.6, startTime);
       const cGain = ctx.createGain();
       cGain.gain.setValueAtTime(0.001, startTime);
-      cGain.gain.linearRampToValueAtTime(0.16 * vel, startTime + 0.0015);
+      cGain.gain.linearRampToValueAtTime(0.11 * vel, startTime + 0.0015);
       cGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.013);
       click.connect(bp);
       bp.connect(cGain);
@@ -895,7 +895,7 @@ export class SynthEngine {
       body.frequency.setValueAtTime(196, startTime);
       body.frequency.exponentialRampToValueAtTime(148, startTime + 0.075);
       bodyGain.gain.setValueAtTime(0.001, startTime);
-      bodyGain.gain.linearRampToValueAtTime(0.24 * vel, startTime + 0.002);
+      bodyGain.gain.linearRampToValueAtTime(0.18 * vel, startTime + 0.002);
       bodyGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.095);
       body.connect(bodyGain);
       bodyGain.connect(this.masterGain);
@@ -910,17 +910,17 @@ export class SynthEngine {
       hp.frequency.setValueAtTime(1450, startTime);
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(7400, startTime);
+      lp.frequency.setValueAtTime(7200, startTime);
       const nGain = ctx.createGain();
       nGain.gain.setValueAtTime(0.001, startTime);
-      nGain.gain.linearRampToValueAtTime(0.34 * vel, startTime + 0.002);
-      nGain.gain.exponentialRampToValueAtTime(0.0009, startTime + 0.145);
+      nGain.gain.linearRampToValueAtTime(0.24 * vel, startTime + 0.002);
+      nGain.gain.exponentialRampToValueAtTime(0.0009, startTime + 0.14);
       noise.connect(hp);
       hp.connect(lp);
       lp.connect(nGain);
       nGain.connect(this.masterGain);
       noise.start(startTime);
-      noise.stop(startTime + 0.16);
+      noise.stop(startTime + 0.155);
       return;
     }
 
@@ -931,7 +931,7 @@ export class SynthEngine {
       body.type = 'sine';
       body.frequency.setValueAtTime(430, startTime);
       bGain.gain.setValueAtTime(0.001, startTime);
-      bGain.gain.linearRampToValueAtTime(0.16 * vel, startTime + 0.0015);
+      bGain.gain.linearRampToValueAtTime(0.13 * vel, startTime + 0.0015);
       bGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.028);
       body.connect(bGain);
       bGain.connect(this.masterGain);
@@ -946,7 +946,7 @@ export class SynthEngine {
       bp.Q.setValueAtTime(3.6, startTime);
       const nGain = ctx.createGain();
       nGain.gain.setValueAtTime(0.001, startTime);
-      nGain.gain.linearRampToValueAtTime(0.28 * vel, startTime + 0.001);
+      nGain.gain.linearRampToValueAtTime(0.21 * vel, startTime + 0.001);
       nGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.024);
       noise.connect(bp);
       bp.connect(nGain);
@@ -958,7 +958,7 @@ export class SynthEngine {
 
     // Closed or half-open Hi-Hat
     const isOpen = piece === 'hatOpen';
-    const dur = isOpen ? 0.165 : 0.042;
+    const dur = isOpen ? 0.155 : 0.04;
     const noise = ctx.createBufferSource();
     noise.buffer = this.getNoiseBuffer();
     const hp = ctx.createBiquadFilter();
@@ -970,7 +970,7 @@ export class SynthEngine {
     bp.Q.setValueAtTime(1.1, startTime);
     const hGain = ctx.createGain();
     hGain.gain.setValueAtTime(0.001, startTime);
-    hGain.gain.linearRampToValueAtTime((isOpen ? 0.19 : 0.17) * vel, startTime + 0.0015);
+    hGain.gain.linearRampToValueAtTime((isOpen ? 0.13 : 0.11) * vel, startTime + 0.0015);
     hGain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
     noise.connect(hp);
     hp.connect(bp);
@@ -993,14 +993,14 @@ export class SynthEngine {
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.Q.setValueAtTime(1.2, startTime);
-    lp.frequency.setValueAtTime(Math.min(920, freq * 6.5), startTime);
+    lp.frequency.setValueAtTime(Math.min(900, freq * 6.2), startTime);
     lp.frequency.exponentialRampToValueAtTime(Math.max(190, freq * 2.4), startTime + 0.14);
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0008, startTime);
-    env.gain.linearRampToValueAtTime(0.36 * vel, startTime + 0.008);
-    env.gain.setTargetAtTime(0.22 * vel, startTime + 0.05, 0.12);
-    env.gain.setValueAtTime(0.2 * vel, Math.max(startTime + 0.05, startTime + dur - 0.045));
+    env.gain.linearRampToValueAtTime(0.27 * vel, startTime + 0.008);
+    env.gain.setTargetAtTime(0.17 * vel, startTime + 0.05, 0.12);
+    env.gain.setValueAtTime(0.15 * vel, Math.max(startTime + 0.05, startTime + dur - 0.045));
     env.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
 
     // Warm fundamental sine + subtle triangle harmonic body (audible on small speakers too)

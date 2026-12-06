@@ -316,7 +316,7 @@ export function createPracticeTrainer(app) {
     const isAccent = Array.isArray(pattern.accentSlots) ? pattern.accentSlots.includes(slotIdx) : slotIdx === 0;
 
     if (metronomeOn && isBeatStart) {
-      app.synth.playClick(slotIdx === 0, audioTime);
+      app.synth.playClick(slotIdx === 0, audioTime, { gain: 0.55 });
     }
 
     scheduleBandTracks(slotIdx, audioTime, pattern, chord, inst, slotDuration);
@@ -633,6 +633,13 @@ export function createPracticeTrainer(app) {
             <div class="pt-band-mixer" role="group" aria-label="${t.bandLabel}">
               <span class="pt-band-label">${t.bandLabel}</span>
               <div class="pt-band-pills">
+                <button type="button" class="pt-track-pill ${chordAudioOn ? 'is-active' : ''}" data-band-track="chord" aria-pressed="${chordAudioOn}">
+                  <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.chord}${
+                    inst === 'ukulele'
+                      ? `<span class="lbl-full">${t.instUke}</span><span class="lbl-short">${t.instUkeShort}</span>`
+                      : `<span>${t.instGuitar}</span>`
+                  }
+                </button>
                 <button type="button" class="pt-track-pill ${drumsOn ? 'is-active' : ''}" data-band-track="drums" aria-pressed="${drumsOn}">
                   <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.drums}<span>${t.drums}</span>
                 </button>
@@ -642,9 +649,7 @@ export function createPracticeTrainer(app) {
                 <button type="button" class="pt-track-pill ${keysOn ? 'is-active' : ''}" data-band-track="keys" aria-pressed="${keysOn}">
                   <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.keys}<span>${t.keys}</span>
                 </button>
-                <button type="button" class="pt-track-pill ${chordAudioOn ? 'is-active' : ''}" data-band-track="chord" aria-pressed="${chordAudioOn}">
-                  <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.chord}<span>${t.chordAudio}</span>
-                </button>
+                <span class="pt-band-divider" aria-hidden="true"></span>
                 <button type="button" class="pt-track-pill ${metronomeOn ? 'is-active' : ''}" data-band-track="metro" aria-pressed="${metronomeOn}">
                   <span class="pt-track-dot" aria-hidden="true"></span>${BAND_ICONS.metro}<span>${t.metronome}</span>
                 </button>
