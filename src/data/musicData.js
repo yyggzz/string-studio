@@ -336,7 +336,7 @@ export const CHORDS = {
       root: 'D',
       frets: [-1, -1, 0, 2, 1, 1],
       fingers: [0, 0, 0, 2, 1, 1],
-      tipZh: '食指小横按1、2弦1品 + 中指3弦2品，流行与爵士经典走向 Dm7 → G7 → Cmaj7 必备！',
+      tipZh: '食指小横按1、2弦1品 + 中指3弦2品，流行与爵士经典进行 Dm7 → G7 → Cmaj7 必备！',
       tipEn: 'Mini-barre strings 1 & 2 at fret 1 plus middle on 3rd/2nd—key to Dm7 → G7 → Cmaj7.',
     },
     {
