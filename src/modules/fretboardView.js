@@ -227,7 +227,7 @@ export function createFretboardView(app) {
           <button type="button" class="btn-pill ${viewMode === 'chord' && !showNotes ? 'is-active' : ''}" id="fb-mode-fingers">${t.showFingers}</button>
           <button type="button" class="btn-pill ${viewMode === 'chord' && showNotes ? 'is-active' : ''}" id="fb-mode-notes">${t.showNotes}</button>
           <span class="toolbar-divider" aria-hidden="true"></span>
-          <button type="button" class="btn-pill ${viewMode === 'custom' ? 'is-active' : ''}" id="fb-mode-custom">✦ ${t.customMode}</button>
+          <button type="button" class="btn-pill ${viewMode === 'custom' ? 'is-active' : ''}" id="fb-mode-custom"><span class="fb-custom-deco" aria-hidden="true">✦ </span>${t.customMode}</button>
           <button type="button" class="btn-pill ${viewMode === 'free' ? 'is-active' : ''}" id="fb-mode-free">${t.clearFret}</button>
         </div>
       </div>

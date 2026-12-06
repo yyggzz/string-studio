@@ -15,6 +15,9 @@ const TIME_SIG_CONFIGS = {
   '2/4': { beats: 2, defaultLevels: [2, 1] },
 };
 
+const ICO_PLAY = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4.2 2.8l8.8 5.2-8.8 5.2V2.8z"></path></svg>`;
+const ICO_STOP = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.6"></rect></svg>`;
+
 const QUICK_TEMPOS = [
   { bpm: 60, key: 'presetSlow' },
   { bpm: 80, key: 'presetBallad' },
@@ -154,7 +157,7 @@ export function createMetronomeView(app) {
     const dot = rootEl.querySelector('#metro-live-dot');
     const label = rootEl.querySelector('#metro-status-label');
     if (btn) {
-      btn.innerHTML = `${isRunning ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>`;
+      btn.innerHTML = `${isRunning ? `${ICO_STOP} ${t.stop}` : `${ICO_PLAY} ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>`;
       btn.classList.toggle('is-stop', isRunning);
     }
     if (dot) {
@@ -230,7 +233,7 @@ export function createMetronomeView(app) {
               <span class="metro-sig-chip">${timeSig}</span>
             </div>
             <button type="button" class="btn-primary ${isRunning ? 'is-stop' : ''}" id="metro-toggle-btn" title="${t.start} / ${t.stop} (Space)">
-              ${isRunning ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>
+              ${isRunning ? `${ICO_STOP} ${t.stop}` : `${ICO_PLAY} ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>
             </button>
           </div>
 

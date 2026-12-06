@@ -33,6 +33,8 @@ const BAND_ICONS = {
   chord: `<svg class="pt-track-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 10 10)"><path d="M8.6 1.8h2.8l-.45 2.4h-1.9z"></path><line x1="10" y1="4.2" x2="10" y2="9.4"></line><path d="M10 9.4C12.3 9.4 13.4 10.8 12.5 12.3c-.3.5-.2.9.6 1.5 1.4 1 1.2 4.3-3.1 4.3s-4.5-3.3-3.1-4.3c.8-.6.9-1 .6-1.5C6.6 10.8 7.7 9.4 10 9.4Z"></path><circle cx="10" cy="13.8" r="1.35" fill="currentColor" stroke="none"></circle></g></svg>`,
   metro: `<svg class="pt-track-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 16.5L8.6 3.5h2.8l3.1 13H5.5z"></path><line x1="10" y1="14" x2="14.5" y2="6.5"></line></svg>`,
 };
+const ICO_PLAY = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4.2 2.8l8.8 5.2-8.8 5.2V2.8z"></path></svg>`;
+const ICO_STOP = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.6"></rect></svg>`;
 
 export function createPracticeTrainer(app) {
   let stateByInstrument = {
@@ -398,7 +400,7 @@ export function createPracticeTrainer(app) {
     const t = app.t().practice;
     const toggleBtn = rootEl.querySelector('#pt-toggle-play');
     if (toggleBtn) {
-      toggleBtn.innerHTML = `${isPlaying ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>`;
+      toggleBtn.innerHTML = `${isPlaying ? `${ICO_STOP} ${t.stop}` : `${ICO_PLAY} ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>`;
       toggleBtn.classList.toggle('is-stop', isPlaying);
     }
     if (!isPlaying) {
@@ -616,7 +618,7 @@ export function createPracticeTrainer(app) {
           <div class="practice-controls-row">
             <div class="pt-transport-group">
               <button type="button" class="btn-primary ${isPlaying ? 'is-stop' : ''}" id="pt-toggle-play" title="${t.start} / ${t.stop} (Space)">
-                ${isPlaying ? `■ ${t.stop}` : `▶ ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>
+                ${isPlaying ? `${ICO_STOP} ${t.stop}` : `${ICO_PLAY} ${t.start}`} <kbd class="kbd-hint" aria-hidden="true">Space</kbd>
               </button>
               <div class="pt-bars-counter">
                 <span>${t.barCount}</span>

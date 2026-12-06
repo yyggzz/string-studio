@@ -16,6 +16,7 @@ const GAME_STATS_KEY = 'fretflow_game_stats_v2';
 const ROUND_LENGTH = 10;
 
 // Monochrome currentColor inline SVGs for crisp contrast on both copper primary and neutral secondary buttons
+const ICO_PLAY = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4.2 2.8l8.8 5.2-8.8 5.2V2.8z"></path></svg>`;
 const ICO_SPEAKER = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3.5 7.5 7.5 7.5 11.5 4.2 11.5 15.8 7.5 12.5 3.5 12.5" fill="currentColor" stroke="none"></polygon><path d="M14.2 7.2a3.8 3.8 0 0 1 0 5.6"></path><path d="M16.6 4.8a7 7 0 0 1 0 10.4"></path></svg>`;
 const ICO_TARGET = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"></circle><circle cx="10" cy="10" r="3.4"></circle><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"></circle></svg>`;
 const ICO_NOTES = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5V5.5l8-1.5v9"></path><circle cx="6" cy="14.5" r="2"></circle><circle cx="14" cy="13" r="2"></circle></svg>`;
@@ -373,7 +374,7 @@ export function createMiniGames(app) {
       if (playBtn) {
         const t = app.t().games;
         playBtn.classList.remove('is-playing');
-        playBtn.innerHTML = hasPlayed ? `${ICO_SPEAKER} ${t.replayProg}` : `▶ ${t.playProg}`;
+        playBtn.innerHTML = hasPlayed ? `${ICO_SPEAKER} ${t.replayProg}` : `${ICO_PLAY} ${t.playProg}`;
       }
     }
   }
@@ -1135,7 +1136,7 @@ export function createMiniGames(app) {
             <p class="game-prompt">${t.progPrompt}</p>
             <div class="prog-transport-btns">
               <button type="button" class="btn-primary btn-sm ${!hasPlayed && !answered ? 'is-pulse' : ''}" id="game-play-prog">
-                ${hasPlayed || answered ? `${ICO_SPEAKER} ${t.replayProg}` : `▶ ${t.playProg}`}
+                ${hasPlayed || answered ? `${ICO_SPEAKER} ${t.replayProg}` : `${ICO_PLAY} ${t.playProg}`}
               </button>
               <button type="button" class="btn-secondary btn-sm" id="game-hear-blank">
                 ${ICO_TARGET} ${t.hearBlankOnly}
@@ -1241,7 +1242,7 @@ export function createMiniGames(app) {
                   <div class="game-ear-mystery">
                     <div class="game-ear-qmark" aria-hidden="true">🎧</div>
                     <button type="button" class="btn-primary btn-sm ${!hasPlayed ? 'is-pulse' : ''}" id="game-play-ear">
-                      ${hasPlayed ? `${ICO_SPEAKER} ${replayLabel}` : `▶ ${t.playFirst}`}
+                      ${hasPlayed ? `${ICO_SPEAKER} ${replayLabel}` : `${ICO_PLAY} ${t.playFirst}`}
                     </button>
                     ${
                       hasPlayed
