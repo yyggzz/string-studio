@@ -1104,46 +1104,51 @@ export class SynthEngine {
 
   /**
    * Pure equal-temperament acoustic grand piano single note for ear training.
-   * Layered harmonic partials + subtle felt-hammer attack + warm soundboard filter.
+   * Layered harmonic partials + crisp felt-hammer attack + singing soundboard filter,
+   * tuned to match Guitar/Ukulele perceived loudness on both headphones and phone speakers.
    */
-  playPianoNote(midi, when = 0, durationSec = 1.65, velocity = 0.72) {
+  playPianoNote(midi, when = 0, durationSec = 1.75, velocity = 0.78) {
     const ctx = this.ensureContext();
     const startTime = when > 0 ? when : ctx.currentTime;
     const freq = midiToFreq(midi);
-    const vel = Math.max(0.05, Math.min(1.1, velocity));
+    const vel = Math.max(0.05, Math.min(1.2, velocity));
     // Higher piano strings naturally decay slightly faster than warm bass strings
-    const pitchScale = Math.max(0.55, Math.min(1.15, 1.12 - (midi - 48) * 0.015));
-    const dur = Math.max(0.35, durationSec * pitchScale);
+    const pitchScale = Math.max(0.6, Math.min(1.15, 1.12 - (midi - 48) * 0.014));
+    const dur = Math.max(0.4, durationSec * pitchScale);
 
-    // Warm piano soundboard lowpass filter (bright on hammer strike, mellows on sustain)
+    // Open, singing piano soundboard filter (preserves 1–3.5 kHz presence for phone speakers)
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.Q.setValueAtTime(0.75, startTime);
-    lp.frequency.setValueAtTime(Math.min(5200, Math.max(2200, freq * 8.5)), startTime);
-    lp.frequency.exponentialRampToValueAtTime(Math.min(2600, Math.max(950, freq * 3.6)), startTime + Math.min(0.45, dur * 0.4));
+    lp.Q.setValueAtTime(0.7, startTime);
+    lp.frequency.setValueAtTime(Math.min(6800, Math.max(3000, freq * 11)), startTime);
+    lp.frequency.exponentialRampToValueAtTime(
+      Math.min(3400, Math.max(1500, freq * 5.2)),
+      startTime + Math.min(0.55, dur * 0.45)
+    );
     lp.connect(this.masterGain);
 
-    // Exact integer harmonics (1x, 2x, 3x, 4x) for rock-solid ear-training intonation
+    // Exact integer harmonics (1x–5x) for rock-solid intonation & clear mobile speaker projection
     const partials = [
-      { mult: 1, amp: 0.44, decay: 1.0 },
-      { mult: 2, amp: 0.19, decay: 0.68 },
-      { mult: 3, amp: 0.085, decay: 0.44 },
-      { mult: 4, amp: 0.036, decay: 0.28 },
+      { mult: 1, amp: 0.56, decay: 1.0 },
+      { mult: 2, amp: 0.3, decay: 0.78 },
+      { mult: 3, amp: 0.16, decay: 0.58 },
+      { mult: 4, amp: 0.085, decay: 0.42 },
+      { mult: 5, amp: 0.042, decay: 0.3 },
     ];
 
     partials.forEach((p) => {
-      if (freq * p.mult > 11000) return;
+      if (freq * p.mult > 12000) return;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq * p.mult, startTime);
 
-      const pDur = Math.max(0.09, dur * p.decay);
+      const pDur = Math.max(0.11, dur * p.decay);
       const peak = p.amp * vel;
       gain.gain.setValueAtTime(0.0008, startTime);
-      gain.gain.linearRampToValueAtTime(peak, startTime + 0.0045);
-      // Natural two-stage acoustic piano decay (initial hammer drop -> singing sustain)
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.34), startTime + Math.min(0.24, pDur * 0.28));
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.004);
+      // Natural two-stage acoustic piano decay with fuller singing sustain body
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.5), startTime + Math.min(0.32, pDur * 0.32));
       gain.gain.exponentialRampToValueAtTime(0.0008, startTime + pDur);
 
       osc.connect(gain);
@@ -1152,33 +1157,33 @@ export class SynthEngine {
       osc.stop(startTime + pDur + 0.02);
     });
 
-    // Subtle acoustic felt-hammer strike transient
+    // Crisp acoustic felt-hammer strike transient
     const hammer = ctx.createBufferSource();
     hammer.buffer = this.getNoiseBuffer();
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(Math.min(3400, Math.max(1200, freq * 4.5)), startTime);
-    bp.Q.setValueAtTime(1.6, startTime);
+    bp.frequency.setValueAtTime(Math.min(3600, Math.max(1400, freq * 5.0)), startTime);
+    bp.Q.setValueAtTime(1.5, startTime);
     const hGain = ctx.createGain();
     hGain.gain.setValueAtTime(0.0008, startTime);
-    hGain.gain.linearRampToValueAtTime(0.085 * vel, startTime + 0.0018);
-    hGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.014);
+    hGain.gain.linearRampToValueAtTime(0.13 * vel, startTime + 0.0018);
+    hGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.016);
     hammer.connect(bp);
     bp.connect(hGain);
     hGain.connect(this.masterGain);
     hammer.start(startTime);
-    hammer.stop(startTime + 0.02);
+    hammer.stop(startTime + 0.022);
   }
 
   /**
    * Plays a chord object on acoustic grand piano with clear ear-training voicing:
-   * left-hand bass root (C3–B3, respecting slash chords) + right-hand close-position chord (C4–F5).
+   * left-hand bass root (A2–G#3, respecting slash chords) + right-hand close-position chord (G3–E5).
    * mode: 'down' (block chord) | 'arpeggio' (slow broken chord low-to-high)
    */
   playPianoChord(chord, instrumentId = 'guitar', options = {}) {
     if (!chord) return;
     const ctx = this.ensureContext();
-    const { mode = 'down', when = 0, lowG = false, velocity = 0.72 } = options;
+    const { mode = 'down', when = 0, lowG = false, velocity = 0.78 } = options;
     const startTime = when > 0 ? when : ctx.currentTime;
 
     const noteNameToPc = (name) => {
@@ -1205,19 +1210,20 @@ export class SynthEngine {
       pcs.add((rootPc + 7) % 12);
     }
 
-    // Left-hand bass note (respects slash chords like G/B or C/G) in warm C3–B3 register (MIDI 48–59)
+    // Left-hand bass note (respects slash chords like G/B or C/G) in warm A2–G#3 register (MIDI 45–56)
     let bassNoteName = chord.root || 'C';
     if (chord.id && chord.id.includes('/')) {
       const slash = chord.id.split('/')[1];
       if (slash) bassNoteName = slash;
     }
     const bassPc = noteNameToPc(bassNoteName);
-    const bassMidi = 48 + bassPc;
+    let bassMidi = 48 + bassPc;
+    if (bassMidi > 56) bassMidi -= 12;
 
-    // Right-hand chord tones stacked cleanly above middle C (MIDI 60–77)
+    // Right-hand chord tones stacked cleanly in bright mid register (MIDI 57–77)
     const orderedPcs = [...pcs].sort((a, b) => ((a - rootPc + 12) % 12) - ((b - rootPc + 12) % 12));
     let rhRoot = 60 + rootPc;
-    if (rhRoot > 67) rhRoot -= 12; // keep G/A/B chords warm around G3–B3..B4 instead of piercing high
+    if (rhRoot > 67) rhRoot -= 12;
     const rhNotes = [rhRoot];
     orderedPcs.slice(1).forEach((pc) => {
       let m = 60 + pc;
@@ -1227,15 +1233,15 @@ export class SynthEngine {
     });
     rhNotes.sort((a, b) => a - b);
 
-    // Combine bass + right hand (avoid duplicate unison if bass == rhRoot)
+    // Combine bass + right hand (guarantee clear separation without unison collision)
     const midiNotes = [bassMidi, ...rhNotes.filter((m) => m !== bassMidi)];
     const isArp = mode === 'arpeggio';
     const spacing = isArp ? 0.165 : 0.011;
-    const perNoteVel = (velocity / Math.sqrt(Math.max(1, midiNotes.length))) * 1.38;
-    const noteDur = isArp ? 1.55 : 1.7;
+    const perNoteVel = (velocity / Math.sqrt(Math.max(1, midiNotes.length))) * 1.15;
+    const noteDur = isArp ? 1.65 : 1.8;
 
     midiNotes.forEach((midi, idx) => {
-      const velScale = idx === 0 ? 1.06 : 0.96; // slightly anchor the bass root for clear harmonic center
+      const velScale = idx === 0 ? 1.04 : 0.98;
       this.playPianoNote(midi, startTime + idx * spacing, noteDur, perNoteVel * velScale);
     });
   }
