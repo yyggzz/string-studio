@@ -19,6 +19,7 @@ const ROUND_LENGTH = 10;
 const ICO_SPEAKER = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3.5 7.5 7.5 7.5 11.5 4.2 11.5 15.8 7.5 12.5 3.5 12.5" fill="currentColor" stroke="none"></polygon><path d="M14.2 7.2a3.8 3.8 0 0 1 0 5.6"></path><path d="M16.6 4.8a7 7 0 0 1 0 10.4"></path></svg>`;
 const ICO_TARGET = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"></circle><circle cx="10" cy="10" r="3.4"></circle><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"></circle></svg>`;
 const ICO_NOTES = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5V5.5l8-1.5v9"></path><circle cx="6" cy="14.5" r="2"></circle><circle cx="14" cy="13" r="2"></circle></svg>`;
+const ICO_TIMBRE_STRINGS = `<svg class="game-timbre-ico" viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5V5.5l8-1.5v9"></path><circle cx="6" cy="14.5" r="2"></circle><circle cx="14" cy="13" r="2"></circle></svg>`;
 const ICO_PIANO = `<svg class="game-timbre-ico" viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2"></rect><line x1="7.5" y1="4.5" x2="7.5" y2="15.5"></line><line x1="12.5" y1="4.5" x2="12.5" y2="15.5"></line><rect x="6.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect><rect x="11.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect></svg>`;
 
 // Curated starter & core chord pools per instrument (musically ordered)
@@ -1621,7 +1622,7 @@ export function createMiniGames(app) {
                   <div class="game-diff-group game-timbre-group">
                     <span class="game-diff-label">${t.timbreLabel}</span>
                     <div class="game-diff-pills" role="group" aria-label="${t.timbreLabel}">
-                      <button type="button" class="game-diff-btn ${quizTimbre === 'instrument' ? 'is-active' : ''}" data-quiz-timbre="instrument" aria-pressed="${quizTimbre === 'instrument'}">${inst === 'ukulele' ? app.t().practice.instUke : app.t().practice.instGuitar}</button>
+                      <button type="button" class="game-diff-btn ${quizTimbre === 'instrument' ? 'is-active' : ''}" data-quiz-timbre="instrument" aria-pressed="${quizTimbre === 'instrument'}">${ICO_TIMBRE_STRINGS}<span>${inst === 'ukulele' ? app.t().practice.instUke : app.t().practice.instGuitar}</span></button>
                       <button type="button" class="game-diff-btn ${quizTimbre === 'piano' ? 'is-active' : ''}" data-quiz-timbre="piano" aria-pressed="${quizTimbre === 'piano'}">${ICO_PIANO}<span>${t.timbrePiano}</span></button>
                     </div>
                   </div>
