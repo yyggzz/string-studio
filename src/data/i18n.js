@@ -128,7 +128,7 @@ export const I18N = {
       subtitle: '每局 10 题，边听边记和弦手型与指板音位。',
       modeEar: '听音辨和弦',
       modeEarDesc: '听扫弦猜和弦',
-      modeProg: '和弦进行听辨',
+      modeProg: '听辨和弦进行',
       modeProgDesc: '听 4 小节猜空缺',
       modeChordRead: '看图认和弦',
       modeChordReadDesc: '看指法认名称',
