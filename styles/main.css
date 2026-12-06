@@ -5079,13 +5079,6 @@ input {
   .tuner-note-big {
     font-size: 44px;
   }
-
-  .game-diff-pills.is-cols-4 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    flex: 1;
-    border-radius: var(--radius-md);
-  }
 }
 
 /* Understated Site Feedback Footer */

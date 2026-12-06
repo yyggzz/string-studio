@@ -323,7 +323,7 @@ export function createMiniGames(app) {
   let mode = 'ear'; // 'ear' | 'progression' | 'chordRead' | 'fretFind'
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all'
   let progTier = 'easy'; // 'easy' (Key C) | 'medium' (C & G) | 'all' (All + 7ths)
-  let fretTier = 'easy5'; // 'easy5' | 'all5' | 'full12' | 'all12'
+  let fretTier = 'easy5'; // 'easy5' | 'all5' | 'all12'
   let quizTimbre = 'instrument'; // 'instrument' (Guitar/Ukulele) | 'piano' (Acoustic Piano)
 
   const stats = loadGameStats();
@@ -431,7 +431,7 @@ export function createMiniGames(app) {
   }
 
   function getFretRange() {
-    return fretTier === 'full12' || fretTier === 'all12' ? 12 : 5;
+    return fretTier === 'all12' ? 12 : 5;
   }
 
   function isFindAllTier() {
@@ -462,11 +462,9 @@ export function createMiniGames(app) {
       const desc =
         fretTier === 'all5'
           ? t.rangeAll5Preview
-          : fretTier === 'full12'
-            ? t.rangeFullPreview
-            : fretTier === 'all12'
-              ? t.rangeAll12Preview
-              : t.rangeEasyPreview;
+          : fretTier === 'all12'
+            ? t.rangeAll12Preview
+            : t.rangeEasyPreview;
       return `${t.poolPreviewPrefix}${desc}`;
     }
     if (mode === 'progression') {
@@ -495,7 +493,6 @@ export function createMiniGames(app) {
   function getDiffLabel(t) {
     if (mode === 'fretFind') {
       if (fretTier === 'all5') return t.rangeAll5;
-      if (fretTier === 'full12') return t.rangeFull;
       if (fretTier === 'all12') return t.rangeAll12;
       return t.rangeEasy;
     }
@@ -1593,13 +1590,12 @@ export function createMiniGames(app) {
           <div class="game-hud-controls">
             <div class="game-diff-group">
               <span class="game-diff-label">${mode === 'fretFind' ? t.rangeLabel : t.diffLabel}</span>
-              <div class="game-diff-pills ${mode === 'fretFind' ? 'is-cols-4' : ''}">
+              <div class="game-diff-pills">
                 ${
                   mode === 'fretFind'
                     ? `
                       <button type="button" class="game-diff-btn ${fretTier === 'easy5' ? 'is-active' : ''}" data-ftier="easy5">${t.rangeEasy}</button>
                       <button type="button" class="game-diff-btn ${fretTier === 'all5' ? 'is-active' : ''}" data-ftier="all5">${t.rangeAll5}</button>
-                      <button type="button" class="game-diff-btn ${fretTier === 'full12' ? 'is-active' : ''}" data-ftier="full12">${t.rangeFull}</button>
                       <button type="button" class="game-diff-btn ${fretTier === 'all12' ? 'is-active' : ''}" data-ftier="all12">${t.rangeAll12}</button>
                     `
                     : mode === 'progression'
