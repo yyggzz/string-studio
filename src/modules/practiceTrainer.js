@@ -19,6 +19,7 @@ import {
   findChord,
   getChordName,
   getInstrumentTuning,
+  loadSavedCustomChords,
 } from '../data/musicData.js';
 import { renderChordBoxSVG } from './chordDiagram.js';
 
@@ -481,13 +482,15 @@ export function createPracticeTrainer(app) {
     const activeSlots = getActiveSlots(cfg, pattern);
     const isCustomPattern = Array.isArray(cfg.customSlots) && !slotsEqual(cfg.customSlots, pattern.slots);
     const allChords = CHORDS[inst];
+    const customChords = loadSavedCustomChords(inst);
+    const availableChords = [...allChords, ...customChords];
     const drillPresets = DRILL_PRESETS[inst];
     const songPresets = PROGRESSION_PRESETS[inst];
     const groovePresets = GROOVE_PRESETS[inst];
     const savedLoops = loadSavedLoops().filter((l) => l.instrument === inst);
 
-    // Ensure valid chord IDs for active instrument
-    cfg.bars = cfg.bars.map((cid) => (allChords.some((c) => c.id === cid) ? cid : allChords[0].id));
+    // Ensure valid chord IDs for active instrument (built-in + Tab 1 saved custom chords)
+    cfg.bars = cfg.bars.map((cid) => (availableChords.some((c) => c.id === cid) ? cid : allChords[0].id));
     if (cfg.bars.length < 2) {
       cfg.bars = [allChords[0].id, allChords[1].id];
     }
@@ -504,6 +507,13 @@ export function createPracticeTrainer(app) {
     const presetTab = cfg.presetTab || 'songs';
     const activePresets =
       presetTab === 'drills' ? drillPresets : presetTab === 'songs' ? songPresets : groovePresets;
+
+    const escapeHtml = (str) =>
+      String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 
     container.innerHTML = `
       <div class="section-header">
@@ -532,15 +542,16 @@ export function createPracticeTrainer(app) {
             ? savedLoops.length
               ? `<div class="pt-preset-pills">
                   ${savedLoops
-                    .map(
-                      (sl) => `<div class="pt-saved-chip ${cfg.activePresetId === sl.id ? 'is-active' : ''}">
+                    .map((sl) => {
+                      const seqLabel = sl.chords.map((cid) => getChordName(findChord(inst, cid), lang)).join(' → ');
+                      return `<div class="pt-saved-chip ${cfg.activePresetId === sl.id ? 'is-active' : ''}">
                         <button type="button" class="pt-saved-load" data-load-saved="${sl.id}">
-                          <strong>${sl.name}</strong>
-                          <span>${sl.chords.join(' → ')} · ${sl.bpm} BPM</span>
+                          <strong>${escapeHtml(sl.name)}</strong>
+                          <span>${escapeHtml(seqLabel)} · ${sl.bpm} BPM</span>
                         </button>
                         <button type="button" class="pt-saved-del" data-del-saved="${sl.id}" title="${t.delete}" aria-label="${t.delete}">×</button>
-                      </div>`
-                    )
+                      </div>`;
+                    })
                     .join('')}
                 </div>`
               : `<p class="hint-text pt-empty-saved">${t.noSaved}</p>`
@@ -566,7 +577,7 @@ export function createPracticeTrainer(app) {
       <div class="practice-stage-grid">
         <div class="card pt-chord-card is-primary-card" id="pt-current-card" data-chord-id="${curChord.id}">
           <span class="badge-label">${t.currentChord}</span>
-          <div class="pt-chord-name">${getChordName(curChord, lang)}</div>
+          <div class="pt-chord-name">${escapeHtml(getChordName(curChord, lang))}</div>
           <div class="pt-chord-svg">${renderChordBoxSVG(curChord, inst, { lowG: app.state.lowG, compact: true, lang })}</div>
         </div>
 
@@ -661,7 +672,7 @@ export function createPracticeTrainer(app) {
 
         <div class="card pt-chord-card is-next-card" id="pt-next-card" data-chord-id="${nextChord.id}">
           <span class="badge-label">${t.nextChord}</span>
-          <div class="pt-chord-name">${getChordName(nextChord, lang)}</div>
+          <div class="pt-chord-name">${escapeHtml(getChordName(nextChord, lang))}</div>
           <div class="pt-chord-svg">${renderChordBoxSVG(nextChord, inst, { lowG: app.state.lowG, compact: true, lang })}</div>
         </div>
       </div>
@@ -708,7 +719,7 @@ export function createPracticeTrainer(app) {
                     <span class="bar-num">${barTitle}</span>
                     <span class="bar-edit-icon" aria-hidden="true">✎</span>
                   </span>
-                  <strong class="bar-chord">${getChordName(c, lang)}</strong>
+                  <strong class="bar-chord">${escapeHtml(getChordName(c, lang))}</strong>
                   <span class="bar-sub">${lang === 'zh' ? c.qualityZh : c.qualityEn}</span>
                 </button>
                 ${
@@ -726,6 +737,21 @@ export function createPracticeTrainer(app) {
             ? `
               <div class="slot-picker-drawer">
                 <div class="group-label">${t.pickingBarPrefix}${editingSlotIdx + 1}${t.pickingBarSuffix}</div>
+                ${
+                  customChords.length
+                    ? `
+                      <div class="pt-picker-sublabel">★ ${app.t().fretboard.myCustomChords}</div>
+                      <div class="custom-chord-chips pt-picker-custom-row">
+                        ${customChords
+                          .map(
+                            (c) =>
+                              `<button type="button" class="btn-pill pt-custom-chord-pill ${cfg.bars[editingSlotIdx] === c.id ? 'is-active' : ''}" data-pick-chord="${c.id}">${escapeHtml(c.name)}</button>`
+                          )
+                          .join('')}
+                      </div>
+                    `
+                    : ''
+                }
                 <div class="custom-chord-chips">
                   ${allChords
                     .map(
@@ -932,7 +958,7 @@ export function createPracticeTrainer(app) {
     container.querySelector('#pt-save-loop')?.addEventListener('click', () => {
       const input = container.querySelector('#pt-loop-name');
       const rawName = (input?.value || '').trim();
-      const name = rawName || cfg.bars.join(' - ');
+      const name = rawName || cfg.bars.map((cid) => getChordName(findChord(inst, cid), lang)).join(' - ');
       const list = loadSavedLoops();
       const newId = `loop_${Date.now()}`;
       list.unshift({

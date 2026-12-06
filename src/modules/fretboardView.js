@@ -190,9 +190,10 @@ export function createFretboardView(app) {
           const isActive = viewMode === 'chord' && activeChord && activeChord.id === c.id;
           const safeName = escapeHtml(c.name);
           const safeSub = escapeHtml(lang === 'zh' ? c.qualityZh : c.qualityEn);
+          const longCls = String(c.name || '').length >= 8 ? 'is-long-name' : '';
           return `<div class="chord-chip-wrap ${isActive ? 'is-active-wrap' : ''}">
             <button type="button" class="chord-chip ${isActive ? 'is-active' : ''}" data-chord-id="${c.id}" title="${safeName}">
-              <span class="chord-chip-name">${safeName}</span>
+              <span class="chord-chip-name ${longCls}">${safeName}</span>
               <span class="chord-chip-sub">${safeSub}</span>
             </button>
             <button type="button" class="chord-chip-del" data-del-custom="${c.id}" title="${t.delete}" aria-label="${t.delete}">×</button>

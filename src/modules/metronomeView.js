@@ -317,7 +317,7 @@ export function createMetronomeView(app) {
 
           <div class="metro-config-block">
             <div class="metro-config-label">${t.soundTitle}</div>
-            <div class="metro-option-grid is-cols-4">
+            <div class="metro-option-grid is-cols-4 metro-sound-grid">
               <button type="button" class="metro-opt-btn ${sound === 'wood' ? 'is-active' : ''}" data-metro-sound="wood">${t.soundWood}</button>
               <button type="button" class="metro-opt-btn ${sound === 'drum' ? 'is-active' : ''}" data-metro-sound="drum">${t.soundDrum}</button>
               <button type="button" class="metro-opt-btn ${sound === 'mech' ? 'is-active' : ''}" data-metro-sound="mech">${t.soundMech}</button>

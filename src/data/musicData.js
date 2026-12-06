@@ -1088,9 +1088,38 @@ export const GROOVE_PRESETS = {
   ],
 };
 
+export function loadSavedCustomChords(instrumentId) {
+  const expectedStrings = instrumentId === 'ukulele' ? 4 : 6;
+  const isValid = (c) =>
+    c &&
+    typeof c === 'object' &&
+    c.instrument === instrumentId &&
+    Array.isArray(c.frets) &&
+    c.frets.length === expectedStrings;
+  try {
+    const rawV2 = localStorage.getItem('fretflow_custom_chords_v2');
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2);
+      const list = Array.isArray(parsed?.[instrumentId]) ? parsed[instrumentId] : [];
+      return list.filter(isValid);
+    }
+    const rawV1 = localStorage.getItem('fretflow_custom_chords_v1');
+    if (rawV1) {
+      const legacy = JSON.parse(rawV1);
+      if (Array.isArray(legacy)) return legacy.filter(isValid).slice(0, 30);
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
 export function findChord(instrumentId, chordId) {
   const list = CHORDS[instrumentId] || [];
-  return list.find((c) => c.id === chordId) || list[0];
+  const builtIn = list.find((c) => c.id === chordId);
+  if (builtIn) return builtIn;
+  const custom = loadSavedCustomChords(instrumentId).find((c) => c.id === chordId);
+  return custom || list[0];
 }
 
 export function getChordName(chord, lang = 'zh') {
