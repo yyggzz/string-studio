@@ -78,9 +78,11 @@ function loadCustomProgPools() {
     const raw = localStorage.getItem(GAME_CUSTOM_PROG_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
+    const builtInIds = PROGRESSION_QUIZ_BANK.map((p) => p.id);
     for (const inst of ['guitar', 'ukulele']) {
       if (Array.isArray(parsed?.[inst])) {
-        const clean = [...new Set(parsed[inst].filter((id) => typeof id === 'string' && id.length > 0))];
+        const validIds = new Set([...builtInIds, ...loadSaved4BarLoopsForInst(inst).map((p) => p.id)]);
+        const clean = [...new Set(parsed[inst].filter((id) => typeof id === 'string' && validIds.has(id)))];
         if (clean.length >= 2) fallback[inst] = clean;
       }
     }
@@ -1464,7 +1466,7 @@ export function createMiniGames(app) {
                   <div class="game-fb-headline">
                     ${lastResult.correct ? `✓ ${t.correctMsg}` : `✕ ${t.wrongMsg} <strong>${escapeHtml(cleanName(q.target))}</strong>`}
                   </div>
-                  <div class="game-fb-tip">💡 ${t.progTipPrefix}<strong>${progTitle}</strong>（${fullSeqText}）</div>
+                  <div class="game-fb-tip">💡 ${t.progTipPrefix}<strong>${progTitle}</strong>${lang === 'zh' ? `（${fullSeqText}）` : ` (${fullSeqText})`}</div>
                 </div>
                 <div class="game-fb-btns">
                   ${
@@ -1924,11 +1926,56 @@ export function createMiniGames(app) {
     `;
   }
 
+  function pruneStaleCustomState(inst) {
+    const validChordIds = new Set(getAllSelectableChords(inst).map((c) => c.id));
+    const validProgIds = new Set(getAllAvailableProgressions(inst).map((p) => p.id));
+
+    if (Array.isArray(customPoolDraft)) {
+      customPoolDraft = customPoolDraft.filter((id) => validChordIds.has(id));
+    }
+    if (Array.isArray(customProgDraft)) {
+      customProgDraft = customProgDraft.filter((id) => validProgIds.has(id));
+    }
+
+    const savedChords = customPoolsByInst[inst];
+    if (Array.isArray(savedChords) && savedChords.some((id) => !validChordIds.has(id))) {
+      customPoolsByInst[inst] = getCustomPoolIds(inst);
+      saveCustomPools(customPoolsByInst);
+    }
+
+    const savedProgs = customProgPoolsByInst[inst];
+    if (Array.isArray(savedProgs) && savedProgs.some((id) => !validProgIds.has(id))) {
+      customProgPoolsByInst[inst] = getCustomProgIds(inst);
+      saveCustomProgPools(customProgPoolsByInst);
+    }
+
+    if (!roundComplete && currentQuestion && currentQuestion.type === mode) {
+      if (mode === 'ear' || mode === 'chordRead') {
+        const hasDeleted =
+          !validChordIds.has(currentQuestion.target?.id) ||
+          (currentQuestion.choices || []).some((c) => !validChordIds.has(c?.id));
+        if (hasDeleted) {
+          prepareQuestion(false);
+        }
+      } else if (mode === 'progression') {
+        const hasDeleted =
+          !validProgIds.has(currentQuestion.prog?.id) ||
+          (currentQuestion.chords || []).some((c) => !validChordIds.has(c?.id)) ||
+          (currentQuestion.choices || []).some((c) => !validChordIds.has(c?.id));
+        if (hasDeleted) {
+          prepareQuestion(false);
+        }
+      }
+    }
+  }
+
   function render(container) {
     activeHost = container;
     const t = app.t().games;
     const inst = app.state.instrument;
     const lang = app.state.lang;
+
+    pruneStaleCustomState(inst);
 
     if (!currentQuestion || currentQuestion.type !== mode) {
       startNewRound({ autoPlay: false });
