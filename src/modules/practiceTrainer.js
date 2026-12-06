@@ -316,14 +316,14 @@ export function createPracticeTrainer(app) {
     const isAccent = Array.isArray(pattern.accentSlots) ? pattern.accentSlots.includes(slotIdx) : slotIdx === 0;
 
     if (metronomeOn && isBeatStart) {
-      app.synth.playClick(slotIdx === 0, audioTime, { gain: 0.72 });
+      app.synth.playClick(slotIdx === 0, audioTime, { gain: 1.3 });
     }
 
     scheduleBandTracks(slotIdx, audioTime, pattern, chord, inst, slotDuration);
 
     if (chordAudioOn && token !== '-') {
       const mode = token === 'D' ? 'down' : token === 'U' ? 'up' : 'chuck';
-      const velocity = token === 'X' ? 0.72 : isAccent ? 0.74 : token === 'U' ? 0.56 : 0.64;
+      const velocity = token === 'X' ? 0.64 : isAccent ? 0.64 : token === 'U' ? 0.48 : 0.56;
       app.synth.strumChord(chord, inst, {
         mode,
         when: audioTime,
