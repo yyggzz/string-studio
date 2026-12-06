@@ -78,18 +78,22 @@ export class SynthEngine {
 
     const sr = ctx.sampleRate;
     const isUke = instrumentId === 'ukulele';
-    const duration = isUke ? 2.1 : 2.8;
+    // Authentic wound-metal Low-G string on ukulele (G3–B3 < 260 Hz): longer sustain & richer harmonics
+    const isUkeLowG = isUke && freq < 260;
+    const duration = isUke && !isUkeLowG ? 2.1 : 2.8;
     const totalSamples = Math.floor(sr * duration);
     const buffer = ctx.createBuffer(1, totalSamples, sr);
     const out = buffer.getChannelData(0);
 
     // Smooth continuous acoustic sustain & damping across the entire fretboard (no 320 Hz cliff)
     const pitchNorm = Math.max(0, Math.min(1, Math.log2(Math.max(40, freq) / 82.4) / 3.0));
-    const tauSec = isUke ? 0.95 - 0.18 * pitchNorm : 1.9 - 0.48 * pitchNorm;
+    const tauSec = isUkeLowG ? 1.55 : isUke ? 0.95 - 0.18 * pitchNorm : 1.9 - 0.48 * pitchNorm;
     const decay = Math.min(0.9993, Math.exp(-1 / (freq * tauSec)));
-    const blend = isUke
-      ? Math.max(0.28, 0.38 - 0.06 * pitchNorm)
-      : Math.max(0.28, 0.44 - 0.12 * pitchNorm);
+    const blend = isUkeLowG
+      ? 0.26
+      : isUke
+        ? Math.max(0.28, 0.38 - 0.06 * pitchNorm)
+        : Math.max(0.28, 0.44 - 0.12 * pitchNorm);
 
     // Total loop delay = intPeriod + blend (2-pt loop lowpass) + frac (lossless 1st-order Thiran allpass)
     // Keeping frac in [0.25, 1.25) gives < 0.1 cent pitch accuracy with zero extra high-frequency damping
@@ -103,14 +107,18 @@ export class SynthEngine {
 
     // Filtered noise burst excitation with pick-position comb filtering (warmth!)
     let prevNoise = 0;
-    const pickRatio = isUke ? 0.27 : 0.21;
+    const pickRatio = isUkeLowG ? 0.19 : isUke ? 0.27 : 0.21;
     const pickOffset = Math.max(1, Math.round(intPeriod * pickRatio));
     const rawBurst = new Float32Array(bufLen);
 
     for (let i = 0; i < bufLen; i++) {
       const white = Math.random() * 2 - 1;
-      // Gentle pink/lowpass smoothing for finger/nylon softness
-      const smooth = isUke ? 0.56 * prevNoise + 0.44 * white : 0.42 * prevNoise + 0.58 * white;
+      // Gentle pink/lowpass smoothing for finger/nylon softness; crisper burst for wound Low-G
+      const smooth = isUkeLowG
+        ? 0.34 * prevNoise + 0.66 * white
+        : isUke
+          ? 0.56 * prevNoise + 0.44 * white
+          : 0.42 * prevNoise + 0.58 * white;
       prevNoise = smooth;
       rawBurst[i] = smooth;
     }
@@ -159,7 +167,7 @@ export class SynthEngine {
       const tailStart = totalSamples - Math.floor(sr * 0.08);
       const tail = i > tailStart ? (totalSamples - i) / (totalSamples - tailStart) : 1;
 
-      const shaped = isUke ? 0.78 * sample + 0.22 * prevOut : sample;
+      const shaped = isUke && !isUkeLowG ? 0.78 * sample + 0.22 * prevOut : sample;
       prevOut = sample;
       out[i] = shaped * env * tail;
     }
@@ -398,11 +406,14 @@ export class SynthEngine {
       // Downstroke: balanced bass-to-treble sweep so high color notes (e.g. G4 in G, F#4 in D) stay clear
       // Upstroke: bright treble attack that tapers gently toward the bass strings (all non-muted strings ring)
       const strPos = activeNotes.length > 1 ? i / (activeNotes.length - 1) : 0;
-      const velScale = isUp
+      const baseVelScale = isUp
         ? Math.max(0.62, 0.98 - i * 0.08)
         : mode === 'arpeggio'
           ? 0.95
           : 0.96 + 0.08 * strPos;
+      // Wound Low-G 4th string naturally projects stronger bass warmth at the start of a downstroke
+      const lowGBoost = instrumentId === 'ukulele' && lowG && item.stringIndex === 0 && !isUp ? 1.24 : 1.0;
+      const velScale = baseVelScale * lowGBoost;
       const noteTime = startTime + i * spacing;
       this.playNoteMidi(item.midi, instrumentId, noteTime, perStringGain * velScale, isUp ? 1 : 0);
 
