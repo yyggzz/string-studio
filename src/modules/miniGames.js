@@ -19,6 +19,7 @@ const ROUND_LENGTH = 10;
 const ICO_SPEAKER = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3.5 7.5 7.5 7.5 11.5 4.2 11.5 15.8 7.5 12.5 3.5 12.5" fill="currentColor" stroke="none"></polygon><path d="M14.2 7.2a3.8 3.8 0 0 1 0 5.6"></path><path d="M16.6 4.8a7 7 0 0 1 0 10.4"></path></svg>`;
 const ICO_TARGET = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"></circle><circle cx="10" cy="10" r="3.4"></circle><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"></circle></svg>`;
 const ICO_NOTES = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5V5.5l8-1.5v9"></path><circle cx="6" cy="14.5" r="2"></circle><circle cx="14" cy="13" r="2"></circle></svg>`;
+const ICO_PIANO = `<svg class="game-timbre-ico" viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2"></rect><line x1="7.5" y1="4.5" x2="7.5" y2="15.5"></line><line x1="12.5" y1="4.5" x2="12.5" y2="15.5"></line><rect x="6.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect><rect x="11.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect></svg>`;
 
 // Curated starter & core chord pools per instrument (musically ordered)
 const CURATED_POOLS = {
@@ -321,6 +322,7 @@ export function createMiniGames(app) {
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all'
   let progTier = 'easy'; // 'easy' (Key C) | 'medium' (C & G) | 'all' (All + 7ths)
   let fretTier = 'easy5'; // 'easy5' | 'all5' | 'full12' | 'all12'
+  let quizTimbre = 'instrument'; // 'instrument' (Guitar/Ukulele) | 'piano' (Acoustic Piano)
 
   const stats = loadGameStats();
 
@@ -347,6 +349,19 @@ export function createMiniGames(app) {
   let isPlayingProg = false;
   let activeHost = null;
 
+  function usePianoTimbre() {
+    return (mode === 'ear' || mode === 'progression') && quizTimbre === 'piano';
+  }
+
+  function playQuizChord(chord, inst, { strumMode = 'down' } = {}) {
+    if (!chord) return;
+    if (usePianoTimbre()) {
+      app.synth.playPianoChord(chord, inst, { mode: strumMode, lowG: app.state.lowG });
+    } else {
+      app.synth.strumChord(chord, inst, { mode: strumMode, lowG: app.state.lowG });
+    }
+  }
+
   function stopPlayback() {
     progTimers.forEach((id) => clearTimeout(id));
     progTimers = [];
@@ -370,7 +385,6 @@ export function createMiniGames(app) {
   function playProgressionSequence(chordIds, container, { highlightSteps = true } = {}) {
     stopPlayback();
     const inst = app.state.instrument;
-    const lowG = app.state.lowG;
     const stepMs = 820;
     isPlayingProg = true;
 
@@ -388,7 +402,7 @@ export function createMiniGames(app) {
       const tid = setTimeout(() => {
         const chord = resolveChordById(inst, cid);
         if (chord) {
-          app.synth.strumChord(chord, inst, { mode: 'down', lowG });
+          playQuizChord(chord, inst, { strumMode: 'down' });
         }
         if (highlightSteps && host) {
           host.querySelectorAll('[data-prog-step]').forEach((el) => {
@@ -625,7 +639,7 @@ export function createMiniGames(app) {
       };
       if (mode === 'ear' && autoPlay) {
         hasPlayed = true;
-        app.synth.strumChord(target, inst, { mode: 'down', lowG });
+        playQuizChord(target, inst, { strumMode: 'down' });
       }
     } else if (mode === 'progression') {
       const bank = getProgressionPool();
@@ -1202,6 +1216,15 @@ export function createMiniGames(app) {
     if (mode === 'ear') {
       const q = currentQuestion;
       const quality = lang === 'zh' ? q.target.qualityZh : q.target.qualityEn;
+      const isPiano = usePianoTimbre();
+      const replayLabel = isPiano ? t.replayPiano : t.replayStrum;
+      const promptText = hasPlayed || answered
+        ? isPiano
+          ? t.earPromptReadyPiano
+          : t.earPromptReady
+        : isPiano
+          ? t.earPromptPiano
+          : t.earPrompt;
       return `
         <div class="game-split-stage">
           <div class="game-side-box game-ear-box ${answered ? (lastResult?.correct ? 'is-ok' : 'is-err') : ''}">
@@ -1217,7 +1240,7 @@ export function createMiniGames(app) {
                   <div class="game-ear-mystery">
                     <div class="game-ear-qmark" aria-hidden="true">🎧</div>
                     <button type="button" class="btn-primary btn-sm ${!hasPlayed ? 'is-pulse' : ''}" id="game-play-ear">
-                      ${hasPlayed ? `${ICO_SPEAKER} ${t.replayStrum}` : `▶ ${t.playFirst}`}
+                      ${hasPlayed ? `${ICO_SPEAKER} ${replayLabel}` : `▶ ${t.playFirst}`}
                     </button>
                     ${
                       hasPlayed
@@ -1230,7 +1253,7 @@ export function createMiniGames(app) {
           </div>
 
           <div class="game-split-right">
-            <p class="game-prompt">${hasPlayed || answered ? t.earPromptReady : t.earPrompt}</p>
+            <p class="game-prompt">${promptText}</p>
             <div class="quiz-options-grid">
               ${q.choices
                 .map((c) => {
@@ -1565,30 +1588,46 @@ export function createMiniGames(app) {
       <!-- Unified Compact Game Stage Card -->
       <div class="card game-stage-card">
         <div class="game-hud-bar">
-          <div class="game-diff-group">
-            <span class="game-diff-label">${mode === 'fretFind' ? t.rangeLabel : t.diffLabel}</span>
-            <div class="game-diff-pills ${mode === 'fretFind' ? 'is-cols-4' : ''}">
-              ${
-                mode === 'fretFind'
-                  ? `
-                    <button type="button" class="game-diff-btn ${fretTier === 'easy5' ? 'is-active' : ''}" data-ftier="easy5">${t.rangeEasy}</button>
-                    <button type="button" class="game-diff-btn ${fretTier === 'all5' ? 'is-active' : ''}" data-ftier="all5">${t.rangeAll5}</button>
-                    <button type="button" class="game-diff-btn ${fretTier === 'full12' ? 'is-active' : ''}" data-ftier="full12">${t.rangeFull}</button>
-                    <button type="button" class="game-diff-btn ${fretTier === 'all12' ? 'is-active' : ''}" data-ftier="all12">${t.rangeAll12}</button>
-                  `
-                  : mode === 'progression'
+          <div class="game-hud-controls">
+            <div class="game-diff-group">
+              <span class="game-diff-label">${mode === 'fretFind' ? t.rangeLabel : t.diffLabel}</span>
+              <div class="game-diff-pills ${mode === 'fretFind' ? 'is-cols-4' : ''}">
+                ${
+                  mode === 'fretFind'
                     ? `
-                      <button type="button" class="game-diff-btn ${progTier === 'easy' ? 'is-active' : ''}" data-ptier="easy">${t.progEasy}</button>
-                      <button type="button" class="game-diff-btn ${progTier === 'medium' ? 'is-active' : ''}" data-ptier="medium">${t.progMedium}</button>
-                      <button type="button" class="game-diff-btn ${progTier === 'all' ? 'is-active' : ''}" data-ptier="all">${t.progAll}</button>
+                      <button type="button" class="game-diff-btn ${fretTier === 'easy5' ? 'is-active' : ''}" data-ftier="easy5">${t.rangeEasy}</button>
+                      <button type="button" class="game-diff-btn ${fretTier === 'all5' ? 'is-active' : ''}" data-ftier="all5">${t.rangeAll5}</button>
+                      <button type="button" class="game-diff-btn ${fretTier === 'full12' ? 'is-active' : ''}" data-ftier="full12">${t.rangeFull}</button>
+                      <button type="button" class="game-diff-btn ${fretTier === 'all12' ? 'is-active' : ''}" data-ftier="all12">${t.rangeAll12}</button>
                     `
-                    : `
-                      <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
-                      <button type="button" class="game-diff-btn ${poolSize === 'medium' ? 'is-active' : ''}" data-pool="medium">${t.poolMedium}</button>
-                      <button type="button" class="game-diff-btn ${poolSize === 'all' ? 'is-active' : ''}" data-pool="all">${t.poolAll}</button>
-                    `
-              }
+                    : mode === 'progression'
+                      ? `
+                        <button type="button" class="game-diff-btn ${progTier === 'easy' ? 'is-active' : ''}" data-ptier="easy">${t.progEasy}</button>
+                        <button type="button" class="game-diff-btn ${progTier === 'medium' ? 'is-active' : ''}" data-ptier="medium">${t.progMedium}</button>
+                        <button type="button" class="game-diff-btn ${progTier === 'all' ? 'is-active' : ''}" data-ptier="all">${t.progAll}</button>
+                      `
+                      : `
+                        <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
+                        <button type="button" class="game-diff-btn ${poolSize === 'medium' ? 'is-active' : ''}" data-pool="medium">${t.poolMedium}</button>
+                        <button type="button" class="game-diff-btn ${poolSize === 'all' ? 'is-active' : ''}" data-pool="all">${t.poolAll}</button>
+                      `
+                }
+              </div>
             </div>
+
+            ${
+              mode === 'ear' || mode === 'progression'
+                ? `
+                  <div class="game-diff-group game-timbre-group">
+                    <span class="game-diff-label">${t.timbreLabel}</span>
+                    <div class="game-diff-pills" role="group" aria-label="${t.timbreLabel}">
+                      <button type="button" class="game-diff-btn ${quizTimbre === 'instrument' ? 'is-active' : ''}" data-quiz-timbre="instrument" aria-pressed="${quizTimbre === 'instrument'}">${inst === 'ukulele' ? app.t().practice.instUke : app.t().practice.instGuitar}</button>
+                      <button type="button" class="game-diff-btn ${quizTimbre === 'piano' ? 'is-active' : ''}" data-quiz-timbre="piano" aria-pressed="${quizTimbre === 'piano'}">${ICO_PIANO}<span>${t.timbrePiano}</span></button>
+                    </div>
+                  </div>
+                `
+                : ''
+            }
           </div>
 
           <div class="game-progress-group">
@@ -1623,6 +1662,27 @@ export function createMiniGames(app) {
     container.querySelector('#game-pool-toggle')?.addEventListener('click', () => {
       poolDrawerOpen = !poolDrawerOpen;
       render(container);
+    });
+
+    // Live quiz timbre toggle (Guitar/Ukulele vs Acoustic Piano — switches cleanly mid-question)
+    container.querySelectorAll('[data-quiz-timbre]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTimbre = btn.dataset.quizTimbre;
+        if (nextTimbre === quizTimbre) return;
+        stopPlayback();
+        quizTimbre = nextTimbre;
+        if (!roundComplete && currentQuestion) {
+          hasPlayed = true;
+          render(container);
+          if (mode === 'ear' && currentQuestion.target) {
+            playQuizChord(currentQuestion.target, inst, { strumMode: 'down' });
+          } else if (mode === 'progression' && currentQuestion.prog) {
+            playProgressionSequence(currentQuestion.prog.chords, container);
+          }
+        } else {
+          render(container);
+        }
+      });
     });
 
     // Mode switching
@@ -1687,14 +1747,14 @@ export function createMiniGames(app) {
       if (!currentQuestion?.target) return;
       const wasUnplayed = !hasPlayed;
       hasPlayed = true;
-      app.synth.strumChord(currentQuestion.target, inst, { mode: 'down', lowG: app.state.lowG });
+      playQuizChord(currentQuestion.target, inst, { strumMode: 'down' });
       if (wasUnplayed) render(container);
     });
 
     container.querySelector('#game-hint-arp')?.addEventListener('click', () => {
       if (!currentQuestion?.target) return;
       hasPlayed = true;
-      app.synth.strumChord(currentQuestion.target, inst, { mode: 'arpeggio', lowG: app.state.lowG });
+      playQuizChord(currentQuestion.target, inst, { strumMode: 'arpeggio' });
     });
 
     // Progression playback controls
@@ -1708,7 +1768,7 @@ export function createMiniGames(app) {
       if (!currentQuestion?.target) return;
       stopPlayback();
       hasPlayed = true;
-      app.synth.strumChord(currentQuestion.target, inst, { mode: 'down', lowG: app.state.lowG });
+      playQuizChord(currentQuestion.target, inst, { strumMode: 'down' });
       const blankCard = container.querySelector(`[data-prog-step="${currentQuestion.blankIdx}"]`);
       if (blankCard) {
         blankCard.classList.add('is-playing');
@@ -1728,14 +1788,14 @@ export function createMiniGames(app) {
     container.querySelector('#game-compare-yours')?.addEventListener('click', () => {
       if (currentQuestion?.chosenChord) {
         stopPlayback();
-        app.synth.strumChord(currentQuestion.chosenChord, inst, { mode: 'down', lowG: app.state.lowG });
+        playQuizChord(currentQuestion.chosenChord, inst, { strumMode: 'down' });
       }
     });
 
     container.querySelector('#game-compare-correct')?.addEventListener('click', () => {
       if (currentQuestion?.target) {
         stopPlayback();
-        app.synth.strumChord(currentQuestion.target, inst, { mode: 'down', lowG: app.state.lowG });
+        playQuizChord(currentQuestion.target, inst, { strumMode: 'down' });
         if (mode === 'progression' && typeof currentQuestion.blankIdx === 'number') {
           const blankCard = container.querySelector(`[data-prog-step="${currentQuestion.blankIdx}"]`);
           if (blankCard) {
@@ -1866,7 +1926,7 @@ export function createMiniGames(app) {
         const chordId = btn.dataset.hearChord;
         const chord = (CHORDS[inst] || []).find((c) => c.id === chordId);
         if (chord) {
-          app.synth.strumChord(chord, inst, { mode: 'down', lowG: app.state.lowG });
+          playQuizChord(chord, inst, { strumMode: 'down' });
         }
       });
     });

@@ -2465,6 +2465,13 @@ input {
   color: var(--fg);
 }
 
+.game-hud-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
 .game-diff-group {
   display: flex;
   align-items: center;
@@ -2497,6 +2504,9 @@ input {
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   transition: background 0.14s ease, color 0.14s ease;
 }
 
@@ -2507,6 +2517,10 @@ input {
 .game-diff-btn.is-active {
   background: var(--accent);
   color: var(--accent-fg);
+}
+
+.game-timbre-ico {
+  flex-shrink: 0;
 }
 
 .game-progress-group {
@@ -3356,6 +3370,11 @@ input {
 
   .pool-prog-grid {
     grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .game-hud-controls {
+    width: 100%;
     gap: 6px;
   }
 
