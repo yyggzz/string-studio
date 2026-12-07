@@ -25,16 +25,43 @@ function loadProgress() {
   return { xp: 0, streakDays: 1, lastDate: todayKey() };
 }
 
+function getQueryLang() {
+  try {
+    const q = (new URLSearchParams(window.location.search).get('lang') || '').trim().toLowerCase();
+    if (q === 'en' || q.startsWith('en-')) return 'en';
+    if (q === 'zh' || q.startsWith('zh-')) return 'zh';
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function detectSystemLang() {
+  try {
+    const langs =
+      Array.isArray(navigator.languages) && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language || 'en'];
+    const primary = String(langs[0] || 'en').toLowerCase();
+    return primary.startsWith('zh') ? 'zh' : 'en';
+  } catch {
+    return 'zh';
+  }
+}
+
 function loadPrefs() {
-  const defaults = { lang: 'zh', instrument: 'guitar', lowG: false, volume: 0.78, theme: 'system' };
+  const queryLang = getQueryLang();
+  const defaultLang = queryLang || detectSystemLang();
+  const defaults = { lang: defaultLang, instrument: 'guitar', lowG: false, volume: 0.78, theme: 'system' };
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     const vol = Number(parsed.volume);
     const theme = parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : 'system';
+    const savedLang = parsed.lang === 'en' || parsed.lang === 'zh' ? parsed.lang : defaultLang;
     return {
-      lang: parsed.lang === 'en' ? 'en' : 'zh',
+      lang: queryLang || savedLang,
       instrument: parsed.instrument === 'ukulele' ? 'ukulele' : 'guitar',
       lowG: Boolean(parsed.lowG),
       volume: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : defaults.volume,
@@ -387,7 +414,7 @@ export function initStudio(mountEl) {
               ${themeIconSvg(isDark)}
             </button>
 
-            <button type="button" class="lang-btn" id="btn-lang-toggle">${state.lang === 'zh' ? 'EN' : '中文'}</button>
+            <button type="button" class="lang-btn" id="btn-lang-toggle" translate="no">${state.lang === 'zh' ? 'EN' : '中文'}</button>
           </div>
         </div>
 

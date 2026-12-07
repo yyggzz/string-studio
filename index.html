@@ -6,12 +6,36 @@
   <title>弦律工坊 — 吉他 &amp; 尤克里里互动学习室</title>
   <meta name="description" content="面向零基础的吉他与尤克里里互动学习工作室：互动指板与滑弦、新手和弦库、节奏与循环伴奏、听音指板游戏、实时调音器与专业节拍器。" />
   <script>
-    if (/^(dev\.|localhost|127\.0\.0\.1)/i.test(location.hostname)) {
-      var m = document.createElement('meta');
-      m.name = 'robots';
-      m.content = 'noindex, nofollow';
-      document.head.appendChild(m);
-    }
+    (function () {
+      var lang = 'zh';
+      try {
+        var q = new URLSearchParams(location.search).get('lang');
+        if (q && /^en\b/i.test(q)) {
+          lang = 'en';
+        } else if (q && /^zh\b/i.test(q)) {
+          lang = 'zh';
+        } else {
+          var raw = localStorage.getItem('fretflow_prefs_v1');
+          var saved = raw && JSON.parse(raw).lang;
+          if (saved === 'en' || saved === 'zh') {
+            lang = saved;
+          } else {
+            var sys = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+            lang = /^zh/i.test(String(sys)) ? 'zh' : 'en';
+          }
+        }
+      } catch (e) {}
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      if (lang === 'en') {
+        document.title = 'String Studio — Interactive Guitar & Ukulele Learning Studio';
+      }
+      if (/^(dev\.|localhost|127\.0\.0\.1)/i.test(location.hostname)) {
+        var m = document.createElement('meta');
+        m.name = 'robots';
+        m.content = 'noindex, nofollow';
+        document.head.appendChild(m);
+      }
+    })();
   </script>
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)" />
