@@ -595,15 +595,68 @@ export function initStudio(mountEl) {
     }
   });
 
-  // Global trusted-gesture audio unlock (iOS Safari, WeChat WKWebView & strict mobile Autoplay)
+  // Debounced muted-state toast so users who accidentally muted get a 1-tap unmute hint
+  let mutedToastEl = null;
+  let mutedToastTimer = null;
+  let lastMutedToastAt = 0;
+
+  const hideMutedToast = () => {
+    if (mutedToastTimer) {
+      clearTimeout(mutedToastTimer);
+      mutedToastTimer = null;
+    }
+    if (mutedToastEl) {
+      mutedToastEl.classList.remove('is-visible');
+    }
+  };
+
+  const showMutedToast = () => {
+    const now = Date.now();
+    if (now - lastMutedToastAt < 4000) return;
+    lastMutedToastAt = now;
+    const t = app.t();
+    if (!mutedToastEl) {
+      mutedToastEl = document.createElement('div');
+      mutedToastEl.id = 'studio-muted-toast';
+      mutedToastEl.className = 'studio-muted-toast';
+      mutedToastEl.setAttribute('role', 'status');
+      mutedToastEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(mutedToastEl);
+    }
+    mutedToastEl.innerHTML = `
+      <span class="muted-toast-icon" aria-hidden="true">${speakerIconSvg(true)}</span>
+      <span class="muted-toast-text">${t.mutedToast}</span>
+      <button type="button" class="muted-toast-btn" id="btn-toast-unmute">${t.unmuteAction}</button>
+    `;
+    mutedToastEl.querySelector('#btn-toast-unmute')?.addEventListener('click', () => {
+      if (state.volume <= 0.001) {
+        toggleMute();
+      }
+      hideMutedToast();
+    });
+    requestAnimationFrame(() => {
+      mutedToastEl?.classList.add('is-visible');
+    });
+    if (mutedToastTimer) clearTimeout(mutedToastTimer);
+    mutedToastTimer = setTimeout(hideMutedToast, 3800);
+  };
+
+  synth.onMutedAttempt = showMutedToast;
+
+  // Global trusted-gesture audio unlock (iOS Safari, iPad Pencil/hybrid pointer, WeChat WKWebView)
   const triggerAudioUnlock = () => {
     synth.unlock();
   };
-  ['touchstart', 'touchend', 'click', 'keydown'].forEach((evt) => {
+  ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) => {
     window.addEventListener(evt, triggerAudioUnlock, { capture: true, passive: true });
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && synth.ctx && synth.ctx.state !== 'running') {
+      synth.ctx.resume().catch(() => {});
+    }
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && synth.ctx && synth.ctx.state !== 'running') {
       synth.ctx.resume().catch(() => {});
     }
   });

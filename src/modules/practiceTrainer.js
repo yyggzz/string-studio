@@ -262,7 +262,10 @@ export function createPracticeTrainer(app) {
     }
   }
 
+  let startSessionId = 0;
+
   function stop() {
+    startSessionId++;
     isPlaying = false;
     if (timerId) {
       clearInterval(timerId);
@@ -275,39 +278,55 @@ export function createPracticeTrainer(app) {
 
   function start() {
     if (isPlaying) return;
+    app.synth.unlock();
     const ctx = app.synth.ensureContext();
+    app.synth._notifyIfMuted?.(ctx);
+    const sid = ++startSessionId;
     isPlaying = true;
     editingSlotIdx = null;
     currentSlot = 0;
     currentBarIdx = 0;
     barsCompleted = 0;
-    nextSlotTime = ctx.currentTime + 0.08;
-
-    const scheduleAhead = 0.12;
-    timerId = setInterval(() => {
-      if (!isPlaying) return;
-      const cfg = getCfg();
-      const pattern = getPattern();
-      const slots = getActiveSlots(cfg, pattern);
-      const slotDuration = 60 / cfg.bpm / pattern.subdivisions;
-
-      while (nextSlotTime < ctx.currentTime + scheduleAhead) {
-        scheduleSlot(currentSlot, currentBarIdx, nextSlotTime, pattern, slots, cfg, slotDuration);
-        nextSlotTime += slotDuration;
-        currentSlot++;
-
-        if (currentSlot >= slots.length) {
-          const finishedChordId = cfg.bars[currentBarIdx];
-          currentSlot = 0;
-          currentBarIdx = (currentBarIdx + 1) % cfg.bars.length;
-          barsCompleted++;
-          app.recordPractice(3);
-          app.trackDrillBar?.(finishedChordId, cfg.bpm);
-        }
-      }
-    }, 25);
-
     updatePlaybackUI();
+
+    const beginScheduler = () => {
+      if (!isPlaying || startSessionId !== sid) return;
+      nextSlotTime = ctx.currentTime + 0.06;
+      const scheduleAhead = 0.12;
+      timerId = setInterval(() => {
+        if (!isPlaying || startSessionId !== sid) return;
+        const cfg = getCfg();
+        const pattern = getPattern();
+        const slots = getActiveSlots(cfg, pattern);
+        const slotDuration = 60 / cfg.bpm / pattern.subdivisions;
+
+        while (nextSlotTime < ctx.currentTime + scheduleAhead) {
+          scheduleSlot(currentSlot, currentBarIdx, nextSlotTime, pattern, slots, cfg, slotDuration);
+          nextSlotTime += slotDuration;
+          currentSlot++;
+
+          if (currentSlot >= slots.length) {
+            const finishedChordId = cfg.bars[currentBarIdx];
+            currentSlot = 0;
+            currentBarIdx = (currentBarIdx + 1) % cfg.bars.length;
+            barsCompleted++;
+            app.recordPractice(3);
+            app.trackDrillBar?.(finishedChordId, cfg.bpm);
+          }
+        }
+      }, 25);
+    };
+
+    if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+      ctx
+        .resume()
+        .then(beginScheduler)
+        .catch(() => {
+          if (startSessionId === sid) stop();
+        });
+    } else {
+      beginScheduler();
+    }
   }
 
   function scheduleSlot(slotIdx, barIdx, audioTime, pattern, slots, cfg, slotDuration) {

@@ -73,7 +73,10 @@ export function createMetronomeView(app) {
     });
   }
 
+  let startSessionId = 0;
+
   function stop() {
+    startSessionId++;
     isRunning = false;
     if (timerId) {
       clearInterval(timerId);
@@ -86,34 +89,50 @@ export function createMetronomeView(app) {
 
   function start() {
     if (isRunning) return;
+    app.synth.unlock();
     const ctx = app.synth.ensureContext();
+    app.synth._notifyIfMuted?.(ctx);
+    const sid = ++startSessionId;
     isRunning = true;
     currentBeat = 0;
     currentSub = 0;
-    nextStepTime = ctx.currentTime + 0.06;
+    updateRunningUI();
 
-    const scheduleAhead = 0.12;
-    timerId = setInterval(() => {
-      if (!isRunning) return;
-      // For 6/8, treat BPM as dotted-quarter-related eighth-note flow (2× eighth pulse at BPM)
-      const beatSec = timeSig === '6/8' ? 60 / bpm / 2 : 60 / bpm;
-      const stepSec = beatSec / subdivision;
+    const beginScheduler = () => {
+      if (!isRunning || startSessionId !== sid) return;
+      nextStepTime = ctx.currentTime + 0.05;
+      const scheduleAhead = 0.12;
+      timerId = setInterval(() => {
+        if (!isRunning || startSessionId !== sid) return;
+        // For 6/8, treat BPM as dotted-quarter-related eighth-note flow (2× eighth pulse at BPM)
+        const beatSec = timeSig === '6/8' ? 60 / bpm / 2 : 60 / bpm;
+        const stepSec = beatSec / subdivision;
 
-      while (nextStepTime < ctx.currentTime + scheduleAhead) {
-        scheduleStep(currentBeat, currentSub, nextStepTime);
-        nextStepTime += stepSec;
-        currentSub++;
-        if (currentSub >= subdivision) {
-          currentSub = 0;
-          currentBeat = (currentBeat + 1) % beatLevels.length;
-          if (currentBeat === 0) {
-            app.recordPractice(1);
+        while (nextStepTime < ctx.currentTime + scheduleAhead) {
+          scheduleStep(currentBeat, currentSub, nextStepTime);
+          nextStepTime += stepSec;
+          currentSub++;
+          if (currentSub >= subdivision) {
+            currentSub = 0;
+            currentBeat = (currentBeat + 1) % beatLevels.length;
+            if (currentBeat === 0) {
+              app.recordPractice(1);
+            }
           }
         }
-      }
-    }, 25);
+      }, 25);
+    };
 
-    updateRunningUI();
+    if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+      ctx
+        .resume()
+        .then(beginScheduler)
+        .catch(() => {
+          if (startSessionId === sid) stop();
+        });
+    } else {
+      beginScheduler();
+    }
   }
 
   const METRO_CLICK_GAIN = 1.85;

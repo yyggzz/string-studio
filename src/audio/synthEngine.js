@@ -23,6 +23,13 @@ export class SynthEngine {
     this._audioSessionMode = 'playback';
     this._htmlAudioUnlocked = false;
     this._silentAudioEl = null;
+    this.onMutedAttempt = null;
+  }
+
+  _notifyIfMuted(ctx) {
+    if (this.volume <= 0.001 && !this._isOfflineContext(ctx) && typeof this.onMutedAttempt === 'function') {
+      this.onMutedAttempt();
+    }
   }
 
   /**
@@ -106,6 +113,17 @@ export class SynthEngine {
   }
 
   ensureContext() {
+    if (this.ctx && this.ctx.state === 'closed') {
+      this.ctx = null;
+      this.masterGain = null;
+      this.guitarBus = null;
+      this.ukuleleBus = null;
+      this.bufferCache.clear();
+      this.chuckBuffer = null;
+      this.noiseBuffer = null;
+      this.fretZipBuffer = null;
+    }
+
     if (!this.ctx) {
       this.setAudioSessionType(this._audioSessionMode || 'playback');
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -332,6 +350,7 @@ export class SynthEngine {
 
   playNoteMidi(midi, instrumentId = 'guitar', when = 0, velocity = 0.78, brightness = 0) {
     const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
     if (this._shouldDeferLiveNote(ctx, when)) {
       ctx
         .resume()
@@ -380,6 +399,7 @@ export class SynthEngine {
    */
   startSlideNote(baseMidi, instrumentId = 'guitar', velocity = 0.88) {
     const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
     const freq = midiToFreq(baseMidi);
     const buffer = this.getPluckedBuffer(freq, instrumentId);
     const src = ctx.createBufferSource();
@@ -387,8 +407,7 @@ export class SynthEngine {
 
     const gain = ctx.createGain();
     const wasSuspended = this._shouldDeferLiveNote(ctx, 0);
-    const now = ctx.currentTime + (wasSuspended ? 0.015 : 0);
-    gain.gain.setValueAtTime(velocity, now);
+    let released = false;
 
     src.connect(gain);
     gain.connect(instrumentId === 'ukulele' ? this.ukuleleBus : this.guitarBus);
@@ -396,14 +415,19 @@ export class SynthEngine {
       ctx
         .resume()
         .then(() => {
+          if (released || ctx.state !== 'running') return;
           try {
-            src.start(ctx.currentTime + 0.005);
+            const t0 = ctx.currentTime + 0.005;
+            gain.gain.setValueAtTime(velocity, t0);
+            src.start(t0);
           } catch {
             // ignore if stopped before resume completed
           }
         })
         .catch(() => {});
     } else {
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(velocity, now);
       src.start(now);
     }
 
@@ -428,6 +452,7 @@ export class SynthEngine {
       },
       playZip: (t0) => this.playFretZip(instrumentId, t0),
       release() {
+        released = true;
         // Let the plucked string ring out naturally with a soft sustain tail
       },
     };
@@ -464,6 +489,7 @@ export class SynthEngine {
    */
   strumChord(chord, instrumentId = 'guitar', options = {}) {
     const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
     const {
       mode = 'down',
       when = 0,
@@ -569,6 +595,18 @@ export class SynthEngine {
    */
   playClick(accent = false, when = 0, options = {}) {
     const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
+    if (this._shouldDeferLiveNote(ctx, when)) {
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') {
+            this.playClick(accent, ctx.currentTime + 0.005, options);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     const startTime = when > 0 ? when : ctx.currentTime;
     const { sound = 'wood', sub = false, gain: clickGain = 1.0 } = options;
 
@@ -1245,6 +1283,7 @@ export class SynthEngine {
    */
   playPianoNote(midi, when = 0, durationSec = 1.75, velocity = 0.78) {
     const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
     if (this._shouldDeferLiveNote(ctx, when)) {
       ctx
         .resume()
@@ -1330,6 +1369,7 @@ export class SynthEngine {
   playPianoChord(chord, instrumentId = 'guitar', options = {}) {
     if (!chord) return;
     const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
     const { mode = 'down', when = 0, lowG = false, velocity = 0.78 } = options;
     if (this._shouldDeferLiveNote(ctx, when)) {
       ctx
