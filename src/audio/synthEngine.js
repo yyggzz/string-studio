@@ -6,6 +6,10 @@
 
 import { NOTE_NAMES, getInstrumentTuning, midiToFreq } from '../data/musicData.js';
 
+// 20ms 8kHz 8-bit mono PCM silence used once on first gesture to switch iOS/WebView audio into playback mode
+const SILENT_WAV_URI =
+  'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+
 export class SynthEngine {
   constructor() {
     this.ctx = null;
@@ -16,10 +20,94 @@ export class SynthEngine {
     this.chuckBuffer = null;
     this.noiseBuffer = null;
     this.volume = 0.75;
+    this._audioSessionMode = 'playback';
+    this._htmlAudioUnlocked = false;
+    this._silentAudioEl = null;
+  }
+
+  /**
+   * Coordinates iOS 17+ Safari AudioSession so Web Audio plays through media playback
+   * channel (like YouTube/music apps) and seamlessly switches to 'play-and-record' while Tuner mic is live.
+   */
+  setAudioSessionType(type = 'playback') {
+    this._audioSessionMode = type;
+    try {
+      if (typeof navigator !== 'undefined' && 'audioSession' in navigator && navigator.audioSession) {
+        if (navigator.audioSession.type !== type) {
+          navigator.audioSession.type = type;
+        }
+      }
+    } catch {
+      // Ignore on browsers without writable navigator.audioSession
+    }
+  }
+
+  _isOfflineContext(ctx) {
+    return typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
+  }
+
+  _shouldDeferLiveNote(ctx, when) {
+    return when <= 0 && ctx.state !== 'running' && !this._isOfflineContext(ctx);
+  }
+
+  /**
+   * Synchronous gesture-driven audio unlock for iOS Safari, WeChat WKWebView, and strict mobile browsers.
+   * Safe to call repeatedly on touchend/click/keydown; becomes a near-zero-cost no-op once running & unlocked.
+   */
+  unlock() {
+    if (this.ctx && this.ctx.state === 'running' && this._htmlAudioUnlocked) {
+      return;
+    }
+
+    this.setAudioSessionType(this._audioSessionMode || 'playback');
+    const ctx = this.ensureContext();
+
+    if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+      ctx.resume().catch(() => {});
+    }
+
+    // Wake WebKit/Chromium Web Audio hardware render thread with a 1-sample silent node
+    try {
+      if (!this._isOfflineContext(ctx)) {
+        const silentBuf = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+        const src = ctx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(ctx.destination);
+        src.start(0);
+      }
+    } catch {
+      // ignore unlock errors
+    }
+
+    // Fallback for iOS < 17 & WeChat WKWebView: play 20ms silent PCM <audio> once on user gesture
+    if (!this._htmlAudioUnlocked && typeof Audio !== 'undefined') {
+      try {
+        if (!this._silentAudioEl) {
+          const el = new Audio(SILENT_WAV_URI);
+          el.setAttribute('playsinline', '');
+          el.playsInline = true;
+          el.preload = 'auto';
+          this._silentAudioEl = el;
+        }
+        const p = this._silentAudioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            this._htmlAudioUnlocked = true;
+          }).catch(() => {
+            // Will retry on next trusted gesture (e.g. touchend/click)
+          });
+        } else {
+          this._htmlAudioUnlocked = true;
+        }
+      } catch {
+        // ignore if HTMLAudioElement is unavailable
+      }
+    }
   }
 
   ensureContext() {
     if (!this.ctx) {
+      this.setAudioSessionType(this._audioSessionMode || 'playback');
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
 
@@ -53,8 +141,8 @@ export class SynthEngine {
       this.ukuleleBus.connect(this.masterGain);
     }
 
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+    if (this.ctx.state !== 'running' && typeof this.ctx.resume === 'function') {
+      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -244,6 +332,17 @@ export class SynthEngine {
 
   playNoteMidi(midi, instrumentId = 'guitar', when = 0, velocity = 0.78, brightness = 0) {
     const ctx = this.ensureContext();
+    if (this._shouldDeferLiveNote(ctx, when)) {
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') {
+            this.playNoteMidi(midi, instrumentId, ctx.currentTime + 0.005, velocity, brightness);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     const freq = midiToFreq(midi);
     const buffer = this.getPluckedBuffer(freq, instrumentId);
     const src = ctx.createBufferSource();
@@ -287,12 +386,26 @@ export class SynthEngine {
     src.buffer = buffer;
 
     const gain = ctx.createGain();
-    const now = ctx.currentTime;
+    const wasSuspended = this._shouldDeferLiveNote(ctx, 0);
+    const now = ctx.currentTime + (wasSuspended ? 0.015 : 0);
     gain.gain.setValueAtTime(velocity, now);
 
     src.connect(gain);
     gain.connect(instrumentId === 'ukulele' ? this.ukuleleBus : this.guitarBus);
-    src.start(now);
+    if (wasSuspended) {
+      ctx
+        .resume()
+        .then(() => {
+          try {
+            src.start(ctx.currentTime + 0.005);
+          } catch {
+            // ignore if stopped before resume completed
+          }
+        })
+        .catch(() => {});
+    } else {
+      src.start(now);
+    }
 
     let currentMidi = baseMidi;
     let currentRate = 1.0;
@@ -358,6 +471,18 @@ export class SynthEngine {
       velocity = 0.68,
       onStringTrigger = null,
     } = options;
+
+    if (this._shouldDeferLiveNote(ctx, when)) {
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') {
+            this.strumChord(chord, instrumentId, { ...options, when: ctx.currentTime + 0.005 });
+          }
+        })
+        .catch(() => {});
+      return;
+    }
 
     const startTime = when > 0 ? when : ctx.currentTime;
 
@@ -1120,6 +1245,17 @@ export class SynthEngine {
    */
   playPianoNote(midi, when = 0, durationSec = 1.75, velocity = 0.78) {
     const ctx = this.ensureContext();
+    if (this._shouldDeferLiveNote(ctx, when)) {
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') {
+            this.playPianoNote(midi, ctx.currentTime + 0.005, durationSec, velocity);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     const startTime = when > 0 ? when : ctx.currentTime;
     const freq = midiToFreq(midi);
     const vel = Math.max(0.05, Math.min(1.2, velocity));
@@ -1195,6 +1331,17 @@ export class SynthEngine {
     if (!chord) return;
     const ctx = this.ensureContext();
     const { mode = 'down', when = 0, lowG = false, velocity = 0.78 } = options;
+    if (this._shouldDeferLiveNote(ctx, when)) {
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') {
+            this.playPianoChord(chord, instrumentId, { ...options, when: ctx.currentTime + 0.005 });
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     const startTime = when > 0 ? when : ctx.currentTime;
 
     const noteNameToPc = (name) => {

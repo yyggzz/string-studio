@@ -595,6 +595,19 @@ export function initStudio(mountEl) {
     }
   });
 
+  // Global trusted-gesture audio unlock (iOS Safari, WeChat WKWebView & strict mobile Autoplay)
+  const triggerAudioUnlock = () => {
+    synth.unlock();
+  };
+  ['touchstart', 'touchend', 'click', 'keydown'].forEach((evt) => {
+    window.addEventListener(evt, triggerAudioUnlock, { capture: true, passive: true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && synth.ctx && synth.ctx.state !== 'running') {
+      synth.ctx.resume().catch(() => {});
+    }
+  });
+
   renderShell();
 }
 

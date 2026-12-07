@@ -158,6 +158,7 @@ export function createTunerView(app) {
       micCtx.close().catch(() => {});
       micCtx = null;
     }
+    app.synth.setAudioSessionType('playback');
     resetTrackingState();
     if (rootEl) {
       const needle = rootEl.querySelector('#tuner-needle');
@@ -216,6 +217,7 @@ export function createTunerView(app) {
     }
 
     try {
+      app.synth.setAudioSessionType('play-and-record');
       micCtx = new AudioCtx();
       if (micCtx.state === 'suspended') {
         micCtx.resume().catch(() => {});
