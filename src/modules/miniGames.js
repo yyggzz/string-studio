@@ -485,7 +485,7 @@ function drawBrandLogo(ctx, x, y, size) {
 export function createMiniGames(app) {
   let mode = 'noteEar'; // 'noteEar' | 'ear' | 'progression' | 'chordRead' | 'fretFind'
   let noteTier = 'easy'; // 'easy' (5) | 'medium' (7) | 'all' (12) | 'custom'
-  let refCEnabled = true; // Reference C (Do) anchor for scientific relative-pitch ear training
+  let refCEnabled = false; // Default blind listening; user can toggle Reference C switch on anytime
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all' | 'custom'
   let progTier = 'easy'; // 'easy' (Key C) | 'medium' (C & G) | 'all' (All + 7ths) | 'custom'
   let fretTier = 'easy5'; // 'easy5' | 'all5' | 'all12'
@@ -542,11 +542,11 @@ export function createMiniGames(app) {
       playSingleNoteAudio(targetMidi, inst);
       return;
     }
-    // Play Reference C4 (MIDI 60) first, then target note 540ms later
+    // Play Reference C4 (MIDI 60) first, pause 850ms so the pitch settles clearly, then play target note
     playSingleNoteAudio(60, inst);
     const tid = setTimeout(() => {
       playSingleNoteAudio(targetMidi, inst);
-    }, 540);
+    }, 850);
     progTimers.push(tid);
   }
 
@@ -703,7 +703,7 @@ export function createMiniGames(app) {
     if (mode === 'noteEar') {
       if (noteTier === 'custom') {
         const list = getNoteEarPool();
-        return `${t.poolPreviewPrefix}${list.map((m) => `${m.label} (${m.solfege})`).join(' · ')}`;
+        return `${t.poolPreviewPrefix}${list.map((m) => (m.isSharp ? m.label : `${m.label} (${m.deg})`)).join(' · ')}`;
       }
       const desc =
         noteTier === 'all'
@@ -1095,7 +1095,7 @@ export function createMiniGames(app) {
 
     lastResult = {
       correct: isCorrect,
-      answerLabel: `${target.label} (${target.deg} ${target.solfege})`,
+      answerLabel: target.isSharp ? target.label : `${target.label} (${target.deg})`,
     };
     render(container);
   }
@@ -1468,13 +1468,12 @@ export function createMiniGames(app) {
                       if (m.kind === 'noteEar' && m.noteMeta) {
                         const nm = m.noteMeta;
                         const intervalText = lang === 'zh' ? nm.intervalZh : nm.intervalEn;
-                        const positions = findAllNotePositions(nm.note, inst, lowG, 5);
-                        const posText = formatPositionsList(positions, lang);
+                        const subLine = nm.isSharp ? intervalText : `${nm.deg} · ${intervalText}`;
                         return `<div class="game-mistake-card is-note-card">
                           <div class="game-mistake-note-badge">${nm.label}</div>
                           <div class="game-mistake-meta">
-                            <div class="game-mistake-pos"><strong>${nm.deg} · ${nm.solfege}</strong> · ${intervalText}</div>
-                            <div class="game-mistake-tip">🎸 ${t.noteFretHintPrefix}${posText}</div>
+                            <div class="game-mistake-pos"><strong>${nm.label}</strong></div>
+                            <div class="game-mistake-tip">${subLine}</div>
                           </div>
                           <button type="button" class="btn-secondary btn-sm" data-hear-note-ear="${nm.midi}">${ICO_SPEAKER} ${t.listenBtn}</button>
                         </div>`;
@@ -1573,8 +1572,7 @@ export function createMiniGames(app) {
       const q = currentQuestion;
       const target = q.target;
       const intervalText = lang === 'zh' ? target.intervalZh : target.intervalEn;
-      const positions = findAllNotePositions(target.note, inst, lowG, 5);
-      const posText = formatPositionsList(positions, lang);
+      const revealSub = target.isSharp ? intervalText : `${target.deg} · ${intervalText}`;
       const playMainLabel = refCEnabled
         ? hasPlayed
           ? t.replayNoteWithRef
@@ -1604,19 +1602,12 @@ export function createMiniGames(app) {
                 ? `
                   <div class="note-ear-revealed">
                     <div class="note-ear-big-badge">${target.label}</div>
-                    <div class="note-ear-reveal-sub"><strong>${target.deg} · ${target.solfege}</strong> · ${intervalText}</div>
-                    <div class="note-ear-fret-hint">🎸 ${t.noteFretHintPrefix}<strong>${posText}</strong></div>
+                    <div class="note-ear-reveal-sub">${revealSub}</div>
                   </div>
                 `
                 : `
                   <div class="game-ear-mystery">
-                    <div class="note-ear-visual-cue" aria-hidden="true">
-                      ${
-                        refCEnabled
-                          ? `<span class="note-cue-ref">C <em>Do</em></span><span class="note-cue-arrow">→</span><span class="note-cue-target">?</span>`
-                          : `<span class="note-cue-target is-solo">🎵 ?</span>`
-                      }
-                    </div>
+                    <div class="game-ear-qmark" aria-hidden="true">🎵</div>
                     <button type="button" class="btn-primary btn-sm ${!hasPlayed ? 'is-pulse' : ''}" id="game-play-note">
                       ${hasPlayed ? `${ICO_SPEAKER} ${playMainLabel}` : `${ICO_PLAY} ${playMainLabel}`}
                     </button>
@@ -1640,7 +1631,7 @@ export function createMiniGames(app) {
                   }
                   return `<button type="button" class="quiz-option-btn note-ear-btn ${cls}" data-note-ear-guess="${m.note}" ${answered ? 'disabled' : ''}>
                     <span class="quiz-opt-name">${m.label}</span>
-                    <span class="quiz-opt-sub">${m.deg} · ${m.solfege}</span>
+                    ${m.isSharp ? '' : `<span class="quiz-opt-sub note-deg-num">${m.deg}</span>`}
                   </button>`;
                 })
                 .join('')}
@@ -1656,8 +1647,8 @@ export function createMiniGames(app) {
                   <div class="game-fb-headline">
                     ${
                       lastResult.correct
-                        ? `✓ ${t.correctMsg} <strong>${target.label}</strong> (${target.deg} ${target.solfege} · ${intervalText})`
-                        : `✕ ${t.wrongMsg} <strong>${target.label}</strong> (${target.deg} ${target.solfege} · ${intervalText})`
+                        ? `✓ ${t.correctMsg} <strong>${target.label}</strong>${target.isSharp ? '' : ` (${target.deg})`}`
+                        : `✕ ${t.wrongMsg} <strong>${target.label}</strong>${target.isSharp ? '' : ` (${target.deg})`}`
                     }
                   </div>
                 </div>
@@ -1666,7 +1657,7 @@ export function createMiniGames(app) {
                     !lastResult.correct && q.chosenMeta
                       ? `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${q.chosenMeta.label}</button>
                          <button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${target.label}</button>`
-                      : `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${t.replayNotePair} ${target.label}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${refCEnabled ? `${t.replayNotePair} ${target.label}` : `${t.replayChord} ${target.label}`}</button>`
                   }
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
                 </div>
@@ -2038,7 +2029,7 @@ export function createMiniGames(app) {
         return `<button type="button" class="pool-pick-chip ${isOn ? 'is-selected' : ''}" data-pick-pool-note="${m.note}" aria-pressed="${isOn}">
           ${isOn ? '<span class="pool-pick-check" aria-hidden="true">✓</span>' : ''}
           <span>${m.label}</span>
-          <small class="pool-note-solfege">${m.deg} ${m.solfege}</small>
+          ${m.isSharp ? '' : `<small class="pool-note-solfege">${m.deg}</small>`}
         </button>`;
       };
 
@@ -2076,7 +2067,7 @@ export function createMiniGames(app) {
                 (m) => `
                   <span class="pool-chord-chip">
                     <strong>${m.label}</strong>
-                    <span>${m.deg} · ${m.solfege}</span>
+                    ${m.isSharp ? '' : `<span>${m.deg}</span>`}
                   </span>
                 `
               )
@@ -2451,13 +2442,10 @@ export function createMiniGames(app) {
             ${
               mode === 'noteEar'
                 ? `
-                  <div class="game-diff-group game-refc-group">
-                    <span class="game-diff-label">${t.refCLabel}</span>
-                    <div class="game-diff-pills" role="group" aria-label="${t.refCLabel}">
-                      <button type="button" class="game-diff-btn ${refCEnabled ? 'is-active' : ''}" data-refc="on" aria-pressed="${refCEnabled}">${t.refCOn}</button>
-                      <button type="button" class="game-diff-btn ${!refCEnabled ? 'is-active' : ''}" data-refc="off" aria-pressed="${!refCEnabled}">${t.refCOff}</button>
-                    </div>
-                  </div>
+                  <label class="game-refc-toggle ${refCEnabled ? 'is-active' : ''}">
+                    <input type="checkbox" id="game-refc-chk" ${refCEnabled ? 'checked' : ''} />
+                    <span>${t.refCLabel}</span>
+                  </label>
                 `
                 : ''
             }
@@ -2636,19 +2624,15 @@ export function createMiniGames(app) {
       });
     });
 
-    // Reference C (Do) anchor toggle for Single-Note Ear mode
-    container.querySelectorAll('[data-refc]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextRef = btn.dataset.refc === 'on';
-        if (nextRef === refCEnabled) return;
-        refCEnabled = nextRef;
-        stopPlayback();
-        render(container);
-        if (mode === 'noteEar' && !roundComplete && currentQuestion?.target) {
-          hasPlayed = true;
-          playNoteEarPrompt(currentQuestion.target.midi, inst);
-        }
-      });
+    // Reference C anchor switch for Single-Note Ear mode
+    container.querySelector('#game-refc-chk')?.addEventListener('change', (e) => {
+      refCEnabled = Boolean(e.target.checked);
+      stopPlayback();
+      render(container);
+      if (mode === 'noteEar' && !roundComplete && currentQuestion?.target) {
+        hasPlayed = true;
+        playNoteEarPrompt(currentQuestion.target.midi, inst);
+      }
     });
 
     // Mode switching
