@@ -2254,6 +2254,22 @@ input {
   gap: 10px;
 }
 
+.game-mode-grid.is-5-modes {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.game-mode-grid.is-5-modes .game-mode-card {
+  padding: 9px 10px;
+  gap: 8px;
+}
+
+.game-mode-grid.is-5-modes .game-mode-icon {
+  width: 31px;
+  height: 31px;
+  font-size: 16px;
+}
+
 .game-mode-card {
   display: flex;
   align-items: center;
@@ -5600,6 +5616,210 @@ input {
   .studio-muted-toast {
     bottom: calc(68px + env(safe-area-inset-bottom));
     font-size: 12.5px;
+  }
+}
+
+/* Single-Note Ear Training Mode */
+.pool-note-solfege {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.pool-pick-chip.is-selected .pool-note-solfege {
+  color: var(--accent);
+}
+
+.note-ear-visual-cue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 2px;
+}
+
+.note-cue-ref {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--fg);
+}
+
+.note-cue-ref em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  margin-left: 2px;
+}
+
+.note-cue-arrow {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg-muted);
+}
+
+.note-cue-target {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.note-cue-target.is-solo {
+  padding: 0 10px;
+}
+
+.note-ear-revealed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 4px;
+}
+
+.note-ear-big-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(184, 92, 40, 0.22);
+}
+
+.note-ear-reveal-sub {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.note-ear-reveal-sub strong {
+  color: var(--fg);
+}
+
+.note-ear-fret-hint {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  line-height: 1.35;
+}
+
+.note-ear-fret-hint strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.note-ear-grid {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.note-ear-grid.is-note-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.note-ear-grid.is-note-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.note-ear-grid.is-note-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.note-ear-grid.is-note-cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.note-ear-btn {
+  padding: 12px 6px;
+}
+
+.note-ear-grid.is-note-dense .note-ear-btn {
+  padding: 9px 4px;
+}
+
+.note-ear-btn.is-sharp {
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 980px) {
+  .game-mode-grid.is-5-modes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .game-mode-grid.is-5-modes .is-ear-card {
+    grid-column: span 2;
+  }
+
+  .game-mode-grid.is-5-modes .is-neck-card {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 768px) {
+  .game-mode-grid.is-5-modes {
+    gap: 6px;
+  }
+
+  .game-mode-grid.is-5-modes .is-ear-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 7px 5px;
+    gap: 4px;
+  }
+
+  .game-mode-grid.is-5-modes .is-ear-card .game-mode-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+    border-radius: 7px;
+  }
+
+  .game-mode-grid.is-5-modes .is-ear-card .game-mode-copy strong {
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .game-mode-grid.is-5-modes .is-ear-card .game-mode-copy span {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  .note-ear-grid.is-note-cols-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .note-ear-grid.is-note-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .note-ear-btn {
+    padding: 9px 4px;
+  }
+
+  .note-ear-big-badge {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+    border-radius: 12px;
   }
 }
 

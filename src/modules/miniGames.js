@@ -23,13 +23,62 @@ const LEGACY_STATS_KEY = 'fretflow_game_stats_v1';
 const GAME_STATS_KEY = 'fretflow_game_stats_v2';
 const GAME_CUSTOM_POOL_KEY = 'fretflow_game_custom_pool_v1';
 const GAME_CUSTOM_PROG_KEY = 'fretflow_game_custom_prog_v1';
+const GAME_CUSTOM_NOTES_KEY = 'fretflow_game_custom_notes_v1';
 const SAVED_LOOPS_KEY = 'fretflow_saved_loops_v1';
 const DEFAULT_CUSTOM_POOL = {
   guitar: ['C', 'Am', 'F', 'G'],
   ukulele: ['C', 'Am', 'F', 'G'],
 };
 const DEFAULT_CUSTOM_PROG_POOL = ['c_1564', 'c_1645', 'c_6415', 'c_4536'];
+const DEFAULT_CUSTOM_NOTE_POOL = ['C', 'D', 'E', 'F', 'G'];
 const ROUND_LENGTH = 10;
+
+// Middle-C octave (C4=60 to B4=71): optimal concert-pitch clarity for Guitar, Ukulele & Piano on all speakers
+const SINGLE_NOTE_META = [
+  { note: 'C', label: 'C', midi: 60, deg: '1', solfege: 'Do', intervalZh: '同度 (基准音)', intervalEn: 'Unison (Root)', isSharp: false },
+  { note: 'C#', label: 'C♯', midi: 61, deg: '♯1', solfege: 'Di', intervalZh: '小二度', intervalEn: 'Minor 2nd', isSharp: true },
+  { note: 'D', label: 'D', midi: 62, deg: '2', solfege: 'Re', intervalZh: '大二度', intervalEn: 'Major 2nd', isSharp: false },
+  { note: 'D#', label: 'D♯', midi: 63, deg: '♯2', solfege: 'Ri', intervalZh: '小三度', intervalEn: 'Minor 3rd', isSharp: true },
+  { note: 'E', label: 'E', midi: 64, deg: '3', solfege: 'Mi', intervalZh: '大三度', intervalEn: 'Major 3rd', isSharp: false },
+  { note: 'F', label: 'F', midi: 65, deg: '4', solfege: 'Fa', intervalZh: '纯四度', intervalEn: 'Perfect 4th', isSharp: false },
+  { note: 'F#', label: 'F♯', midi: 66, deg: '♯4', solfege: 'Fi', intervalZh: '增四度 / 三全音', intervalEn: 'Tritone', isSharp: true },
+  { note: 'G', label: 'G', midi: 67, deg: '5', solfege: 'Sol', intervalZh: '纯五度', intervalEn: 'Perfect 5th', isSharp: false },
+  { note: 'G#', label: 'G♯', midi: 68, deg: '♯5', solfege: 'Si', intervalZh: '小六度', intervalEn: 'Minor 6th', isSharp: true },
+  { note: 'A', label: 'A', midi: 69, deg: '6', solfege: 'La', intervalZh: '大六度', intervalEn: 'Major 6th', isSharp: false },
+  { note: 'A#', label: 'A♯', midi: 70, deg: '♭7', solfege: 'Te', intervalZh: '小七度', intervalEn: 'Minor 7th', isSharp: true },
+  { note: 'B', label: 'B', midi: 71, deg: '7', solfege: 'Ti', intervalZh: '大七度', intervalEn: 'Major 7th', isSharp: false },
+];
+
+const SINGLE_NOTE_BY_NAME = new Map(SINGLE_NOTE_META.map((m) => [m.note, m]));
+
+const NOTE_EAR_TIERS = {
+  easy: ['C', 'D', 'E', 'G', 'A'],
+  medium: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+  all: NOTE_NAMES,
+};
+
+function loadCustomNotePool() {
+  try {
+    const raw = localStorage.getItem(GAME_CUSTOM_NOTES_KEY);
+    if (!raw) return [...DEFAULT_CUSTOM_NOTE_POOL];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const clean = SINGLE_NOTE_META.map((m) => m.note).filter((n) => parsed.includes(n));
+      if (clean.length >= 2) return clean;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [...DEFAULT_CUSTOM_NOTE_POOL];
+}
+
+function saveCustomNotePool(notes) {
+  try {
+    localStorage.setItem(GAME_CUSTOM_NOTES_KEY, JSON.stringify(notes));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -434,13 +483,17 @@ function drawBrandLogo(ctx, x, y, size) {
 }
 
 export function createMiniGames(app) {
-  let mode = 'ear'; // 'ear' | 'progression' | 'chordRead' | 'fretFind'
+  let mode = 'noteEar'; // 'noteEar' | 'ear' | 'progression' | 'chordRead' | 'fretFind'
+  let noteTier = 'easy'; // 'easy' (5) | 'medium' (7) | 'all' (12) | 'custom'
+  let refCEnabled = true; // Reference C (Do) anchor for scientific relative-pitch ear training
   let poolSize = 'easy'; // 'easy' (4) | 'medium' (8) | 'all' | 'custom'
   let progTier = 'easy'; // 'easy' (Key C) | 'medium' (C & G) | 'all' (All + 7ths) | 'custom'
   let fretTier = 'easy5'; // 'easy5' | 'all5' | 'all12'
   let quizTimbre = 'instrument'; // 'instrument' (Guitar/Ukulele) | 'piano' (Acoustic Piano)
 
   const stats = loadGameStats();
+  let customNotePool = loadCustomNotePool();
+  let customNoteDraft = null; // Array<string> while editing inside the custom note drawer
   const customPoolsByInst = loadCustomPools();
   let customPoolDraft = null; // Array<string> while user is editing inside the custom chord drawer
   const customProgPoolsByInst = loadCustomProgPools();
@@ -466,13 +519,35 @@ export function createMiniGames(app) {
   let savedFretScrollRatio = 0;
   let poolDrawerOpen = false;
 
-  // Progression playback timer tracking (cleanly cancelled on stop/next/switch)
+  // Progression & note-pair playback timer tracking (cleanly cancelled on stop/next/switch)
   let progTimers = [];
   let isPlayingProg = false;
   let activeHost = null;
 
   function usePianoTimbre() {
-    return (mode === 'ear' || mode === 'progression') && quizTimbre === 'piano';
+    return (mode === 'noteEar' || mode === 'ear' || mode === 'progression') && quizTimbre === 'piano';
+  }
+
+  function playSingleNoteAudio(midi, inst) {
+    if (usePianoTimbre()) {
+      app.synth.playPianoNote(midi, 0, 1.55, 0.88);
+    } else {
+      app.synth.playNoteMidi(midi, inst, 0, 0.92);
+    }
+  }
+
+  function playNoteEarPrompt(targetMidi, inst, { withRef = refCEnabled } = {}) {
+    stopPlayback();
+    if (!withRef) {
+      playSingleNoteAudio(targetMidi, inst);
+      return;
+    }
+    // Play Reference C4 (MIDI 60) first, then target note 540ms later
+    playSingleNoteAudio(60, inst);
+    const tid = setTimeout(() => {
+      playSingleNoteAudio(targetMidi, inst);
+    }, 540);
+    progTimers.push(tid);
   }
 
   function playQuizChord(chord, inst, { strumMode = 'down' } = {}) {
@@ -614,7 +689,30 @@ export function createMiniGames(app) {
     return PROGRESSION_QUIZ_BANK;
   }
 
+  function getCustomNotePoolIds() {
+    const clean = SINGLE_NOTE_META.map((m) => m.note).filter((n) => customNotePool.includes(n));
+    return clean.length >= 2 ? clean : [...DEFAULT_CUSTOM_NOTE_POOL];
+  }
+
+  function getNoteEarPool() {
+    const names = noteTier === 'custom' ? getCustomNotePoolIds() : NOTE_EAR_TIERS[noteTier] || NOTE_EAR_TIERS.easy;
+    return names.map((n) => SINGLE_NOTE_BY_NAME.get(n)).filter(Boolean);
+  }
+
   function getPoolPreviewText(t, lang) {
+    if (mode === 'noteEar') {
+      if (noteTier === 'custom') {
+        const list = getNoteEarPool();
+        return `${t.poolPreviewPrefix}${list.map((m) => `${m.label} (${m.solfege})`).join(' · ')}`;
+      }
+      const desc =
+        noteTier === 'all'
+          ? t.noteAllPreview
+          : noteTier === 'medium'
+            ? t.noteMediumPreview
+            : t.noteEasyPreview;
+      return `${t.poolPreviewPrefix}${desc}`;
+    }
     if (mode === 'fretFind') {
       const desc =
         fretTier === 'all5'
@@ -647,6 +745,7 @@ export function createMiniGames(app) {
   }
 
   function getModeLabel(m, t) {
+    if (m === 'noteEar') return t.modeNoteEar;
     if (m === 'ear') return t.modeEar;
     if (m === 'progression') return t.modeProg;
     if (m === 'chordRead') return t.modeChordRead;
@@ -654,6 +753,12 @@ export function createMiniGames(app) {
   }
 
   function getDiffLabel(t) {
+    if (mode === 'noteEar') {
+      if (noteTier === 'medium') return t.noteMedium;
+      if (noteTier === 'all') return t.noteAll;
+      if (noteTier === 'custom') return `${t.noteCustom} (${getNoteEarPool().length})`;
+      return t.noteEasy;
+    }
     if (mode === 'fretFind') {
       if (fretTier === 'all5') return t.rangeAll5;
       if (fretTier === 'all12') return t.rangeAll12;
@@ -673,11 +778,13 @@ export function createMiniGames(app) {
 
   function getRankTitle(pct, t) {
     const isHard =
-      mode === 'fretFind'
-        ? fretTier !== 'easy5'
-        : mode === 'progression'
-          ? progTier === 'all'
-          : poolSize === 'all';
+      mode === 'noteEar'
+        ? noteTier === 'all'
+        : mode === 'fretFind'
+          ? fretTier !== 'easy5'
+          : mode === 'progression'
+            ? progTier === 'all'
+            : poolSize === 'all';
     if (pct === 100 && isHard) return t.rankMaster;
     if (pct >= 90) return pct === 100 ? t.rankMaster : t.rankPro;
     if (pct >= 70) return t.rankSolid;
@@ -787,7 +894,32 @@ export function createMiniGames(app) {
     const inst = app.state.instrument;
     const lowG = app.state.lowG;
 
-    if (mode === 'ear' || mode === 'chordRead') {
+    if (mode === 'noteEar') {
+      const pool = getNoteEarPool();
+      let target;
+      if (reviewQueue && reviewQueue[roundIndex]?.noteMeta) {
+        target = reviewQueue[roundIndex].noteMeta;
+      } else if (pool.length === 2) {
+        const candidates = sameTargetRun >= 3 ? pool.filter((m) => m.note !== lastTargetKey) : pool;
+        target = candidates[Math.floor(Math.random() * candidates.length)];
+      } else {
+        const filtered = pool.length > 1 ? pool.filter((m) => m.note !== lastTargetKey) : pool;
+        target = filtered[Math.floor(Math.random() * filtered.length)];
+      }
+      sameTargetRun = target.note === lastTargetKey ? sameTargetRun + 1 : 1;
+      lastTargetKey = target.note;
+      currentQuestion = {
+        type: 'noteEar',
+        target,
+        choices: pool,
+        chosenNote: null,
+        chosenMeta: null,
+      };
+      if (autoPlay) {
+        hasPlayed = true;
+        playNoteEarPrompt(target.midi, inst);
+      }
+    } else if (mode === 'ear' || mode === 'chordRead') {
       const pool = getChordPool();
       let target;
       if (reviewQueue && reviewQueue[roundIndex]?.chord) {
@@ -935,6 +1067,35 @@ export function createMiniGames(app) {
     lastResult = {
       correct: isCorrect,
       answerLabel: getChordName(target, app.state.lang),
+    };
+    render(container);
+  }
+
+  function submitNoteEarAnswer(chosenNote, container) {
+    if (answered || !currentQuestion?.target) return;
+    stopPlayback();
+    answered = true;
+    const target = currentQuestion.target;
+    const chosenMeta = SINGLE_NOTE_BY_NAME.get(chosenNote) || null;
+    currentQuestion.chosenNote = chosenNote;
+    currentQuestion.chosenMeta = chosenMeta;
+
+    const isCorrect = chosenNote === target.note;
+    roundResults.push(isCorrect ? 'ok' : 'err');
+    applyOutcomeStats(isCorrect);
+
+    if (!isCorrect) {
+      recordMistake({
+        key: target.note,
+        kind: 'noteEar',
+        noteMeta: target,
+        chosenMeta,
+      });
+    }
+
+    lastResult = {
+      correct: isCorrect,
+      answerLabel: `${target.label} (${target.deg} ${target.solfege})`,
     };
     render(container);
   }
@@ -1111,7 +1272,9 @@ export function createMiniGames(app) {
     ctx.fillText(dateStamp, W - 98, 132);
 
     const timbreSuffix =
-      (mode === 'ear' || mode === 'progression') && usePianoTimbre() ? `  ·  ${t.timbrePiano}` : '';
+      (mode === 'noteEar' || mode === 'ear' || mode === 'progression') && usePianoTimbre()
+        ? `  ·  ${t.timbrePiano}`
+        : '';
     const pillText = `${getModeLabel(mode, t)}  ·  ${getDiffLabel(t)}${timbreSuffix}`;
     ctx.font = `700 21px ${fontStack}`;
     const pillW = Math.min(W - 180, ctx.measureText(pillText).width + 52);
@@ -1302,6 +1465,20 @@ export function createMiniGames(app) {
                           </div>
                         </div>`;
                       }
+                      if (m.kind === 'noteEar' && m.noteMeta) {
+                        const nm = m.noteMeta;
+                        const intervalText = lang === 'zh' ? nm.intervalZh : nm.intervalEn;
+                        const positions = findAllNotePositions(nm.note, inst, lowG, 5);
+                        const posText = formatPositionsList(positions, lang);
+                        return `<div class="game-mistake-card is-note-card">
+                          <div class="game-mistake-note-badge">${nm.label}</div>
+                          <div class="game-mistake-meta">
+                            <div class="game-mistake-pos"><strong>${nm.deg} · ${nm.solfege}</strong> · ${intervalText}</div>
+                            <div class="game-mistake-tip">🎸 ${t.noteFretHintPrefix}${posText}</div>
+                          </div>
+                          <button type="button" class="btn-secondary btn-sm" data-hear-note-ear="${nm.midi}">${ICO_SPEAKER} ${t.listenBtn}</button>
+                        </div>`;
+                      }
                       if (m.kind === 'chord') {
                         return `<div class="game-mistake-card">
                           <div class="game-mistake-diagram">
@@ -1391,6 +1568,114 @@ export function createMiniGames(app) {
     const lowG = app.state.lowG;
     const isLast = roundIndex + 1 >= roundTotal;
     const nextLabel = isLast ? `${t.viewSummary} →` : `${t.nextQuestion} →`;
+
+    if (mode === 'noteEar') {
+      const q = currentQuestion;
+      const target = q.target;
+      const intervalText = lang === 'zh' ? target.intervalZh : target.intervalEn;
+      const positions = findAllNotePositions(target.note, inst, lowG, 5);
+      const posText = formatPositionsList(positions, lang);
+      const playMainLabel = refCEnabled
+        ? hasPlayed
+          ? t.replayNoteWithRef
+          : t.playNoteWithRef
+        : hasPlayed
+          ? t.replayNoteSolo
+          : t.playNoteSolo;
+      const altBtnLabel = refCEnabled ? t.hearTargetOnly : t.hearRefCOnly;
+      const promptText = refCEnabled ? t.notePromptRef : t.notePromptSolo;
+      const nCount = q.choices.length;
+      const gridCls =
+        nCount <= 2
+          ? 'is-note-cols-2'
+          : nCount === 3
+            ? 'is-note-cols-3'
+            : nCount <= 5
+              ? 'is-note-cols-5'
+              : nCount <= 8
+                ? 'is-note-cols-4'
+                : 'is-note-cols-4 is-note-dense';
+
+      return `
+        <div class="game-split-stage">
+          <div class="game-side-box game-ear-box ${answered ? (lastResult?.correct ? 'is-ok' : 'is-err') : ''}">
+            ${
+              answered
+                ? `
+                  <div class="note-ear-revealed">
+                    <div class="note-ear-big-badge">${target.label}</div>
+                    <div class="note-ear-reveal-sub"><strong>${target.deg} · ${target.solfege}</strong> · ${intervalText}</div>
+                    <div class="note-ear-fret-hint">🎸 ${t.noteFretHintPrefix}<strong>${posText}</strong></div>
+                  </div>
+                `
+                : `
+                  <div class="game-ear-mystery">
+                    <div class="note-ear-visual-cue" aria-hidden="true">
+                      ${
+                        refCEnabled
+                          ? `<span class="note-cue-ref">C <em>Do</em></span><span class="note-cue-arrow">→</span><span class="note-cue-target">?</span>`
+                          : `<span class="note-cue-target is-solo">🎵 ?</span>`
+                      }
+                    </div>
+                    <button type="button" class="btn-primary btn-sm ${!hasPlayed ? 'is-pulse' : ''}" id="game-play-note">
+                      ${hasPlayed ? `${ICO_SPEAKER} ${playMainLabel}` : `${ICO_PLAY} ${playMainLabel}`}
+                    </button>
+                    <button type="button" class="btn-secondary btn-sm" id="game-play-note-alt">
+                      ${refCEnabled ? ICO_TARGET : ICO_NOTES} ${altBtnLabel}
+                    </button>
+                  </div>
+                `
+            }
+          </div>
+
+          <div class="game-split-right">
+            <p class="game-prompt">${promptText}</p>
+            <div class="note-ear-grid ${gridCls}">
+              ${q.choices
+                .map((m) => {
+                  let cls = m.isSharp ? 'is-sharp' : '';
+                  if (answered) {
+                    if (m.note === target.note) cls += ' is-correct';
+                    else if (m.note === q.chosenNote) cls += ' is-wrong';
+                  }
+                  return `<button type="button" class="quiz-option-btn note-ear-btn ${cls}" data-note-ear-guess="${m.note}" ${answered ? 'disabled' : ''}>
+                    <span class="quiz-opt-name">${m.label}</span>
+                    <span class="quiz-opt-sub">${m.deg} · ${m.solfege}</span>
+                  </button>`;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="game-footer-slot ${answered && lastResult ? (lastResult.correct ? 'is-ok' : 'is-err') : 'is-idle'}">
+          ${
+            answered && lastResult
+              ? `
+                <div class="game-fb-text">
+                  <div class="game-fb-headline">
+                    ${
+                      lastResult.correct
+                        ? `✓ ${t.correctMsg} <strong>${target.label}</strong> (${target.deg} ${target.solfege} · ${intervalText})`
+                        : `✕ ${t.wrongMsg} <strong>${target.label}</strong> (${target.deg} ${target.solfege} · ${intervalText})`
+                    }
+                  </div>
+                </div>
+                <div class="game-fb-btns">
+                  ${
+                    !lastResult.correct && q.chosenMeta
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${q.chosenMeta.label}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${target.label}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${t.replayNotePair} ${target.label}</button>`
+                  }
+                  <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
+                </div>
+              `
+              : `<span class="game-footer-idle">${t.noteFooterIdle}</span>`
+          }
+        </div>
+      `;
+    }
 
     if (mode === 'progression') {
       const q = currentQuestion;
@@ -1732,12 +2017,75 @@ export function createMiniGames(app) {
   }
 
   function getPoolCount() {
+    if (mode === 'noteEar') return getNoteEarPool().length;
     if (mode === 'fretFind') return getFretRange() === 12 ? 12 : 7;
     if (mode === 'progression') return getProgressionPool().length;
     return getChordPool().length;
   }
 
   function renderPoolDrawer(t, inst, lang) {
+    if (mode === 'noteEar' && noteTier === 'custom') {
+      const draftIds = Array.isArray(customNoteDraft) ? customNoteDraft : getCustomNotePoolIds();
+      const selectedSet = new Set(draftIds);
+      const count = selectedSet.size;
+      const canApply = count >= 2;
+      const statusText = (canApply ? t.noteCustomSelected : t.noteCustomNeedMin).replace('{n}', String(count));
+      const naturals = SINGLE_NOTE_META.filter((m) => !m.isSharp);
+      const sharps = SINGLE_NOTE_META.filter((m) => m.isSharp);
+
+      const renderNoteChip = (m) => {
+        const isOn = selectedSet.has(m.note);
+        return `<button type="button" class="pool-pick-chip ${isOn ? 'is-selected' : ''}" data-pick-pool-note="${m.note}" aria-pressed="${isOn}">
+          ${isOn ? '<span class="pool-pick-check" aria-hidden="true">✓</span>' : ''}
+          <span>${m.label}</span>
+          <small class="pool-note-solfege">${m.deg} ${m.solfege}</small>
+        </button>`;
+      };
+
+      return `
+        <div class="game-pool-drawer is-custom-picker" id="game-pool-drawer">
+          <div class="pool-custom-head">
+            <span class="pool-custom-status ${canApply ? '' : 'is-warn'}">${statusText}</span>
+            <div class="pool-custom-actions">
+              <button type="button" class="pool-custom-action-btn" id="pool-note-nat">${t.noteCustomSelectNat}</button>
+              <button type="button" class="pool-custom-action-btn" id="pool-note-clear">${t.customPoolClear}</button>
+              <button type="button" class="btn-primary btn-sm pool-custom-apply-btn" id="pool-note-apply" ${canApply ? '' : 'disabled'}>${t.customPoolApply}</button>
+            </div>
+          </div>
+          <div class="pool-custom-groups">
+            <div class="pool-custom-group">
+              <div class="pool-custom-group-title">${t.noteGroupNatural}</div>
+              <div class="pool-chip-grid">${naturals.map(renderNoteChip).join('')}</div>
+            </div>
+            <div class="pool-custom-group">
+              <div class="pool-custom-group-title">${t.noteGroupSharp}</div>
+              <div class="pool-chip-grid">${sharps.map(renderNoteChip).join('')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (mode === 'noteEar') {
+      const list = getNoteEarPool();
+      return `
+        <div class="game-pool-drawer" id="game-pool-drawer">
+          <div class="pool-chip-grid">
+            ${list
+              .map(
+                (m) => `
+                  <span class="pool-chord-chip">
+                    <strong>${m.label}</strong>
+                    <span>${m.deg} · ${m.solfege}</span>
+                  </span>
+                `
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
     if (mode === 'progression' && progTier === 'custom') {
       const savedLoops = loadSaved4BarLoopsForInst(inst);
       const easyList = PROGRESSION_QUIZ_BANK.filter((p) => p.tier === 'easy');
@@ -1984,9 +2332,10 @@ export function createMiniGames(app) {
     const correctSoFar = roundResults.filter((r) => r === 'ok').length;
     const poolPreview = getPoolPreviewText(t, lang);
     const poolCount = getPoolCount();
+    const isCustomNoteMode = mode === 'noteEar' && noteTier === 'custom';
     const isCustomChordMode = (mode === 'ear' || mode === 'chordRead') && poolSize === 'custom';
     const isCustomProgMode = mode === 'progression' && progTier === 'custom';
-    const isCustomPoolMode = isCustomChordMode || isCustomProgMode;
+    const isCustomPoolMode = isCustomNoteMode || isCustomChordMode || isCustomProgMode;
     const toggleLabel = isCustomPoolMode
       ? poolDrawerOpen
         ? t.hideCustomPool
@@ -2008,30 +2357,37 @@ export function createMiniGames(app) {
         </div>
       </div>
 
-      <!-- 4 Balanced Game Mode Selector Cards (4-col desktop, 2x2 mobile) -->
-      <div class="game-mode-grid" role="tablist" aria-label="Game Modes">
-        <button type="button" role="tab" aria-selected="${mode === 'ear'}" class="game-mode-card ${mode === 'ear' ? 'is-active' : ''}" data-gmode="ear">
+      <!-- 5 Progressive Game Mode Selector Cards (5-col desktop; 3 Ear + 2 Fretboard balanced mobile grid) -->
+      <div class="game-mode-grid is-5-modes" role="tablist" aria-label="Game Modes">
+        <button type="button" role="tab" aria-selected="${mode === 'noteEar'}" class="game-mode-card is-ear-card ${mode === 'noteEar' ? 'is-active' : ''}" data-gmode="noteEar">
+          <span class="game-mode-icon" aria-hidden="true">🎵</span>
+          <span class="game-mode-copy">
+            <strong>${t.modeNoteEar}</strong>
+            <span>${t.modeNoteEarDesc}</span>
+          </span>
+        </button>
+        <button type="button" role="tab" aria-selected="${mode === 'ear'}" class="game-mode-card is-ear-card ${mode === 'ear' ? 'is-active' : ''}" data-gmode="ear">
           <span class="game-mode-icon" aria-hidden="true">🎧</span>
           <span class="game-mode-copy">
             <strong>${t.modeEar}</strong>
             <span>${t.modeEarDesc}</span>
           </span>
         </button>
-        <button type="button" role="tab" aria-selected="${mode === 'progression'}" class="game-mode-card ${mode === 'progression' ? 'is-active' : ''}" data-gmode="progression">
+        <button type="button" role="tab" aria-selected="${mode === 'progression'}" class="game-mode-card is-ear-card ${mode === 'progression' ? 'is-active' : ''}" data-gmode="progression">
           <span class="game-mode-icon" aria-hidden="true">🎼</span>
           <span class="game-mode-copy">
             <strong>${t.modeProg}</strong>
             <span>${t.modeProgDesc}</span>
           </span>
         </button>
-        <button type="button" role="tab" aria-selected="${mode === 'chordRead'}" class="game-mode-card ${mode === 'chordRead' ? 'is-active' : ''}" data-gmode="chordRead">
+        <button type="button" role="tab" aria-selected="${mode === 'chordRead'}" class="game-mode-card is-neck-card ${mode === 'chordRead' ? 'is-active' : ''}" data-gmode="chordRead">
           <span class="game-mode-icon" aria-hidden="true">🎸</span>
           <span class="game-mode-copy">
             <strong>${t.modeChordRead}</strong>
             <span>${t.modeChordReadDesc}</span>
           </span>
         </button>
-        <button type="button" role="tab" aria-selected="${mode === 'fretFind'}" class="game-mode-card ${mode === 'fretFind' ? 'is-active' : ''}" data-gmode="fretFind">
+        <button type="button" role="tab" aria-selected="${mode === 'fretFind'}" class="game-mode-card is-neck-card ${mode === 'fretFind' ? 'is-active' : ''}" data-gmode="fretFind">
           <span class="game-mode-icon" aria-hidden="true">🎯</span>
           <span class="game-mode-copy">
             <strong>${t.modeFretFind}</strong>
@@ -2048,37 +2404,58 @@ export function createMiniGames(app) {
               <span class="game-diff-label">${mode === 'fretFind' ? t.rangeLabel : t.diffLabel}</span>
               <div class="game-diff-pills">
                 ${
-                  mode === 'fretFind'
+                  mode === 'noteEar'
                     ? `
-                      <button type="button" class="game-diff-btn ${fretTier === 'easy5' ? 'is-active' : ''}" data-ftier="easy5">${t.rangeEasy}</button>
-                      <button type="button" class="game-diff-btn ${fretTier === 'all5' ? 'is-active' : ''}" data-ftier="all5">${t.rangeAll5}</button>
-                      <button type="button" class="game-diff-btn ${fretTier === 'all12' ? 'is-active' : ''}" data-ftier="all12">${t.rangeAll12}</button>
+                      <button type="button" class="game-diff-btn ${noteTier === 'easy' ? 'is-active' : ''}" data-ntier="easy">${t.noteEasy}</button>
+                      <button type="button" class="game-diff-btn ${noteTier === 'medium' ? 'is-active' : ''}" data-ntier="medium">${t.noteMedium}</button>
+                      <button type="button" class="game-diff-btn ${noteTier === 'all' ? 'is-active' : ''}" data-ntier="all">${t.noteAll}</button>
+                      <button type="button" class="game-diff-btn ${noteTier === 'custom' ? 'is-active' : ''}" data-ntier="custom">${t.noteCustom}</button>
                     `
-                    : mode === 'progression'
+                    : mode === 'fretFind'
                       ? `
-                        <button type="button" class="game-diff-btn ${progTier === 'easy' ? 'is-active' : ''}" data-ptier="easy">${t.progEasy}</button>
-                        <button type="button" class="game-diff-btn ${progTier === 'medium' ? 'is-active' : ''}" data-ptier="medium">${t.progMedium}</button>
-                        <button type="button" class="game-diff-btn ${progTier === 'all' ? 'is-active' : ''}" data-ptier="all">${t.progAll}</button>
-                        <button type="button" class="game-diff-btn ${progTier === 'custom' ? 'is-active' : ''}" data-ptier="custom">${t.progCustom}</button>
+                        <button type="button" class="game-diff-btn ${fretTier === 'easy5' ? 'is-active' : ''}" data-ftier="easy5">${t.rangeEasy}</button>
+                        <button type="button" class="game-diff-btn ${fretTier === 'all5' ? 'is-active' : ''}" data-ftier="all5">${t.rangeAll5}</button>
+                        <button type="button" class="game-diff-btn ${fretTier === 'all12' ? 'is-active' : ''}" data-ftier="all12">${t.rangeAll12}</button>
                       `
-                      : `
-                        <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
-                        <button type="button" class="game-diff-btn ${poolSize === 'medium' ? 'is-active' : ''}" data-pool="medium">${t.poolMedium}</button>
-                        <button type="button" class="game-diff-btn ${poolSize === 'all' ? 'is-active' : ''}" data-pool="all">${t.poolAll}</button>
-                        <button type="button" class="game-diff-btn ${poolSize === 'custom' ? 'is-active' : ''}" data-pool="custom">${t.poolCustom}</button>
-                      `
+                      : mode === 'progression'
+                        ? `
+                          <button type="button" class="game-diff-btn ${progTier === 'easy' ? 'is-active' : ''}" data-ptier="easy">${t.progEasy}</button>
+                          <button type="button" class="game-diff-btn ${progTier === 'medium' ? 'is-active' : ''}" data-ptier="medium">${t.progMedium}</button>
+                          <button type="button" class="game-diff-btn ${progTier === 'all' ? 'is-active' : ''}" data-ptier="all">${t.progAll}</button>
+                          <button type="button" class="game-diff-btn ${progTier === 'custom' ? 'is-active' : ''}" data-ptier="custom">${t.progCustom}</button>
+                        `
+                        : `
+                          <button type="button" class="game-diff-btn ${poolSize === 'easy' ? 'is-active' : ''}" data-pool="easy">${t.poolEasy}</button>
+                          <button type="button" class="game-diff-btn ${poolSize === 'medium' ? 'is-active' : ''}" data-pool="medium">${t.poolMedium}</button>
+                          <button type="button" class="game-diff-btn ${poolSize === 'all' ? 'is-active' : ''}" data-pool="all">${t.poolAll}</button>
+                          <button type="button" class="game-diff-btn ${poolSize === 'custom' ? 'is-active' : ''}" data-pool="custom">${t.poolCustom}</button>
+                        `
                 }
               </div>
             </div>
 
             ${
-              mode === 'ear' || mode === 'progression'
+              mode === 'noteEar' || mode === 'ear' || mode === 'progression'
                 ? `
                   <div class="game-diff-group game-timbre-group">
                     <span class="game-diff-label">${t.timbreLabel}</span>
                     <div class="game-diff-pills" role="group" aria-label="${t.timbreLabel}">
                       <button type="button" class="game-diff-btn ${quizTimbre === 'instrument' ? 'is-active' : ''}" data-quiz-timbre="instrument" aria-pressed="${quizTimbre === 'instrument'}">${ICO_TIMBRE_STRINGS}<span>${inst === 'ukulele' ? app.t().practice.instUke : app.t().practice.instGuitar}</span></button>
                       <button type="button" class="game-diff-btn ${quizTimbre === 'piano' ? 'is-active' : ''}" data-quiz-timbre="piano" aria-pressed="${quizTimbre === 'piano'}">${ICO_PIANO}<span>${t.timbrePiano}</span></button>
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+
+            ${
+              mode === 'noteEar'
+                ? `
+                  <div class="game-diff-group game-refc-group">
+                    <span class="game-diff-label">${t.refCLabel}</span>
+                    <div class="game-diff-pills" role="group" aria-label="${t.refCLabel}">
+                      <button type="button" class="game-diff-btn ${refCEnabled ? 'is-active' : ''}" data-refc="on" aria-pressed="${refCEnabled}">${t.refCOn}</button>
+                      <button type="button" class="game-diff-btn ${!refCEnabled ? 'is-active' : ''}" data-refc="off" aria-pressed="${!refCEnabled}">${t.refCOff}</button>
                     </div>
                   </div>
                 `
@@ -2117,14 +2494,50 @@ export function createMiniGames(app) {
     // Pool list / custom editor drawer toggle
     container.querySelector('#game-pool-toggle')?.addEventListener('click', () => {
       poolDrawerOpen = !poolDrawerOpen;
-      if (poolDrawerOpen && isCustomChordMode) {
+      if (poolDrawerOpen && isCustomNoteMode) {
+        customNoteDraft = [...getCustomNotePoolIds()];
+      } else if (poolDrawerOpen && isCustomChordMode) {
         customPoolDraft = [...getCustomPoolIds(inst)];
       } else if (poolDrawerOpen && isCustomProgMode) {
         customProgDraft = [...getCustomProgIds(inst)];
       } else if (!poolDrawerOpen) {
+        customNoteDraft = null;
         customPoolDraft = null;
         customProgDraft = null;
       }
+      render(container);
+    });
+
+    // Custom single-note pool picker handlers
+    container.querySelectorAll('[data-pick-pool-note]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const note = btn.dataset.pickPoolNote;
+        const next = new Set(Array.isArray(customNoteDraft) ? customNoteDraft : getCustomNotePoolIds());
+        if (next.has(note)) next.delete(note);
+        else next.add(note);
+        customNoteDraft = SINGLE_NOTE_META.map((m) => m.note).filter((n) => next.has(n));
+        render(container);
+      });
+    });
+
+    container.querySelector('#pool-note-nat')?.addEventListener('click', () => {
+      customNoteDraft = [...NOTE_EAR_TIERS.medium];
+      render(container);
+    });
+
+    container.querySelector('#pool-note-clear')?.addEventListener('click', () => {
+      customNoteDraft = [];
+      render(container);
+    });
+
+    container.querySelector('#pool-note-apply')?.addEventListener('click', () => {
+      const picked = Array.isArray(customNoteDraft) ? customNoteDraft : getCustomNotePoolIds();
+      if (picked.length < 2) return;
+      customNotePool = [...picked];
+      saveCustomNotePool(customNotePool);
+      customNoteDraft = null;
+      poolDrawerOpen = false;
+      startNewRound({ autoPlay: true });
       render(container);
     });
 
@@ -2210,13 +2623,30 @@ export function createMiniGames(app) {
         if (!roundComplete && currentQuestion) {
           hasPlayed = true;
           render(container);
-          if (mode === 'ear' && currentQuestion.target) {
+          if (mode === 'noteEar' && currentQuestion.target) {
+            playNoteEarPrompt(currentQuestion.target.midi, inst);
+          } else if (mode === 'ear' && currentQuestion.target) {
             playQuizChord(currentQuestion.target, inst, { strumMode: 'down' });
           } else if (mode === 'progression' && currentQuestion.prog) {
             playProgressionSequence(currentQuestion.prog.chords, container);
           }
         } else {
           render(container);
+        }
+      });
+    });
+
+    // Reference C (Do) anchor toggle for Single-Note Ear mode
+    container.querySelectorAll('[data-refc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextRef = btn.dataset.refc === 'on';
+        if (nextRef === refCEnabled) return;
+        refCEnabled = nextRef;
+        stopPlayback();
+        render(container);
+        if (mode === 'noteEar' && !roundComplete && currentQuestion?.target) {
+          hasPlayed = true;
+          playNoteEarPrompt(currentQuestion.target.midi, inst);
         }
       });
     });
@@ -2228,13 +2658,41 @@ export function createMiniGames(app) {
         if (nextMode === mode && !roundComplete) return;
         mode = nextMode;
         poolDrawerOpen = false;
+        customNoteDraft = null;
         customPoolDraft = null;
         customProgDraft = null;
-        startNewRound({ autoPlay: nextMode === 'ear' || nextMode === 'progression' });
+        startNewRound({ autoPlay: nextMode === 'noteEar' || nextMode === 'ear' || nextMode === 'progression' });
         render(container);
         if (nextMode === 'progression' && currentQuestion?.prog) {
           playProgressionSequence(currentQuestion.prog.chords, container);
         }
+      });
+    });
+
+    // Single-Note Ear tier switching
+    container.querySelectorAll('[data-ntier]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTier = btn.dataset.ntier;
+        if (nextTier === 'custom') {
+          if (noteTier === 'custom') {
+            poolDrawerOpen = !poolDrawerOpen;
+            customNoteDraft = poolDrawerOpen ? [...getCustomNotePoolIds()] : null;
+            render(container);
+            return;
+          }
+          noteTier = 'custom';
+          customNoteDraft = [...getCustomNotePoolIds()];
+          poolDrawerOpen = true;
+          startNewRound({ autoPlay: false });
+          render(container);
+          return;
+        }
+        if (nextTier === noteTier && !roundComplete) return;
+        noteTier = nextTier;
+        poolDrawerOpen = false;
+        customNoteDraft = null;
+        startNewRound({ autoPlay: true });
+        render(container);
       });
     });
 
@@ -2305,10 +2763,51 @@ export function createMiniGames(app) {
     });
 
     container.querySelector('#game-restart-btn')?.addEventListener('click', () => {
-      startNewRound({ autoPlay: mode === 'ear' || mode === 'progression' });
+      startNewRound({ autoPlay: mode === 'noteEar' || mode === 'ear' || mode === 'progression' });
       render(container);
       if (mode === 'progression' && currentQuestion?.prog) {
         playProgressionSequence(currentQuestion.prog.chords, container);
+      }
+    });
+
+    // Single-Note Ear playback, guess & compare
+    container.querySelector('#game-play-note')?.addEventListener('click', () => {
+      if (!currentQuestion?.target) return;
+      const wasUnplayed = !hasPlayed;
+      hasPlayed = true;
+      playNoteEarPrompt(currentQuestion.target.midi, inst);
+      if (wasUnplayed) render(container);
+    });
+
+    container.querySelector('#game-play-note-alt')?.addEventListener('click', () => {
+      if (!currentQuestion?.target) return;
+      if (refCEnabled) {
+        const wasUnplayed = !hasPlayed;
+        hasPlayed = true;
+        playNoteEarPrompt(currentQuestion.target.midi, inst, { withRef: false });
+        if (wasUnplayed) render(container);
+      } else {
+        stopPlayback();
+        playSingleNoteAudio(60, inst);
+      }
+    });
+
+    container.querySelectorAll('[data-note-ear-guess]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        submitNoteEarAnswer(btn.dataset.noteEarGuess, container);
+      });
+    });
+
+    container.querySelector('#game-note-compare-yours')?.addEventListener('click', () => {
+      if (currentQuestion?.chosenMeta) {
+        stopPlayback();
+        playSingleNoteAudio(currentQuestion.chosenMeta.midi, inst);
+      }
+    });
+
+    container.querySelector('#game-note-compare-correct')?.addEventListener('click', () => {
+      if (currentQuestion?.target) {
+        playNoteEarPrompt(currentQuestion.target.midi, inst, { withRef: refCEnabled });
       }
     });
 
@@ -2459,7 +2958,7 @@ export function createMiniGames(app) {
 
     // Summary actions
     container.querySelector('#game-play-again')?.addEventListener('click', () => {
-      startNewRound({ autoPlay: mode === 'ear' || mode === 'progression' });
+      startNewRound({ autoPlay: mode === 'noteEar' || mode === 'ear' || mode === 'progression' });
       render(container);
       if (mode === 'progression' && currentQuestion?.prog) {
         playProgressionSequence(currentQuestion.prog.chords, container);
@@ -2467,7 +2966,10 @@ export function createMiniGames(app) {
     });
 
     container.querySelector('#game-drill-mistakes')?.addEventListener('click', () => {
-      startNewRound({ autoPlay: mode === 'ear' || mode === 'progression', drillMistakes: roundMistakes });
+      startNewRound({
+        autoPlay: mode === 'noteEar' || mode === 'ear' || mode === 'progression',
+        drillMistakes: roundMistakes,
+      });
       render(container);
       if (mode === 'progression' && currentQuestion?.prog) {
         playProgressionSequence(currentQuestion.prog.chords, container);
@@ -2555,6 +3057,13 @@ export function createMiniGames(app) {
       });
     });
 
+    container.querySelectorAll('[data-hear-note-ear]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const midi = Number(btn.dataset.hearNoteEar);
+        if (midi) playNoteEarPrompt(midi, inst, { withRef: refCEnabled });
+      });
+    });
+
     container.querySelectorAll('[data-hear-midi]').forEach((btn) => {
       btn.addEventListener('click', () => {
         stopPlayback();
@@ -2580,6 +3089,7 @@ export function createMiniGames(app) {
       currentQuestion = null;
       roundComplete = false;
       reviewQueue = null;
+      customNoteDraft = null;
       customPoolDraft = null;
       customProgDraft = null;
       poolDrawerOpen = false;
