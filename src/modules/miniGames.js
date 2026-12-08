@@ -31,22 +31,24 @@ const DEFAULT_CUSTOM_POOL = {
 };
 const DEFAULT_CUSTOM_PROG_POOL = ['c_1564', 'c_1645', 'c_6415', 'c_4536'];
 const DEFAULT_CUSTOM_NOTE_POOL = ['C', 'D', 'E', 'F', 'G'];
+const DEFAULT_CUSTOM_NOTE_OCTAVES = [4];
+const VALID_NOTE_OCTAVES = [3, 4, 5];
 const ROUND_LENGTH = 10;
 
-// Middle-C octave (C4=60 to B4=71): optimal concert-pitch clarity for Guitar, Ukulele & Piano on all speakers
+// Pitch-class metadata (middle-C octave C4=60 to B4=71 default; custom mode supports octaves 3, 4, 5)
 const SINGLE_NOTE_META = [
-  { note: 'C', label: 'C', midi: 60, deg: '1', solfege: 'Do', intervalZh: '同度 (基准音)', intervalEn: 'Unison (Root)', isSharp: false },
-  { note: 'C#', label: 'C♯', midi: 61, deg: '♯1', solfege: 'Di', intervalZh: '小二度', intervalEn: 'Minor 2nd', isSharp: true },
-  { note: 'D', label: 'D', midi: 62, deg: '2', solfege: 'Re', intervalZh: '大二度', intervalEn: 'Major 2nd', isSharp: false },
-  { note: 'D#', label: 'D♯', midi: 63, deg: '♯2', solfege: 'Ri', intervalZh: '小三度', intervalEn: 'Minor 3rd', isSharp: true },
-  { note: 'E', label: 'E', midi: 64, deg: '3', solfege: 'Mi', intervalZh: '大三度', intervalEn: 'Major 3rd', isSharp: false },
-  { note: 'F', label: 'F', midi: 65, deg: '4', solfege: 'Fa', intervalZh: '纯四度', intervalEn: 'Perfect 4th', isSharp: false },
-  { note: 'F#', label: 'F♯', midi: 66, deg: '♯4', solfege: 'Fi', intervalZh: '增四度 / 三全音', intervalEn: 'Tritone', isSharp: true },
-  { note: 'G', label: 'G', midi: 67, deg: '5', solfege: 'Sol', intervalZh: '纯五度', intervalEn: 'Perfect 5th', isSharp: false },
-  { note: 'G#', label: 'G♯', midi: 68, deg: '♯5', solfege: 'Si', intervalZh: '小六度', intervalEn: 'Minor 6th', isSharp: true },
-  { note: 'A', label: 'A', midi: 69, deg: '6', solfege: 'La', intervalZh: '大六度', intervalEn: 'Major 6th', isSharp: false },
-  { note: 'A#', label: 'A♯', midi: 70, deg: '♭7', solfege: 'Te', intervalZh: '小七度', intervalEn: 'Minor 7th', isSharp: true },
-  { note: 'B', label: 'B', midi: 71, deg: '7', solfege: 'Ti', intervalZh: '大七度', intervalEn: 'Major 7th', isSharp: false },
+  { note: 'C', label: 'C', altLabel: '', semitone: 0, midi: 60, deg: '1', intervalZh: '同度 (基准音)', intervalEn: 'Unison (Root)', isSharp: false },
+  { note: 'C#', label: 'C♯', altLabel: 'D♭', semitone: 1, midi: 61, deg: '♯1', intervalZh: '小二度', intervalEn: 'Minor 2nd', isSharp: true },
+  { note: 'D', label: 'D', altLabel: '', semitone: 2, midi: 62, deg: '2', intervalZh: '大二度', intervalEn: 'Major 2nd', isSharp: false },
+  { note: 'D#', label: 'D♯', altLabel: 'E♭', semitone: 3, midi: 63, deg: '♯2', intervalZh: '小三度', intervalEn: 'Minor 3rd', isSharp: true },
+  { note: 'E', label: 'E', altLabel: '', semitone: 4, midi: 64, deg: '3', intervalZh: '大三度', intervalEn: 'Major 3rd', isSharp: false },
+  { note: 'F', label: 'F', altLabel: '', semitone: 5, midi: 65, deg: '4', intervalZh: '纯四度', intervalEn: 'Perfect 4th', isSharp: false },
+  { note: 'F#', label: 'F♯', altLabel: 'G♭', semitone: 6, midi: 66, deg: '♯4', intervalZh: '增四度 / 三全音', intervalEn: 'Tritone', isSharp: true },
+  { note: 'G', label: 'G', altLabel: '', semitone: 7, midi: 67, deg: '5', intervalZh: '纯五度', intervalEn: 'Perfect 5th', isSharp: false },
+  { note: 'G#', label: 'G♯', altLabel: 'A♭', semitone: 8, midi: 68, deg: '♯5', intervalZh: '小六度', intervalEn: 'Minor 6th', isSharp: true },
+  { note: 'A', label: 'A', altLabel: '', semitone: 9, midi: 69, deg: '6', intervalZh: '大六度', intervalEn: 'Major 6th', isSharp: false },
+  { note: 'A#', label: 'A♯', altLabel: 'B♭', semitone: 10, midi: 70, deg: '♭7', intervalZh: '小七度', intervalEn: 'Minor 7th', isSharp: true },
+  { note: 'B', label: 'B', altLabel: '', semitone: 11, midi: 71, deg: '7', intervalZh: '大七度', intervalEn: 'Major 7th', isSharp: false },
 ];
 
 const SINGLE_NOTE_BY_NAME = new Map(SINGLE_NOTE_META.map((m) => [m.note, m]));
@@ -57,24 +59,36 @@ const NOTE_EAR_TIERS = {
   all: NOTE_NAMES,
 };
 
-function loadCustomNotePool() {
+function loadCustomNoteConfig() {
+  const fallback = { notes: [...DEFAULT_CUSTOM_NOTE_POOL], octaves: [...DEFAULT_CUSTOM_NOTE_OCTAVES] };
   try {
     const raw = localStorage.getItem(GAME_CUSTOM_NOTES_KEY);
-    if (!raw) return [...DEFAULT_CUSTOM_NOTE_POOL];
+    if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       const clean = SINGLE_NOTE_META.map((m) => m.note).filter((n) => parsed.includes(n));
-      if (clean.length >= 2) return clean;
+      if (clean.length >= 2) fallback.notes = clean;
+      return fallback;
+    }
+    if (parsed && typeof parsed === 'object') {
+      if (Array.isArray(parsed.notes)) {
+        const cleanNotes = SINGLE_NOTE_META.map((m) => m.note).filter((n) => parsed.notes.includes(n));
+        if (cleanNotes.length >= 2) fallback.notes = cleanNotes;
+      }
+      if (Array.isArray(parsed.octaves)) {
+        const cleanOcts = VALID_NOTE_OCTAVES.filter((o) => parsed.octaves.includes(o));
+        if (cleanOcts.length >= 1) fallback.octaves = cleanOcts;
+      }
     }
   } catch {
     // ignore storage errors
   }
-  return [...DEFAULT_CUSTOM_NOTE_POOL];
+  return fallback;
 }
 
-function saveCustomNotePool(notes) {
+function saveCustomNoteConfig(cfg) {
   try {
-    localStorage.setItem(GAME_CUSTOM_NOTES_KEY, JSON.stringify(notes));
+    localStorage.setItem(GAME_CUSTOM_NOTES_KEY, JSON.stringify(cfg));
   } catch {
     // ignore storage errors
   }
@@ -492,8 +506,11 @@ export function createMiniGames(app) {
   let quizTimbre = 'instrument'; // 'instrument' (Guitar/Ukulele) | 'piano' (Acoustic Piano)
 
   const stats = loadGameStats();
-  let customNotePool = loadCustomNotePool();
+  const initialNoteCfg = loadCustomNoteConfig();
+  let customNotePool = initialNoteCfg.notes;
+  let customNoteOctaves = initialNoteCfg.octaves;
   let customNoteDraft = null; // Array<string> while editing inside the custom note drawer
+  let customOctaveDraft = null; // Array<number> (3 | 4 | 5) while editing inside the custom note drawer
   const customPoolsByInst = loadCustomPools();
   let customPoolDraft = null; // Array<string> while user is editing inside the custom chord drawer
   const customProgPoolsByInst = loadCustomProgPools();
@@ -536,14 +553,26 @@ export function createMiniGames(app) {
     }
   }
 
-  function playNoteEarPrompt(targetMidi, inst, { withRef = refCEnabled } = {}) {
+  function getActiveNoteOctaves() {
+    if (noteTier !== 'custom') return [4];
+    const clean = VALID_NOTE_OCTAVES.filter((o) => customNoteOctaves.includes(o));
+    return clean.length >= 1 ? clean : [4];
+  }
+
+  function getNoteRefCMidi() {
+    const octs = getActiveNoteOctaves();
+    // Single octave (e.g. Low 3 or High 5) anchors on that octave's C; multi-octave anchors on Middle C4 (60)
+    return octs.length === 1 ? (octs[0] + 1) * 12 : 60;
+  }
+
+  function playNoteEarPrompt(targetMidi, inst, { withRef = refCEnabled, refMidi = getNoteRefCMidi() } = {}) {
     stopPlayback();
     if (!withRef) {
       playSingleNoteAudio(targetMidi, inst);
       return;
     }
-    // Play Reference C4 (MIDI 60) first, pause 850ms so the pitch settles clearly, then play target note
-    playSingleNoteAudio(60, inst);
+    // Play Reference C first, pause 850ms so the pitch settles clearly, then play target note
+    playSingleNoteAudio(refMidi, inst);
     const tid = setTimeout(() => {
       playSingleNoteAudio(targetMidi, inst);
     }, 850);
@@ -703,7 +732,10 @@ export function createMiniGames(app) {
     if (mode === 'noteEar') {
       if (noteTier === 'custom') {
         const list = getNoteEarPool();
-        return `${t.poolPreviewPrefix}${list.map((m) => (m.isSharp ? m.label : `${m.label} (${m.deg})`)).join(' · ')}`;
+        const octs = getActiveNoteOctaves();
+        const octTag =
+          octs.length > 1 || octs[0] !== 4 ? ` · ${t.noteOctSummary.replace('{o}', octs.join('/'))}` : '';
+        return `${t.poolPreviewPrefix}${list.map((m) => (m.isSharp ? m.label : `${m.label} (${m.deg})`)).join(' · ')}${octTag}`;
       }
       const desc =
         noteTier === 'all'
@@ -896,28 +928,38 @@ export function createMiniGames(app) {
 
     if (mode === 'noteEar') {
       const pool = getNoteEarPool();
+      const octs = getActiveNoteOctaves();
       let target;
+      let octave;
       if (reviewQueue && reviewQueue[roundIndex]?.noteMeta) {
         target = reviewQueue[roundIndex].noteMeta;
+        octave = reviewQueue[roundIndex].octave || 4;
       } else if (pool.length === 2) {
         const candidates = sameTargetRun >= 3 ? pool.filter((m) => m.note !== lastTargetKey) : pool;
         target = candidates[Math.floor(Math.random() * candidates.length)];
+        octave = octs[Math.floor(Math.random() * octs.length)];
       } else {
         const filtered = pool.length > 1 ? pool.filter((m) => m.note !== lastTargetKey) : pool;
         target = filtered[Math.floor(Math.random() * filtered.length)];
+        octave = octs[Math.floor(Math.random() * octs.length)];
       }
+      const targetMidi = (octave + 1) * 12 + target.semitone;
+      const showOctave = octs.length > 1 || octave !== 4;
       sameTargetRun = target.note === lastTargetKey ? sameTargetRun + 1 : 1;
       lastTargetKey = target.note;
       currentQuestion = {
         type: 'noteEar',
         target,
+        octave,
+        targetMidi,
+        showOctave,
         choices: pool,
         chosenNote: null,
         chosenMeta: null,
       };
       if (autoPlay) {
         hasPlayed = true;
-        playNoteEarPrompt(target.midi, inst);
+        playNoteEarPrompt(targetMidi, inst);
       }
     } else if (mode === 'ear' || mode === 'chordRead') {
       const pool = getChordPool();
@@ -1086,16 +1128,20 @@ export function createMiniGames(app) {
 
     if (!isCorrect) {
       recordMistake({
-        key: target.note,
+        key: `${target.note}:${currentQuestion.octave || 4}`,
         kind: 'noteEar',
         noteMeta: target,
+        octave: currentQuestion.octave || 4,
+        targetMidi: currentQuestion.targetMidi || target.midi,
+        showOctave: Boolean(currentQuestion.showOctave),
         chosenMeta,
       });
     }
 
+    const dispLabel = currentQuestion.showOctave ? `${target.label}${currentQuestion.octave}` : target.label;
     lastResult = {
       correct: isCorrect,
-      answerLabel: target.isSharp ? target.label : `${target.label} (${target.deg})`,
+      answerLabel: target.isSharp ? dispLabel : `${dispLabel} (${target.deg})`,
     };
     render(container);
   }
@@ -1468,14 +1514,15 @@ export function createMiniGames(app) {
                       if (m.kind === 'noteEar' && m.noteMeta) {
                         const nm = m.noteMeta;
                         const intervalText = lang === 'zh' ? nm.intervalZh : nm.intervalEn;
-                        const subLine = nm.isSharp ? intervalText : `${nm.deg} · ${intervalText}`;
+                        const dispNote = m.showOctave ? `${nm.label}${m.octave}` : nm.label;
+                        const subLine = nm.isSharp ? `${nm.altLabel} · ${intervalText}` : `${nm.deg} · ${intervalText}`;
                         return `<div class="game-mistake-card is-note-card">
-                          <div class="game-mistake-note-badge">${nm.label}</div>
+                          <div class="game-mistake-note-badge">${dispNote}</div>
                           <div class="game-mistake-meta">
-                            <div class="game-mistake-pos"><strong>${nm.label}</strong></div>
+                            <div class="game-mistake-pos"><strong>${dispNote}</strong></div>
                             <div class="game-mistake-tip">${subLine}</div>
                           </div>
-                          <button type="button" class="btn-secondary btn-sm" data-hear-note-ear="${nm.midi}">${ICO_SPEAKER} ${t.listenBtn}</button>
+                          <button type="button" class="btn-secondary btn-sm" data-hear-note-ear="${m.targetMidi || nm.midi}">${ICO_SPEAKER} ${t.listenBtn}</button>
                         </div>`;
                       }
                       if (m.kind === 'chord') {
@@ -1571,8 +1618,9 @@ export function createMiniGames(app) {
     if (mode === 'noteEar') {
       const q = currentQuestion;
       const target = q.target;
+      const dispTarget = q.showOctave ? `${target.label}${q.octave}` : target.label;
       const intervalText = lang === 'zh' ? target.intervalZh : target.intervalEn;
-      const revealSub = target.isSharp ? intervalText : `${target.deg} · ${intervalText}`;
+      const revealSub = target.isSharp ? `${target.altLabel} · ${intervalText}` : `${target.deg} · ${intervalText}`;
       const playMainLabel = refCEnabled
         ? hasPlayed
           ? t.replayNoteWithRef
@@ -1601,7 +1649,7 @@ export function createMiniGames(app) {
               answered
                 ? `
                   <div class="note-ear-revealed">
-                    <div class="note-ear-big-badge">${target.label}</div>
+                    <div class="note-ear-big-badge">${dispTarget}</div>
                     <div class="note-ear-reveal-sub">${revealSub}</div>
                   </div>
                 `
@@ -1629,9 +1677,10 @@ export function createMiniGames(app) {
                     if (m.note === target.note) cls += ' is-correct';
                     else if (m.note === q.chosenNote) cls += ' is-wrong';
                   }
+                  const subText = m.isSharp ? m.altLabel : m.deg;
                   return `<button type="button" class="quiz-option-btn note-ear-btn ${cls}" data-note-ear-guess="${m.note}" ${answered ? 'disabled' : ''}>
                     <span class="quiz-opt-name">${m.label}</span>
-                    ${m.isSharp ? '' : `<span class="quiz-opt-sub note-deg-num">${m.deg}</span>`}
+                    <span class="quiz-opt-sub note-deg-num">${subText}</span>
                   </button>`;
                 })
                 .join('')}
@@ -1647,17 +1696,17 @@ export function createMiniGames(app) {
                   <div class="game-fb-headline">
                     ${
                       lastResult.correct
-                        ? `✓ ${t.correctMsg} <strong>${target.label}</strong>${target.isSharp ? '' : ` (${target.deg})`}`
-                        : `✕ ${t.wrongMsg} <strong>${target.label}</strong>${target.isSharp ? '' : ` (${target.deg})`}`
+                        ? `✓ ${t.correctMsg} <strong>${dispTarget}</strong>${target.isSharp ? ` (${target.altLabel})` : ` (${target.deg})`}`
+                        : `✕ ${t.wrongMsg} <strong>${dispTarget}</strong>${target.isSharp ? ` (${target.altLabel})` : ` (${target.deg})`}`
                     }
                   </div>
                 </div>
                 <div class="game-fb-btns">
                   ${
                     !lastResult.correct && q.chosenMeta
-                      ? `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${q.chosenMeta.label}</button>
-                         <button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${target.label}</button>`
-                      : `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${refCEnabled ? `${t.replayNotePair} ${target.label}` : `${t.replayChord} ${target.label}`}</button>`
+                      ? `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-yours">${ICO_SPEAKER} ${t.compareYours} ${q.showOctave ? `${q.chosenMeta.label}${q.octave}` : q.chosenMeta.label}</button>
+                         <button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${t.compareCorrect} ${dispTarget}</button>`
+                      : `<button type="button" class="btn-secondary btn-sm" id="game-note-compare-correct">${ICO_SPEAKER} ${refCEnabled ? `${t.replayNotePair} ${dispTarget}` : `${t.replayChord} ${dispTarget}`}</button>`
                   }
                   <button type="button" class="btn-primary btn-sm" id="game-next-btn">${nextLabel}</button>
                 </div>
@@ -2017,19 +2066,34 @@ export function createMiniGames(app) {
   function renderPoolDrawer(t, inst, lang) {
     if (mode === 'noteEar' && noteTier === 'custom') {
       const draftIds = Array.isArray(customNoteDraft) ? customNoteDraft : getCustomNotePoolIds();
+      const draftOcts = Array.isArray(customOctaveDraft) ? customOctaveDraft : getActiveNoteOctaves();
       const selectedSet = new Set(draftIds);
+      const selectedOctSet = new Set(draftOcts);
       const count = selectedSet.size;
-      const canApply = count >= 2;
-      const statusText = (canApply ? t.noteCustomSelected : t.noteCustomNeedMin).replace('{n}', String(count));
+      const canApply = count >= 2 && selectedOctSet.size >= 1;
+      const statusText = (count >= 2 ? t.noteCustomSelected : t.noteCustomNeedMin).replace('{n}', String(count));
       const naturals = SINGLE_NOTE_META.filter((m) => !m.isSharp);
       const sharps = SINGLE_NOTE_META.filter((m) => m.isSharp);
+      const octaveItems = [
+        { oct: 3, label: t.noteOct3 },
+        { oct: 4, label: t.noteOct4 },
+        { oct: 5, label: t.noteOct5 },
+      ];
 
       const renderNoteChip = (m) => {
         const isOn = selectedSet.has(m.note);
         return `<button type="button" class="pool-pick-chip ${isOn ? 'is-selected' : ''}" data-pick-pool-note="${m.note}" aria-pressed="${isOn}">
           ${isOn ? '<span class="pool-pick-check" aria-hidden="true">✓</span>' : ''}
           <span>${m.label}</span>
-          ${m.isSharp ? '' : `<small class="pool-note-solfege">${m.deg}</small>`}
+          <small class="pool-note-solfege">${m.isSharp ? m.altLabel : m.deg}</small>
+        </button>`;
+      };
+
+      const renderOctChip = ({ oct, label }) => {
+        const isOn = selectedOctSet.has(oct);
+        return `<button type="button" class="pool-pick-chip ${isOn ? 'is-selected' : ''}" data-pick-pool-oct="${oct}" aria-pressed="${isOn}">
+          ${isOn ? '<span class="pool-pick-check" aria-hidden="true">✓</span>' : ''}
+          <span>${label}</span>
         </button>`;
       };
 
@@ -2052,6 +2116,10 @@ export function createMiniGames(app) {
               <div class="pool-custom-group-title">${t.noteGroupSharp}</div>
               <div class="pool-chip-grid">${sharps.map(renderNoteChip).join('')}</div>
             </div>
+            <div class="pool-custom-group">
+              <div class="pool-custom-group-title">${t.noteOctaveGroup}</div>
+              <div class="pool-chip-grid">${octaveItems.map(renderOctChip).join('')}</div>
+            </div>
           </div>
         </div>
       `;
@@ -2067,7 +2135,7 @@ export function createMiniGames(app) {
                 (m) => `
                   <span class="pool-chord-chip">
                     <strong>${m.label}</strong>
-                    ${m.isSharp ? '' : `<span>${m.deg}</span>`}
+                    <span>${m.isSharp ? m.altLabel : m.deg}</span>
                   </span>
                 `
               )
@@ -2484,19 +2552,21 @@ export function createMiniGames(app) {
       poolDrawerOpen = !poolDrawerOpen;
       if (poolDrawerOpen && isCustomNoteMode) {
         customNoteDraft = [...getCustomNotePoolIds()];
+        customOctaveDraft = [...getActiveNoteOctaves()];
       } else if (poolDrawerOpen && isCustomChordMode) {
         customPoolDraft = [...getCustomPoolIds(inst)];
       } else if (poolDrawerOpen && isCustomProgMode) {
         customProgDraft = [...getCustomProgIds(inst)];
       } else if (!poolDrawerOpen) {
         customNoteDraft = null;
+        customOctaveDraft = null;
         customPoolDraft = null;
         customProgDraft = null;
       }
       render(container);
     });
 
-    // Custom single-note pool picker handlers
+    // Custom single-note pool & octave range picker handlers
     container.querySelectorAll('[data-pick-pool-note]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const note = btn.dataset.pickPoolNote;
@@ -2504,6 +2574,22 @@ export function createMiniGames(app) {
         if (next.has(note)) next.delete(note);
         else next.add(note);
         customNoteDraft = SINGLE_NOTE_META.map((m) => m.note).filter((n) => next.has(n));
+        render(container);
+      });
+    });
+
+    container.querySelectorAll('[data-pick-pool-oct]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const oct = Number(btn.dataset.pickPoolOct);
+        if (!VALID_NOTE_OCTAVES.includes(oct)) return;
+        const next = new Set(Array.isArray(customOctaveDraft) ? customOctaveDraft : getActiveNoteOctaves());
+        if (next.has(oct)) {
+          if (next.size <= 1) return; // Always keep at least 1 octave selected
+          next.delete(oct);
+        } else {
+          next.add(oct);
+        }
+        customOctaveDraft = VALID_NOTE_OCTAVES.filter((o) => next.has(o));
         render(container);
       });
     });
@@ -2521,9 +2607,14 @@ export function createMiniGames(app) {
     container.querySelector('#pool-note-apply')?.addEventListener('click', () => {
       const picked = Array.isArray(customNoteDraft) ? customNoteDraft : getCustomNotePoolIds();
       if (picked.length < 2) return;
+      const pickedOcts = Array.isArray(customOctaveDraft)
+        ? VALID_NOTE_OCTAVES.filter((o) => customOctaveDraft.includes(o))
+        : getActiveNoteOctaves();
       customNotePool = [...picked];
-      saveCustomNotePool(customNotePool);
+      customNoteOctaves = pickedOcts.length >= 1 ? [...pickedOcts] : [...DEFAULT_CUSTOM_NOTE_OCTAVES];
+      saveCustomNoteConfig({ notes: customNotePool, octaves: customNoteOctaves });
       customNoteDraft = null;
+      customOctaveDraft = null;
       poolDrawerOpen = false;
       startNewRound({ autoPlay: true });
       render(container);
@@ -2612,7 +2703,7 @@ export function createMiniGames(app) {
           hasPlayed = true;
           render(container);
           if (mode === 'noteEar' && currentQuestion.target) {
-            playNoteEarPrompt(currentQuestion.target.midi, inst);
+            playNoteEarPrompt(currentQuestion.targetMidi || currentQuestion.target.midi, inst);
           } else if (mode === 'ear' && currentQuestion.target) {
             playQuizChord(currentQuestion.target, inst, { strumMode: 'down' });
           } else if (mode === 'progression' && currentQuestion.prog) {
@@ -2631,7 +2722,7 @@ export function createMiniGames(app) {
       render(container);
       if (mode === 'noteEar' && !roundComplete && currentQuestion?.target) {
         hasPlayed = true;
-        playNoteEarPrompt(currentQuestion.target.midi, inst);
+        playNoteEarPrompt(currentQuestion.targetMidi || currentQuestion.target.midi, inst);
       }
     });
 
@@ -2643,6 +2734,7 @@ export function createMiniGames(app) {
         mode = nextMode;
         poolDrawerOpen = false;
         customNoteDraft = null;
+        customOctaveDraft = null;
         customPoolDraft = null;
         customProgDraft = null;
         startNewRound({ autoPlay: nextMode === 'noteEar' || nextMode === 'ear' || nextMode === 'progression' });
@@ -2661,11 +2753,13 @@ export function createMiniGames(app) {
           if (noteTier === 'custom') {
             poolDrawerOpen = !poolDrawerOpen;
             customNoteDraft = poolDrawerOpen ? [...getCustomNotePoolIds()] : null;
+            customOctaveDraft = poolDrawerOpen ? [...getActiveNoteOctaves()] : null;
             render(container);
             return;
           }
           noteTier = 'custom';
           customNoteDraft = [...getCustomNotePoolIds()];
+          customOctaveDraft = [...getActiveNoteOctaves()];
           poolDrawerOpen = true;
           startNewRound({ autoPlay: false });
           render(container);
@@ -2675,6 +2769,7 @@ export function createMiniGames(app) {
         noteTier = nextTier;
         poolDrawerOpen = false;
         customNoteDraft = null;
+        customOctaveDraft = null;
         startNewRound({ autoPlay: true });
         render(container);
       });
@@ -2759,7 +2854,7 @@ export function createMiniGames(app) {
       if (!currentQuestion?.target) return;
       const wasUnplayed = !hasPlayed;
       hasPlayed = true;
-      playNoteEarPrompt(currentQuestion.target.midi, inst);
+      playNoteEarPrompt(currentQuestion.targetMidi || currentQuestion.target.midi, inst);
       if (wasUnplayed) render(container);
     });
 
@@ -2768,11 +2863,11 @@ export function createMiniGames(app) {
       if (refCEnabled) {
         const wasUnplayed = !hasPlayed;
         hasPlayed = true;
-        playNoteEarPrompt(currentQuestion.target.midi, inst, { withRef: false });
+        playNoteEarPrompt(currentQuestion.targetMidi || currentQuestion.target.midi, inst, { withRef: false });
         if (wasUnplayed) render(container);
       } else {
         stopPlayback();
-        playSingleNoteAudio(60, inst);
+        playSingleNoteAudio(getNoteRefCMidi(), inst);
       }
     });
 
@@ -2785,13 +2880,16 @@ export function createMiniGames(app) {
     container.querySelector('#game-note-compare-yours')?.addEventListener('click', () => {
       if (currentQuestion?.chosenMeta) {
         stopPlayback();
-        playSingleNoteAudio(currentQuestion.chosenMeta.midi, inst);
+        const yoursMidi = currentQuestion.octave
+          ? (currentQuestion.octave + 1) * 12 + currentQuestion.chosenMeta.semitone
+          : currentQuestion.chosenMeta.midi;
+        playSingleNoteAudio(yoursMidi, inst);
       }
     });
 
     container.querySelector('#game-note-compare-correct')?.addEventListener('click', () => {
       if (currentQuestion?.target) {
-        playNoteEarPrompt(currentQuestion.target.midi, inst, { withRef: refCEnabled });
+        playNoteEarPrompt(currentQuestion.targetMidi || currentQuestion.target.midi, inst, { withRef: refCEnabled });
       }
     });
 
@@ -3074,6 +3172,7 @@ export function createMiniGames(app) {
       roundComplete = false;
       reviewQueue = null;
       customNoteDraft = null;
+      customOctaveDraft = null;
       customPoolDraft = null;
       customProgDraft = null;
       poolDrawerOpen = false;

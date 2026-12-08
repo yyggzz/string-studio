@@ -3369,12 +3369,13 @@ input {
 }
 
 .game-mistake-note-badge {
-  width: 38px;
+  min-width: 38px;
   height: 38px;
+  padding: 0 7px;
   border-radius: 9px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -5676,12 +5677,13 @@ input {
 }
 
 .note-ear-big-badge {
-  width: 64px;
+  min-width: 64px;
   height: 64px;
+  padding: 0 12px;
   border-radius: 16px;
   background: var(--accent);
   color: #fff;
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -5727,8 +5729,13 @@ input {
   padding: 8px 4px;
 }
 
+.note-ear-btn .quiz-opt-name {
+  line-height: 1.15;
+}
+
 .note-ear-btn .note-deg-num {
   font-size: 11px;
+  line-height: 1.2;
   opacity: 0.72;
 }
 
