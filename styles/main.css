@@ -5631,6 +5631,16 @@ input {
   color: var(--accent);
 }
 
+.game-mode-icon.is-single-note,
+.game-ear-qmark.is-single-note {
+  color: var(--accent);
+}
+
+.game-mode-icon.is-single-note svg,
+.game-ear-qmark.is-single-note svg {
+  display: block;
+}
+
 .note-ear-revealed {
   display: flex;
   flex-direction: column;
@@ -5745,6 +5755,11 @@ input {
     height: 26px;
     font-size: 14px;
     border-radius: 7px;
+  }
+
+  .game-mode-grid.is-5-modes .is-ear-card .game-mode-icon svg {
+    width: 16px;
+    height: 16px;
   }
 
   .game-mode-grid.is-5-modes .is-ear-card .game-mode-copy strong {

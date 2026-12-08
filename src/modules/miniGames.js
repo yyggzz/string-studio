@@ -43,7 +43,7 @@ const SINGLE_NOTE_META = [
   { id: 'A3', note: 'A', octave: 3, label: 'A', altLabel: '', midi: 57, deg: '6', intervalZh: 'C4 下方小三度', intervalEn: 'm3 below C4', isSharp: false },
   { id: 'B3', note: 'B', octave: 3, label: 'B', altLabel: '', midi: 59, deg: '7', intervalZh: 'C4 下方小二度', intervalEn: 'm2 below C4', isSharp: false },
   // Middle octave core (C4..B4)
-  { id: 'C4', note: 'C', octave: 4, label: 'C', altLabel: '', midi: 60, deg: '1', intervalZh: '同度 (基准音 C4)', intervalEn: 'Unison (Ref C4)', isSharp: false },
+  { id: 'C4', note: 'C', octave: 4, label: 'C', altLabel: '', midi: 60, deg: '1', intervalZh: '同度 (基准音)', intervalEn: 'Unison (Root)', isSharp: false },
   { id: 'C#4', note: 'C#', octave: 4, label: 'C♯', altLabel: 'D♭', midi: 61, deg: '♯1', intervalZh: '小二度', intervalEn: 'Minor 2nd', isSharp: true },
   { id: 'D4', note: 'D', octave: 4, label: 'D', altLabel: '', midi: 62, deg: '2', intervalZh: '大二度', intervalEn: 'Major 2nd', isSharp: false },
   { id: 'D#4', note: 'D#', octave: 4, label: 'D♯', altLabel: 'E♭', midi: 63, deg: '♯2', intervalZh: '小三度', intervalEn: 'Minor 3rd', isSharp: true },
@@ -226,6 +226,9 @@ const ICO_PLAY = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="12" height
 const ICO_SPEAKER = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3.5 7.5 7.5 7.5 11.5 4.2 11.5 15.8 7.5 12.5 3.5 12.5" fill="currentColor" stroke="none"></polygon><path d="M14.2 7.2a3.8 3.8 0 0 1 0 5.6"></path><path d="M16.6 4.8a7 7 0 0 1 0 10.4"></path></svg>`;
 const ICO_TARGET = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"></circle><circle cx="10" cy="10" r="3.4"></circle><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"></circle></svg>`;
 const ICO_NOTES = `<svg class="btn-svg-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5V5.5l8-1.5v9"></path><circle cx="6" cy="14.5" r="2"></circle><circle cx="14" cy="13" r="2"></circle></svg>`;
+const ICO_SINGLE_NOTE = `<svg class="btn-svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><ellipse cx="9.2" cy="17.6" rx="4.1" ry="3.0" transform="rotate(-22 9.2 17.6)" fill="currentColor"></ellipse><path d="M12.6 16.4V4.2c1.9 1.4 4.8 2.5 5 5.6.1 1.3-.5 2.5-1.3 3.4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+const ICO_SINGLE_NOTE_CARD = `<svg class="single-note-card-ico" viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><ellipse cx="9.2" cy="17.6" rx="4.1" ry="3.0" transform="rotate(-22 9.2 17.6)" fill="currentColor"></ellipse><path d="M12.6 16.4V4.2c1.9 1.4 4.8 2.5 5 5.6.1 1.3-.5 2.5-1.3 3.4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+const ICO_SINGLE_NOTE_STAGE = `<svg class="single-note-stage-ico" viewBox="0 0 24 24" width="27" height="27" fill="none" aria-hidden="true"><ellipse cx="9.2" cy="17.6" rx="4.1" ry="3.0" transform="rotate(-22 9.2 17.6)" fill="currentColor"></ellipse><path d="M12.6 16.4V4.2c1.9 1.4 4.8 2.5 5 5.6.1 1.3-.5 2.5-1.3 3.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
 const ICO_TIMBRE_STRINGS = `<svg class="game-timbre-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(45 10 10)"><path d="M8.6 1.8h2.8l-.45 2.4h-1.9z"></path><line x1="10" y1="4.2" x2="10" y2="9.4"></line><path d="M10 9.4C12.3 9.4 13.4 10.8 12.5 12.3c-.3.5-.2.9.6 1.5 1.4 1 1.2 4.3-3.1 4.3s-4.5-3.3-3.1-4.3c.8-.6.9-1 .6-1.5C6.6 10.8 7.7 9.4 10 9.4Z"></path><circle cx="10" cy="13.8" r="1.35" fill="currentColor" stroke="none"></circle></g></svg>`;
 const ICO_PIANO = `<svg class="game-timbre-ico" viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2"></rect><line x1="7.5" y1="4.5" x2="7.5" y2="15.5"></line><line x1="12.5" y1="4.5" x2="12.5" y2="15.5"></line><rect x="6.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect><rect x="11.1" y="4.5" width="2.8" height="6" fill="currentColor" stroke="none"></rect></svg>`;
 
@@ -1673,12 +1676,12 @@ export function createMiniGames(app) {
                 `
                 : `
                   <div class="game-ear-mystery">
-                    <div class="game-ear-qmark" aria-hidden="true">🎵</div>
+                    <div class="game-ear-qmark is-single-note" aria-hidden="true">${ICO_SINGLE_NOTE_STAGE}</div>
                     <button type="button" class="btn-primary btn-sm ${!hasPlayed ? 'is-pulse' : ''}" id="game-play-note">
                       ${hasPlayed ? `${ICO_SPEAKER} ${playMainLabel}` : `${ICO_PLAY} ${playMainLabel}`}
                     </button>
                     <button type="button" class="btn-secondary btn-sm" id="game-play-note-alt">
-                      ${ICO_NOTES} ${t.hearRefCOnly}
+                      ${ICO_SINGLE_NOTE} ${q.showOctave ? t.hearRefC4Only : t.hearRefCOnly}
                     </button>
                   </div>
                 `
@@ -2457,7 +2460,7 @@ export function createMiniGames(app) {
       <!-- 5 Progressive Game Mode Selector Cards (5-col desktop; 3 Ear + 2 Fretboard balanced mobile grid) -->
       <div class="game-mode-grid is-5-modes" role="tablist" aria-label="Game Modes">
         <button type="button" role="tab" aria-selected="${mode === 'noteEar'}" class="game-mode-card is-ear-card ${mode === 'noteEar' ? 'is-active' : ''}" data-gmode="noteEar">
-          <span class="game-mode-icon" aria-hidden="true">🎵</span>
+          <span class="game-mode-icon is-single-note" aria-hidden="true">${ICO_SINGLE_NOTE_CARD}</span>
           <span class="game-mode-copy">
             <strong>${t.modeNoteEar}</strong>
             <span>${t.modeNoteEarDesc}</span>
