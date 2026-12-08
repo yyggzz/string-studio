@@ -5631,41 +5631,6 @@ input {
   color: var(--accent);
 }
 
-.game-refc-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--fg-muted);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  user-select: none;
-  white-space: nowrap;
-  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
-}
-
-.game-refc-toggle:hover {
-  border-color: var(--accent);
-}
-
-.game-refc-toggle.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.game-refc-toggle input {
-  accent-color: var(--accent);
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  cursor: pointer;
-}
-
 .note-ear-revealed {
   display: flex;
   flex-direction: column;
@@ -5716,6 +5681,10 @@ input {
 
 .note-ear-grid.is-note-cols-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.note-ear-grid.is-note-cols-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .note-ear-btn {
@@ -5792,6 +5761,8 @@ input {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .note-ear-grid.is-note-cols-5.is-note-dense,
+  .note-ear-grid.is-note-cols-6,
   .note-ear-grid.is-note-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
@@ -5802,8 +5773,9 @@ input {
   }
 
   .note-ear-big-badge {
-    width: 48px;
+    min-width: 52px;
     height: 48px;
+    padding: 0 10px;
     font-size: 22px;
     border-radius: 12px;
   }
