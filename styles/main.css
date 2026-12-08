@@ -5633,12 +5633,31 @@ input {
 
 .game-mode-icon.is-single-note,
 .game-ear-qmark.is-single-note {
-  color: var(--accent);
+  --sn-top: #626d7e;
+  --sn-mid: #3c4452;
+  --sn-bot: #232832;
+}
+
+:root[data-theme='dark'] .game-mode-icon.is-single-note,
+:root[data-theme='dark'] .game-ear-qmark.is-single-note {
+  --sn-top: #d8e0ec;
+  --sn-mid: #a4b0c3;
+  --sn-bot: #768398;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .game-mode-icon.is-single-note,
+  :root:not([data-theme='light']) .game-ear-qmark.is-single-note {
+    --sn-top: #d8e0ec;
+    --sn-mid: #a4b0c3;
+    --sn-bot: #768398;
+  }
 }
 
 .game-mode-icon.is-single-note svg,
 .game-ear-qmark.is-single-note svg {
   display: block;
+  filter: drop-shadow(0 1px 1.2px rgba(24, 28, 36, 0.16));
 }
 
 .note-ear-revealed {
