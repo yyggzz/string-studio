@@ -344,7 +344,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
               <span class="plog-section-meta">${t.weekTotalPrefix} ${formatTotalDuration(weekTotalSec, lang)}</span>
             </div>
             <div class="plog-chart-wrap">
-              <div class="plog-goal-line" style="bottom: calc(22px + ${goalLinePct} * 0.01 * 92px)" title="${t.goalPrefix}: ${log.goalMinutes} ${t.goalUnit}"></div>
+              <div class="plog-goal-line" style="bottom: calc(23px + ${goalLinePct} * 0.01 * 78px)" title="${t.goalPrefix}: ${log.goalMinutes} ${t.goalUnit}"></div>
               <div class="plog-bars">
                 ${week
                   .map((d) => {

@@ -5901,7 +5901,7 @@ button.streak-badge:active {
 .plog-dialog {
   width: 100%;
   max-width: 460px;
-  max-height: min(88vh, 720px);
+  max-height: min(92vh, 800px);
   display: flex;
   flex-direction: column;
   border-radius: 18px;
@@ -5922,7 +5922,7 @@ button.streak-badge:active {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 11px 16px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -5995,21 +5995,21 @@ button.streak-badge:active {
 }
 
 .plog-body {
-  padding: 14px 16px 16px;
+  padding: 11px 16px 13px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .plog-hero-card {
-  padding: 13px 14px;
+  padding: 11px 14px;
   border-radius: 14px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .plog-hero-top {
@@ -6026,7 +6026,7 @@ button.streak-badge:active {
 }
 
 .plog-hero-time {
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 800;
   line-height: 1.2;
   color: var(--fg);
@@ -6159,7 +6159,7 @@ button.streak-badge:active {
 }
 
 .plog-stat-box {
-  padding: 10px 8px;
+  padding: 8px 8px;
   border-radius: 12px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
@@ -6167,7 +6167,7 @@ button.streak-badge:active {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .plog-stat-label {
@@ -6192,7 +6192,7 @@ button.streak-badge:active {
 .plog-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .plog-section-head {
@@ -6216,7 +6216,7 @@ button.streak-badge:active {
 
 .plog-chart-wrap {
   position: relative;
-  padding: 8px 6px 4px;
+  padding: 7px 6px 4px;
   border-radius: 12px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
@@ -6241,7 +6241,7 @@ button.streak-badge:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .plog-bar-val {
@@ -6260,7 +6260,7 @@ button.streak-badge:active {
 .plog-bar-slot {
   width: 100%;
   max-width: 28px;
-  height: 92px;
+  height: 78px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -6329,8 +6329,8 @@ button.streak-badge:active {
 .plog-breakdown-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 9px 12px;
   border-radius: 12px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
