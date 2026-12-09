@@ -1037,6 +1037,9 @@ export function createPracticeTrainer(app) {
   return {
     render,
     stop,
+    isActive() {
+      return isPlaying;
+    },
     togglePlay() {
       if (isPlaying) stop();
       else start();

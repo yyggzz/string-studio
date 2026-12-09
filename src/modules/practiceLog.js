@@ -1,0 +1,519 @@
+/**
+ * Active Practice Time Tracker & Practice Log Modal (Option A).
+ *
+ * Smart anti-AFK active tracking:
+ * - Hands-free tools (Metronome, Rhythm Trainer, Microphone Tuner): counts continuously while active & tab visible.
+ * - Interactive tools (Fretboard, Mini-Games, etc.): counts during a 60-second active window after user interactions.
+ * - Background / screen lock: pauses immediately; wall-clock jumps are clamped to <= 2s per tick.
+ * - Pure localStorage persistence (retains rolling 90-day daily breakdown + all-time totals).
+ */
+
+const PRACTICE_LOG_KEY = 'fretflow_practice_log_v1';
+const TRACKED_TABS = ['fretboard', 'practice', 'tuner', 'metronome', 'games'];
+const GOAL_OPTIONS = [10, 15, 30, 45];
+const IDLE_WINDOW_MS = 60_000;
+const RETENTION_DAYS = 90;
+
+function emptyTabMap() {
+  return { fretboard: 0, practice: 0, tuner: 0, metronome: 0, games: 0 };
+}
+
+export function localDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function loadLogState() {
+  const fallback = {
+    goalMinutes: 15,
+    totalSeconds: 0,
+    totalByTab: emptyTabMap(),
+    days: {},
+  };
+  try {
+    const raw = localStorage.getItem(PRACTICE_LOG_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    const goal = GOAL_OPTIONS.includes(Number(parsed.goalMinutes)) ? Number(parsed.goalMinutes) : 15;
+    const totalSeconds = Math.max(0, Math.floor(Number(parsed.totalSeconds) || 0));
+    const totalByTab = emptyTabMap();
+    if (parsed.totalByTab && typeof parsed.totalByTab === 'object') {
+      for (const k of TRACKED_TABS) {
+        totalByTab[k] = Math.max(0, Math.floor(Number(parsed.totalByTab[k]) || 0));
+      }
+    }
+    const days = {};
+    if (parsed.days && typeof parsed.days === 'object') {
+      for (const [k, v] of Object.entries(parsed.days)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') continue;
+        const byTab = emptyTabMap();
+        if (v.byTab && typeof v.byTab === 'object') {
+          for (const tk of TRACKED_TABS) {
+            byTab[tk] = Math.max(0, Math.floor(Number(v.byTab[tk]) || 0));
+          }
+        }
+        const sec = Math.max(0, Math.floor(Number(v.sec) || 0));
+        if (sec > 0) {
+          days[k] = { sec, byTab };
+        }
+      }
+    }
+    return { goalMinutes: goal, totalSeconds, totalByTab, days };
+  } catch {
+    return fallback;
+  }
+}
+
+function pruneOldDays(days) {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - RETENTION_DAYS);
+  const cutoffKey = localDateKey(cutoff);
+  for (const key of Object.keys(days)) {
+    if (key < cutoffKey) delete days[key];
+  }
+}
+
+function saveLogState(log) {
+  try {
+    pruneOldDays(log.days);
+    localStorage.setItem(PRACTICE_LOG_KEY, JSON.stringify(log));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function formatCompactDuration(totalSec) {
+  const sec = Math.max(0, Math.floor(totalSec || 0));
+  if (sec === 0) return '0m';
+  if (sec < 60) return '<1m';
+  const mins = Math.floor(sec / 60);
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? `${h}h${rem}m` : `${h}h`;
+}
+
+function formatDetailedDuration(totalSec, lang) {
+  const sec = Math.max(0, Math.floor(totalSec || 0));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (lang === 'zh') {
+    if (h > 0) return `${h} 小时 ${String(m).padStart(2, '0')} 分`;
+    if (m > 0) return `${m} 分 ${String(s).padStart(2, '0')} 秒`;
+    return `${s} 秒`;
+  }
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
+  return `${s}s`;
+}
+
+function formatTotalDuration(totalSec, lang) {
+  const sec = Math.max(0, Math.floor(totalSec || 0));
+  if (sec === 0) return lang === 'zh' ? '0 分钟' : '0m';
+  if (sec < 60) return lang === 'zh' ? `${sec} 秒` : `${sec}s`;
+  const mins = Math.floor(sec / 60);
+  const h = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (lang === 'zh') {
+    if (h > 0) return rem > 0 ? `${h}小时${rem}分` : `${h}小时`;
+    return `${mins} 分钟`;
+  }
+  if (h > 0) return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
+  return `${mins}m`;
+}
+
+export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange }) {
+  const log = loadLogState();
+  let lastInteractionAt = 0;
+  let lastTickAt = null;
+  let dirtySeconds = 0;
+  let modalOpen = false;
+  let modalEl = null;
+  let breakdownScope = 'week'; // 'week' | 'all'
+  let lastCompactStr = '';
+  let streakTouchedToday = '';
+
+  function getTodaySeconds() {
+    const today = localDateKey();
+    return log.days[today]?.sec || 0;
+  }
+
+  function isCurrentlyActive(now = Date.now()) {
+    if (document.hidden) return false;
+    if (getActiveHandsFreeTab()) return true;
+    return lastInteractionAt > 0 && now - lastInteractionAt <= IDLE_WINDOW_MS;
+  }
+
+  function notifyBadge(force = false) {
+    const compact = formatCompactDuration(getTodaySeconds());
+    if (force || compact !== lastCompactStr) {
+      lastCompactStr = compact;
+      onBadgeChange?.(compact);
+    }
+  }
+
+  function markInteraction() {
+    lastInteractionAt = Date.now();
+    if (modalOpen) updateLiveModalReadouts();
+  }
+
+  function flushSave() {
+    if (dirtySeconds > 0) {
+      saveLogState(log);
+      dirtySeconds = 0;
+    }
+  }
+
+  function tick() {
+    const now = Date.now();
+    if (document.hidden) {
+      lastTickAt = null;
+      return;
+    }
+    if (lastTickAt === null) {
+      lastTickAt = now;
+      return;
+    }
+    const rawDelta = Math.round((now - lastTickAt) / 1000);
+    lastTickAt = now;
+    const delta = Math.min(2, Math.max(0, rawDelta));
+    if (delta <= 0) return;
+
+    const handsFreeTab = getActiveHandsFreeTab();
+    const active = Boolean(handsFreeTab) || (lastInteractionAt > 0 && now - lastInteractionAt <= IDLE_WINDOW_MS);
+    if (!active) {
+      if (modalOpen) updateLiveModalReadouts();
+      return;
+    }
+
+    const tab = TRACKED_TABS.includes(handsFreeTab)
+      ? handsFreeTab
+      : TRACKED_TABS.includes(app.state.activeTab)
+        ? app.state.activeTab
+        : 'fretboard';
+
+    const today = localDateKey(new Date(now));
+    if (!log.days[today]) {
+      log.days[today] = { sec: 0, byTab: emptyTabMap() };
+    }
+    log.days[today].sec += delta;
+    log.days[today].byTab[tab] = (log.days[today].byTab[tab] || 0) + delta;
+    log.totalSeconds += delta;
+    log.totalByTab[tab] = (log.totalByTab[tab] || 0) + delta;
+    dirtySeconds += delta;
+
+    // Count a day toward the practice streak once the user reaches 60s of active practice
+    if (log.days[today].sec >= 60 && streakTouchedToday !== today) {
+      streakTouchedToday = today;
+      app.touchStreak?.();
+    }
+
+    if (dirtySeconds >= 5) {
+      flushSave();
+    }
+
+    notifyBadge();
+    if (modalOpen) updateLiveModalReadouts();
+  }
+
+  function getLast7Days() {
+    const result = [];
+    const base = new Date();
+    base.setHours(12, 0, 0, 0);
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(base);
+      d.setDate(base.getDate() - i);
+      const key = localDateKey(d);
+      const entry = log.days[key];
+      result.push({
+        key,
+        weekdayIdx: d.getDay(),
+        isToday: i === 0,
+        sec: entry?.sec || 0,
+        byTab: entry?.byTab || emptyTabMap(),
+      });
+    }
+    return result;
+  }
+
+  function updateLiveModalReadouts() {
+    if (!modalOpen || !modalEl) return;
+    const lang = app.state.lang;
+    const t = app.t().practiceLog;
+    const todaySec = getTodaySeconds();
+    const goalSec = log.goalMinutes * 60;
+    const pct = Math.min(100, Math.round((todaySec / goalSec) * 100));
+    const goalMet = todaySec >= goalSec;
+    const active = isCurrentlyActive();
+
+    const statusEl = modalEl.querySelector('#plog-status-pill');
+    if (statusEl) {
+      statusEl.classList.toggle('is-active', active);
+      statusEl.innerHTML = `<span class="plog-status-dot" aria-hidden="true"></span>${active ? t.statusActive : t.statusPaused}`;
+    }
+    const todayValEl = modalEl.querySelector('#plog-today-val');
+    if (todayValEl) todayValEl.textContent = formatDetailedDuration(todaySec, lang);
+    const barFill = modalEl.querySelector('#plog-goal-fill');
+    if (barFill) {
+      barFill.style.width = `${pct}%`;
+      barFill.classList.toggle('is-met', goalMet);
+    }
+    const goalTag = modalEl.querySelector('#plog-goal-tag');
+    if (goalTag) {
+      goalTag.classList.toggle('is-met', goalMet);
+      goalTag.textContent = goalMet ? `✓ ${t.goalMet}` : `${pct}%`;
+    }
+    const totalEl = modalEl.querySelector('#plog-total-val');
+    if (totalEl) totalEl.textContent = formatTotalDuration(log.totalSeconds, lang);
+  }
+
+  function renderModal() {
+    if (!modalEl) return;
+    const lang = app.state.lang;
+    const fullT = app.t();
+    const t = fullT.practiceLog;
+    const todaySec = getTodaySeconds();
+    const goalSec = log.goalMinutes * 60;
+    const pct = Math.min(100, Math.round((todaySec / goalSec) * 100));
+    const goalMet = todaySec >= goalSec;
+    const active = isCurrentlyActive();
+
+    const week = getLast7Days();
+    const weekTotalSec = week.reduce((acc, d) => acc + d.sec, 0);
+    const maxDaySec = Math.max(goalSec, ...week.map((d) => d.sec), 60);
+    const goalLinePct = Math.round((goalSec / maxDaySec) * 100);
+
+    const byTabSource = emptyTabMap();
+    if (breakdownScope === 'week') {
+      for (const d of week) {
+        for (const k of TRACKED_TABS) {
+          byTabSource[k] += d.byTab[k] || 0;
+        }
+      }
+    } else {
+      for (const k of TRACKED_TABS) {
+        byTabSource[k] = log.totalByTab[k] || 0;
+      }
+    }
+    const breakdownTotal = TRACKED_TABS.reduce((acc, k) => acc + byTabSource[k], 0);
+    const breakdownRows = TRACKED_TABS.map((k) => ({ id: k, label: fullT.tabs[k] || k, sec: byTabSource[k] }))
+      .filter((r) => r.sec > 0)
+      .sort((a, b) => b.sec - a.sec);
+
+    modalEl.innerHTML = `
+      <div class="plog-dialog" role="dialog" aria-modal="true" aria-labelledby="plog-title">
+        <div class="plog-head">
+          <div class="plog-head-left">
+            <h3 class="plog-title" id="plog-title">${t.title}</h3>
+            <span class="plog-status-pill ${active ? 'is-active' : ''}" id="plog-status-pill">
+              <span class="plog-status-dot" aria-hidden="true"></span>${active ? t.statusActive : t.statusPaused}
+            </span>
+          </div>
+          <button type="button" class="plog-close-btn" id="plog-close" aria-label="${t.close}" title="${t.close}">×</button>
+        </div>
+
+        <div class="plog-body">
+          <!-- Today + Daily Goal Card -->
+          <div class="plog-hero-card">
+            <div class="plog-hero-top">
+              <div>
+                <div class="plog-hero-label">${t.todayLabel}</div>
+                <div class="plog-hero-time" id="plog-today-val">${formatDetailedDuration(todaySec, lang)}</div>
+              </div>
+              <span class="plog-goal-badge ${goalMet ? 'is-met' : ''}" id="plog-goal-tag">
+                ${goalMet ? `✓ ${t.goalMet}` : `${pct}%`}
+              </span>
+            </div>
+            <div class="plog-progress-track">
+              <div class="plog-progress-fill ${goalMet ? 'is-met' : ''}" id="plog-goal-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="plog-goal-row">
+              <span class="plog-goal-label">${t.goalPrefix}</span>
+              <div class="plog-goal-pills" role="group" aria-label="${t.goalPrefix}">
+                ${GOAL_OPTIONS.map(
+                  (m) =>
+                    `<button type="button" class="plog-goal-pill ${log.goalMinutes === m ? 'is-active' : ''}" data-plog-goal="${m}">${m} ${t.goalUnit}</button>`
+                ).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Column Lifetime Summary -->
+          <div class="plog-stats-row">
+            <div class="plog-stat-box">
+              <span class="plog-stat-label">🔥 ${t.streakLabel}</span>
+              <strong class="plog-stat-val">${app.state.progress.streakDays} <small>${t.streakDaysUnit}</small></strong>
+            </div>
+            <div class="plog-stat-box">
+              <span class="plog-stat-label">⏱ ${t.totalTimeLabel}</span>
+              <strong class="plog-stat-val" id="plog-total-val">${formatTotalDuration(log.totalSeconds, lang)}</strong>
+            </div>
+            <div class="plog-stat-box">
+              <span class="plog-stat-label">⭐ ${t.totalXpLabel}</span>
+              <strong class="plog-stat-val">${app.state.progress.xp}</strong>
+            </div>
+          </div>
+
+          <!-- Last 7 Days Bar Chart -->
+          <div class="plog-section">
+            <div class="plog-section-head">
+              <span class="plog-section-title">${t.weekTitle}</span>
+              <span class="plog-section-meta">${t.weekTotalPrefix} ${formatTotalDuration(weekTotalSec, lang)}</span>
+            </div>
+            <div class="plog-chart-wrap">
+              <div class="plog-goal-line" style="bottom: calc(22px + ${goalLinePct} * 0.01 * 92px)" title="${t.goalPrefix}: ${log.goalMinutes} ${t.goalUnit}"></div>
+              <div class="plog-bars">
+                ${week
+                  .map((d) => {
+                    const hPct = d.sec > 0 ? Math.max(6, Math.round((d.sec / maxDaySec) * 100)) : 0;
+                    const hit = d.sec >= goalSec;
+                    const dayLbl = d.isToday ? t.todayShort : t.weekdays[d.weekdayIdx];
+                    const valLbl = d.sec > 0 ? formatCompactDuration(d.sec) : '';
+                    return `
+                      <div class="plog-bar-col ${d.isToday ? 'is-today' : ''}">
+                        <span class="plog-bar-val">${valLbl}</span>
+                        <div class="plog-bar-slot">
+                          <div class="plog-bar-fill ${hit ? 'is-met' : ''} ${d.sec === 0 ? 'is-empty' : ''}" style="height:${d.sec > 0 ? `${hPct}%` : '4px'}"></div>
+                        </div>
+                        <span class="plog-bar-day">${dayLbl}</span>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Module Breakdown -->
+          <div class="plog-section">
+            <div class="plog-section-head">
+              <span class="plog-section-title">${t.breakdownTitle}</span>
+              <div class="plog-scope-pills" role="group">
+                <button type="button" class="plog-scope-btn ${breakdownScope === 'week' ? 'is-active' : ''}" data-plog-scope="week">${t.scopeWeek}</button>
+                <button type="button" class="plog-scope-btn ${breakdownScope === 'all' ? 'is-active' : ''}" data-plog-scope="all">${t.scopeAll}</button>
+              </div>
+            </div>
+            ${
+              breakdownRows.length
+                ? `<div class="plog-breakdown-list">
+                    ${breakdownRows
+                      .map((r) => {
+                        const share = breakdownTotal > 0 ? Math.max(4, Math.round((r.sec / breakdownTotal) * 100)) : 0;
+                        const exactPct = breakdownTotal > 0 ? Math.round((r.sec / breakdownTotal) * 100) : 0;
+                        return `
+                          <div class="plog-mod-row">
+                            <div class="plog-mod-meta">
+                              <span class="plog-mod-name">${r.label}</span>
+                              <span class="plog-mod-val">${formatTotalDuration(r.sec, lang)} <small>(${exactPct}%)</small></span>
+                            </div>
+                            <div class="plog-mod-track">
+                              <div class="plog-mod-fill is-tab-${r.id}" style="width:${share}%"></div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>`
+                : `<p class="plog-empty-note">${t.emptyBreakdown}</p>`
+            }
+          </div>
+
+          <p class="plog-footnote">${t.footerNote}</p>
+        </div>
+      </div>
+    `;
+
+    modalEl.querySelector('#plog-close')?.addEventListener('click', closeModal);
+    modalEl.querySelectorAll('[data-plog-goal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextGoal = Number(btn.dataset.plogGoal);
+        if (GOAL_OPTIONS.includes(nextGoal) && nextGoal !== log.goalMinutes) {
+          log.goalMinutes = nextGoal;
+          saveLogState(log);
+          renderModal();
+        }
+      });
+    });
+    modalEl.querySelectorAll('[data-plog-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextScope = btn.dataset.plogScope;
+        if (nextScope !== breakdownScope) {
+          breakdownScope = nextScope;
+          renderModal();
+        }
+      });
+    });
+  }
+
+  function handleKeydown(e) {
+    if (e.key === 'Escape' && modalOpen) {
+      closeModal();
+    }
+  }
+
+  function openModal() {
+    flushSave();
+    if (!modalEl) {
+      modalEl = document.createElement('div');
+      modalEl.id = 'practice-log-modal';
+      modalEl.className = 'plog-backdrop';
+      modalEl.addEventListener('click', (e) => {
+        if (e.target === modalEl) closeModal();
+      });
+      document.body.appendChild(modalEl);
+    }
+    modalOpen = true;
+    renderModal();
+    requestAnimationFrame(() => {
+      modalEl?.classList.add('is-open');
+    });
+    document.addEventListener('keydown', handleKeydown);
+  }
+
+  function closeModal() {
+    if (!modalOpen) return;
+    modalOpen = false;
+    modalEl?.classList.remove('is-open');
+    document.removeEventListener('keydown', handleKeydown);
+  }
+
+  // Start background 1-second active-time tracker
+  const timerId = setInterval(tick, 1000);
+
+  // Flush immediately when leaving tab / closing page
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      flushSave();
+      lastTickAt = null;
+    } else {
+      lastTickAt = Date.now();
+    }
+  });
+  window.addEventListener('pagehide', flushSave);
+
+  return {
+    markInteraction,
+    openModal,
+    closeModal,
+    isOpen() {
+      return modalOpen;
+    },
+    refreshLanguage() {
+      if (modalOpen) renderModal();
+    },
+    getTodayCompact() {
+      return formatCompactDuration(getTodaySeconds());
+    },
+    getTodaySeconds,
+    destroy() {
+      clearInterval(timerId);
+      flushSave();
+      closeModal();
+      modalEl?.remove();
+    },
+  };
+}

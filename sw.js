@@ -5,7 +5,7 @@
  * - Uses stale-while-revalidate for static JS, CSS, and icon assets so updates roll out cleanly.
  */
 
-const CACHE_NAME = 'string-studio-v46';
+const CACHE_NAME = 'string-studio-v47';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -27,6 +27,7 @@ const APP_SHELL_ASSETS = [
   './src/modules/tunerView.js',
   './src/modules/metronomeView.js',
   './src/modules/miniGames.js',
+  './src/modules/practiceLog.js',
 ];
 
 self.addEventListener('install', (event) => {

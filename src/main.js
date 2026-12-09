@@ -11,6 +11,7 @@ import { createPracticeTrainer } from './modules/practiceTrainer.js';
 import { createMiniGames } from './modules/miniGames.js';
 import { createTunerView } from './modules/tunerView.js';
 import { createMetronomeView } from './modules/metronomeView.js';
+import { createPracticeLog } from './modules/practiceLog.js';
 
 const PROGRESS_KEY = 'fretflow_progress_v1';
 const PREFS_KEY = 'fretflow_prefs_v1';
@@ -203,21 +204,36 @@ export function initStudio(mountEl) {
   const synth = new SynthEngine();
   synth.setVolume(state.volume);
 
+  let practiceLog = null;
+
+  function syncStreakProgress() {
+    const today = todayKey();
+    if (state.progress.lastDate !== today) {
+      const last = new Date(state.progress.lastDate);
+      const now = new Date(today);
+      const diffDays = Math.round((now - last) / (1000 * 60 * 60 * 24));
+      state.progress.streakDays = diffDays === 1 ? state.progress.streakDays + 1 : 1;
+      state.progress.lastDate = today;
+      return true;
+    }
+    return false;
+  }
+
   const app = {
     state,
     synth,
     t() {
       return I18N[state.lang] || I18N.zh;
     },
+    touchStreak() {
+      if (!syncStreakProgress()) return;
+      saveProgress(state.progress);
+      mountEl.querySelectorAll('#hdr-streak-val, #mob-streak-val').forEach((el) => {
+        el.textContent = String(state.progress.streakDays);
+      });
+    },
     recordPractice(xpGain = 1) {
-      const today = todayKey();
-      if (state.progress.lastDate !== today) {
-        const last = new Date(state.progress.lastDate);
-        const now = new Date(today);
-        const diffDays = Math.round((now - last) / (1000 * 60 * 60 * 24));
-        state.progress.streakDays = diffDays === 1 ? state.progress.streakDays + 1 : 1;
-        state.progress.lastDate = today;
-      }
+      syncStreakProgress();
       state.progress.xp += xpGain;
       saveProgress(state.progress);
       mountEl.querySelectorAll('#hdr-xp-val, #mob-xp-val').forEach((el) => {
@@ -226,6 +242,7 @@ export function initStudio(mountEl) {
       mountEl.querySelectorAll('#hdr-streak-val, #mob-streak-val').forEach((el) => {
         el.textContent = String(state.progress.streakDays);
       });
+      practiceLog?.markInteraction();
     },
   };
 
@@ -236,6 +253,33 @@ export function initStudio(mountEl) {
     tuner: createTunerView(app),
     metronome: createMetronomeView(app),
   };
+
+  practiceLog = createPracticeLog({
+    app,
+    getActiveHandsFreeTab() {
+      if (views.metronome.isActive?.()) return 'metronome';
+      if (views.practice.isActive?.()) return 'practice';
+      if (views.tuner.isActive?.()) return 'tuner';
+      return null;
+    },
+    onBadgeChange(compact) {
+      mountEl.querySelectorAll('#hdr-time-val, #mob-time-val').forEach((el) => {
+        el.textContent = compact;
+      });
+    },
+  });
+
+  ['pointerdown', 'keydown', 'input', 'change'].forEach((evt) => {
+    mountEl.addEventListener(
+      evt,
+      (e) => {
+        if (e.target instanceof Element && e.target.closest('#studio-tab-host')) {
+          practiceLog.markInteraction();
+        }
+      },
+      { passive: true }
+    );
+  });
 
   function stopAllActive() {
     Object.values(views).forEach((v) => v.stop && v.stop());
@@ -400,11 +444,13 @@ export function initStudio(mountEl) {
               <input type="range" id="hdr-volume" min="0" max="100" value="${volPct}" aria-label="${t.volume}" />
             </div>
 
-            <div class="streak-badge" title="${t.streakUnit}">
+            <button type="button" class="streak-badge" id="btn-practice-log" title="${t.practiceLog.openBtnTitle}" aria-label="${t.practiceLog.openBtnTitle}">
               🔥 <strong id="hdr-streak-val">${state.progress.streakDays}</strong>
               <span class="badge-sep">·</span>
-              ⭐ <strong id="hdr-xp-val">${state.progress.xp}</strong> <span class="badge-unit">${t.xpUnit}</span>
-            </div>
+              ⏱ <strong id="hdr-time-val">${practiceLog.getTodayCompact()}</strong>
+              <span class="badge-sep">·</span>
+              ⭐ <strong id="hdr-xp-val">${state.progress.xp}</strong>
+            </button>
 
             <button type="button" class="mobile-tools-btn ${isMuted ? 'is-muted' : ''}" id="btn-mobile-audio" aria-label="${t.audioPanel}" title="${t.audioPanel}" aria-expanded="false" aria-controls="mobile-audio-popover">
               ${speakerIconSvg(isMuted)}
@@ -427,11 +473,17 @@ export function initStudio(mountEl) {
             <span class="mobile-vol-pct" id="mobile-volume-pct">${volPct}%</span>
           </div>
           <div class="mobile-popover-footer">
-            <div class="mobile-popover-stats">
-              <span>🔥 <strong id="mob-streak-val">${state.progress.streakDays}</strong> ${t.streakUnit}</span>
-              <span class="badge-sep">·</span>
-              <span>⭐ <strong id="mob-xp-val">${state.progress.xp}</strong> ${t.xpUnit}</span>
-            </div>
+            <button type="button" class="mobile-popover-log-btn" id="btn-mobile-practice-log" title="${t.practiceLog.openBtnTitle}">
+              <span class="mobile-popover-log-left">📊 ${t.practiceLog.mobileBtnLabel}</span>
+              <span class="mobile-popover-log-right">
+                <span>🔥 <strong id="mob-streak-val">${state.progress.streakDays}</strong></span>
+                <span class="badge-sep">·</span>
+                <span>⏱ <strong id="mob-time-val">${practiceLog.getTodayCompact()}</strong></span>
+                <span class="badge-sep">·</span>
+                <span>⭐ <strong id="mob-xp-val">${state.progress.xp}</strong></span>
+                <span class="mobile-popover-log-arrow" aria-hidden="true">›</span>
+              </span>
+            </button>
             <button type="button" class="mobile-theme-btn" id="btn-mobile-theme" title="${themeLabel}" aria-label="${themeLabel}">
               ${themeIconSvg(isDark)} <span>${isDark ? t.themeLightShort : t.themeDarkShort}</span>
             </button>
@@ -560,6 +612,15 @@ export function initStudio(mountEl) {
       e.stopPropagation();
     });
 
+    mountEl.querySelector('#btn-practice-log')?.addEventListener('click', () => {
+      practiceLog.openModal();
+    });
+
+    mountEl.querySelector('#btn-mobile-practice-log')?.addEventListener('click', () => {
+      setMobilePopover(false);
+      practiceLog.openModal();
+    });
+
     mountEl.querySelector('#btn-theme-toggle')?.addEventListener('click', toggleTheme);
     mountEl.querySelector('#btn-mobile-theme')?.addEventListener('click', toggleTheme);
 
@@ -568,6 +629,7 @@ export function initStudio(mountEl) {
       state.lang = state.lang === 'zh' ? 'en' : 'zh';
       savePrefs(state);
       renderShell();
+      practiceLog.refreshLanguage();
     });
 
     mountEl.querySelectorAll('[data-tab]').forEach((btn) => {

@@ -609,5 +609,8 @@ export function createTunerView(app) {
   return {
     render,
     stop,
+    isActive() {
+      return micActive;
+    },
   };
 }
