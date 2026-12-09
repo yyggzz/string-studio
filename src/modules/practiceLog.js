@@ -96,25 +96,25 @@ export function formatCompactDuration(totalSec) {
   return rem > 0 ? `${h}h${rem}m` : `${h}h`;
 }
 
-function formatDetailedDuration(totalSec, lang) {
+function formatHeroDuration(totalSec, lang) {
   const sec = Math.max(0, Math.floor(totalSec || 0));
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
+  if (sec === 0) return lang === 'zh' ? '0 分钟' : '0 min';
+  if (sec < 60) return lang === 'zh' ? '不足 1 分钟' : '< 1 min';
+  const mins = Math.floor(sec / 60);
+  const h = Math.floor(mins / 60);
+  const rem = mins % 60;
   if (lang === 'zh') {
-    if (h > 0) return `${h} 小时 ${String(m).padStart(2, '0')} 分`;
-    if (m > 0) return `${m} 分 ${String(s).padStart(2, '0')} 秒`;
-    return `${s} 秒`;
+    if (h > 0) return rem > 0 ? `${h} 小时 ${rem} 分钟` : `${h} 小时`;
+    return `${mins} 分钟`;
   }
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
-  return `${s}s`;
+  if (h > 0) return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
+  return `${mins} min`;
 }
 
 function formatTotalDuration(totalSec, lang) {
   const sec = Math.max(0, Math.floor(totalSec || 0));
   if (sec === 0) return lang === 'zh' ? '0 分钟' : '0m';
-  if (sec < 60) return lang === 'zh' ? `${sec} 秒` : `${sec}s`;
+  if (sec < 60) return lang === 'zh' ? '<1 分钟' : '<1m';
   const mins = Math.floor(sec / 60);
   const h = Math.floor(mins / 60);
   const rem = mins % 60;
@@ -142,12 +142,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     return log.days[today]?.sec || 0;
   }
 
-  function isCurrentlyActive(now = Date.now()) {
-    if (document.hidden) return false;
-    if (getActiveHandsFreeTab()) return true;
-    return lastInteractionAt > 0 && now - lastInteractionAt <= IDLE_WINDOW_MS;
-  }
-
   function notifyBadge(force = false) {
     const compact = formatCompactDuration(getTodaySeconds());
     if (force || compact !== lastCompactStr) {
@@ -157,8 +151,8 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   }
 
   function markInteraction() {
+    if (modalOpen) return;
     lastInteractionAt = Date.now();
-    if (modalOpen) updateLiveModalReadouts();
   }
 
   function flushSave() {
@@ -184,11 +178,11 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     if (delta <= 0) return;
 
     const handsFreeTab = getActiveHandsFreeTab();
+    // Pause interactive window counting while viewing the Practice Log modal
+    if (modalOpen && !handsFreeTab) return;
+
     const active = Boolean(handsFreeTab) || (lastInteractionAt > 0 && now - lastInteractionAt <= IDLE_WINDOW_MS);
-    if (!active) {
-      if (modalOpen) updateLiveModalReadouts();
-      return;
-    }
+    if (!active) return;
 
     const tab = TRACKED_TABS.includes(handsFreeTab)
       ? handsFreeTab
@@ -217,7 +211,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     }
 
     notifyBadge();
-    if (modalOpen) updateLiveModalReadouts();
   }
 
   function getLast7Days() {
@@ -240,37 +233,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     return result;
   }
 
-  function updateLiveModalReadouts() {
-    if (!modalOpen || !modalEl) return;
-    const lang = app.state.lang;
-    const t = app.t().practiceLog;
-    const todaySec = getTodaySeconds();
-    const goalSec = log.goalMinutes * 60;
-    const pct = Math.min(100, Math.round((todaySec / goalSec) * 100));
-    const goalMet = todaySec >= goalSec;
-    const active = isCurrentlyActive();
-
-    const statusEl = modalEl.querySelector('#plog-status-pill');
-    if (statusEl) {
-      statusEl.classList.toggle('is-active', active);
-      statusEl.innerHTML = `<span class="plog-status-dot" aria-hidden="true"></span>${active ? t.statusActive : t.statusPaused}`;
-    }
-    const todayValEl = modalEl.querySelector('#plog-today-val');
-    if (todayValEl) todayValEl.textContent = formatDetailedDuration(todaySec, lang);
-    const barFill = modalEl.querySelector('#plog-goal-fill');
-    if (barFill) {
-      barFill.style.width = `${pct}%`;
-      barFill.classList.toggle('is-met', goalMet);
-    }
-    const goalTag = modalEl.querySelector('#plog-goal-tag');
-    if (goalTag) {
-      goalTag.classList.toggle('is-met', goalMet);
-      goalTag.textContent = goalMet ? `✓ ${t.goalMet}` : `${pct}%`;
-    }
-    const totalEl = modalEl.querySelector('#plog-total-val');
-    if (totalEl) totalEl.textContent = formatTotalDuration(log.totalSeconds, lang);
-  }
-
   function renderModal() {
     if (!modalEl) return;
     const lang = app.state.lang;
@@ -280,7 +242,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     const goalSec = log.goalMinutes * 60;
     const pct = Math.min(100, Math.round((todaySec / goalSec) * 100));
     const goalMet = todaySec >= goalSec;
-    const active = isCurrentlyActive();
 
     const week = getLast7Days();
     const weekTotalSec = week.reduce((acc, d) => acc + d.sec, 0);
@@ -309,9 +270,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         <div class="plog-head">
           <div class="plog-head-left">
             <h3 class="plog-title" id="plog-title">${t.title}</h3>
-            <span class="plog-status-pill ${active ? 'is-active' : ''}" id="plog-status-pill">
-              <span class="plog-status-dot" aria-hidden="true"></span>${active ? t.statusActive : t.statusPaused}
-            </span>
           </div>
           <button type="button" class="plog-close-btn" id="plog-close" aria-label="${t.close}" title="${t.close}">×</button>
         </div>
@@ -322,7 +280,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
             <div class="plog-hero-top">
               <div>
                 <div class="plog-hero-label">${t.todayLabel}</div>
-                <div class="plog-hero-time" id="plog-today-val">${formatDetailedDuration(todaySec, lang)}</div>
+                <div class="plog-hero-time" id="plog-today-val">${formatHeroDuration(todaySec, lang)}</div>
               </div>
               <span class="plog-goal-badge ${goalMet ? 'is-met' : ''}" id="plog-goal-tag">
                 ${goalMet ? `✓ ${t.goalMet}` : `${pct}%`}
@@ -456,6 +414,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   }
 
   function openModal() {
+    lastInteractionAt = 0;
     flushSave();
     if (!modalEl) {
       modalEl = document.createElement('div');
