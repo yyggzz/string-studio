@@ -325,7 +325,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           <div class="plog-stats-row">
             <div class="plog-stat-box">
               <span class="plog-stat-label">🔥 ${t.streakLabel}</span>
-              <strong class="plog-stat-val">${app.state.progress.streakDays} <small>${t.streakDaysUnit}</small></strong>
+              <strong class="plog-stat-val">${app.state.progress.streakDays} <small>${app.state.progress.streakDays === 1 ? t.streakDayUnit : t.streakDaysUnit}</small></strong>
             </div>
             <div class="plog-stat-box">
               <span class="plog-stat-label">⏱ ${t.totalTimeLabel}</span>
