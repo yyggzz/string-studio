@@ -25,12 +25,16 @@
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
 
-  /* Fretboard natural materials */
+  /* Fretboard & paired soundboard natural materials */
   --wood-bg: #3b281e;
   --wood-inlay: #d4c5b2;
   --nut-bg: #f4ead9;
   --fret-wire: #b8a99a;
   --string-color: #e5d8c5;
+  --body-bg: #e8d2b4;
+  --body-border: #cbb08c;
+  --rosette-ring: #b58752;
+  --soundhole-bg: #2d2016;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -73,6 +77,10 @@
     --nut-bg: #e7dcc9;
     --fret-wire: #85786b;
     --string-color: #d8ccb8;
+    --body-bg: #3b3024;
+    --body-border: #554636;
+    --rosette-ring: #9d7448;
+    --soundhole-bg: #18110b;
   }
 }
 
@@ -105,15 +113,23 @@
   --nut-bg: #e7dcc9;
   --fret-wire: #85786b;
   --string-color: #d8ccb8;
+  --body-bg: #3b3024;
+  --body-border: #554636;
+  --rosette-ring: #9d7448;
+  --soundhole-bg: #18110b;
 }
 
-/* Unlockable fretboard finishes (2 solid colors + 6 real wood grains) */
+/* Unlockable fretboard finishes + paired acoustic soundboard palettes */
 :root[data-wood='midnight'] {
   --wood-bg: #232d3b;
   --wood-inlay: #dce3ec;
   --nut-bg: #eef2f6;
   --fret-wire: #98a6b8;
   --string-color: #dfe8f2;
+  --body-bg: #d4dde8;
+  --body-border: #b0bfd1;
+  --rosette-ring: #687d97;
+  --soundhole-bg: #161e29;
 }
 
 :root[data-wood='pine'] {
@@ -122,6 +138,17 @@
   --nut-bg: #f3ede0;
   --fret-wire: #a3b3a8;
   --string-color: #e8e0ce;
+  --body-bg: #d5e0d7;
+  --body-border: #b0c2b5;
+  --rosette-ring: #688877;
+  --soundhole-bg: #15241f;
+}
+
+:root[data-wood='rosewood'] {
+  --body-bg: #ecdac0;
+  --body-border: #cbb08c;
+  --rosette-ring: #8f4f32;
+  --soundhole-bg: #281912;
 }
 
 :root[data-wood='walnut'] {
@@ -130,6 +157,10 @@
   --nut-bg: #f4ead9;
   --fret-wire: #c1ae96;
   --string-color: #efe0c9;
+  --body-bg: #e1c49f;
+  --body-border: #bc9a70;
+  --rosette-ring: #7c5130;
+  --soundhole-bg: #291a10;
 }
 
 :root[data-wood='mahogany'] {
@@ -138,6 +169,10 @@
   --nut-bg: #f6ebe0;
   --fret-wire: #c4ada0;
   --string-color: #f0dfd2;
+  --body-bg: #e2b99f;
+  --body-border: #be8f72;
+  --rosette-ring: #8d3c2b;
+  --soundhole-bg: #2a1410;
 }
 
 :root[data-wood='ebony'] {
@@ -146,6 +181,10 @@
   --nut-bg: #f4efe6;
   --fret-wire: #a39d96;
   --string-color: #e4dfd6;
+  --body-bg: #dad8d3;
+  --body-border: #b8b4ac;
+  --rosette-ring: #54514d;
+  --soundhole-bg: #161518;
 }
 
 :root[data-wood='koa'] {
@@ -154,6 +193,10 @@
   --nut-bg: #f8efde;
   --fret-wire: #ccb698;
   --string-color: #f4e6ce;
+  --body-bg: #e8c690;
+  --body-border: #c89f63;
+  --rosette-ring: #9c5b28;
+  --soundhole-bg: #2c1a0d;
 }
 
 :root[data-wood='maple'] {
@@ -162,6 +205,10 @@
   --nut-bg: #f6efe0;
   --fret-wire: #8c7a62;
   --string-color: #4f3e2d;
+  --body-bg: #f2e4c2;
+  --body-border: #d5bf90;
+  --rosette-ring: #b38848;
+  --soundhole-bg: #2d2113;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -169,31 +216,61 @@
     --wood-bg: #1b2330;
     --wood-inlay: #c2ccd9;
     --fret-wire: #7f8d9f;
+    --body-bg: #26303d;
+    --body-border: #3a495c;
+    --rosette-ring: #6b809b;
+    --soundhole-bg: #0f151d;
   }
   :root:not([data-theme='light'])[data-wood='pine'] {
     --wood-bg: #182a24;
     --wood-inlay: #cfc5b0;
     --fret-wire: #86968b;
+    --body-bg: #23332c;
+    --body-border: #364e44;
+    --rosette-ring: #6d8e7c;
+    --soundhole-bg: #0e1a15;
+  }
+  :root:not([data-theme='light'])[data-wood='rosewood'] {
+    --body-bg: #3e3126;
+    --body-border: #5a4838;
+    --rosette-ring: #9d5e41;
+    --soundhole-bg: #180f0b;
   }
   :root:not([data-theme='light'])[data-wood='walnut'] {
     --wood-bg: #452d1c;
     --wood-inlay: #d5c2a6;
     --fret-wire: #9b8a76;
+    --body-bg: #3d2e20;
+    --body-border: #594430;
+    --rosette-ring: #9c6c46;
+    --soundhole-bg: #191009;
   }
   :root:not([data-theme='light'])[data-wood='mahogany'] {
     --wood-bg: #4a1e17;
     --wood-inlay: #dfc7b7;
     --fret-wire: #9d877b;
+    --body-bg: #3f261e;
+    --body-border: #5e392d;
+    --rosette-ring: #a64f3e;
+    --soundhole-bg: #1b0d09;
   }
   :root:not([data-theme='light'])[data-wood='ebony'] {
     --wood-bg: #161518;
     --wood-inlay: #e4e0d8;
     --fret-wire: #85807a;
+    --body-bg: #2a292c;
+    --body-border: #424045;
+    --rosette-ring: #7c7872;
+    --soundhole-bg: #0d0c0f;
   }
   :root:not([data-theme='light'])[data-wood='koa'] {
     --wood-bg: #61381a;
     --wood-inlay: #e3d2b5;
     --fret-wire: #a9957b;
+    --body-bg: #42301b;
+    --body-border: #624729;
+    --rosette-ring: #b8733b;
+    --soundhole-bg: #1a1007;
   }
   :root:not([data-theme='light'])[data-wood='maple'] {
     --wood-bg: #b99660;
@@ -201,6 +278,10 @@
     --nut-bg: #ece3d0;
     --fret-wire: #73634e;
     --string-color: #3c2d1f;
+    --body-bg: #453a27;
+    --body-border: #635439;
+    --rosette-ring: #b89050;
+    --soundhole-bg: #1c140b;
   }
 }
 
@@ -208,36 +289,67 @@
   --wood-bg: #1b2330;
   --wood-inlay: #c2ccd9;
   --fret-wire: #7f8d9f;
+  --body-bg: #26303d;
+  --body-border: #3a495c;
+  --rosette-ring: #6b809b;
+  --soundhole-bg: #0f151d;
 }
 
 :root[data-theme='dark'][data-wood='pine'] {
   --wood-bg: #182a24;
   --wood-inlay: #cfc5b0;
   --fret-wire: #86968b;
+  --body-bg: #23332c;
+  --body-border: #364e44;
+  --rosette-ring: #6d8e7c;
+  --soundhole-bg: #0e1a15;
+}
+
+:root[data-theme='dark'][data-wood='rosewood'] {
+  --body-bg: #3e3126;
+  --body-border: #5a4838;
+  --rosette-ring: #9d5e41;
+  --soundhole-bg: #180f0b;
 }
 
 :root[data-theme='dark'][data-wood='walnut'] {
   --wood-bg: #452d1c;
   --wood-inlay: #d5c2a6;
   --fret-wire: #9b8a76;
+  --body-bg: #3d2e20;
+  --body-border: #594430;
+  --rosette-ring: #9c6c46;
+  --soundhole-bg: #191009;
 }
 
 :root[data-theme='dark'][data-wood='mahogany'] {
   --wood-bg: #4a1e17;
   --wood-inlay: #dfc7b7;
   --fret-wire: #9d877b;
+  --body-bg: #3f261e;
+  --body-border: #5e392d;
+  --rosette-ring: #a64f3e;
+  --soundhole-bg: #1b0d09;
 }
 
 :root[data-theme='dark'][data-wood='ebony'] {
   --wood-bg: #161518;
   --wood-inlay: #e4e0d8;
   --fret-wire: #85807a;
+  --body-bg: #2a292c;
+  --body-border: #424045;
+  --rosette-ring: #7c7872;
+  --soundhole-bg: #0d0c0f;
 }
 
 :root[data-theme='dark'][data-wood='koa'] {
   --wood-bg: #61381a;
   --wood-inlay: #e3d2b5;
   --fret-wire: #a9957b;
+  --body-bg: #42301b;
+  --body-border: #624729;
+  --rosette-ring: #b8733b;
+  --soundhole-bg: #1a1007;
 }
 
 :root[data-theme='dark'][data-wood='maple'] {
@@ -246,6 +358,10 @@
   --nut-bg: #ece3d0;
   --fret-wire: #73634e;
   --string-color: #3c2d1f;
+  --body-bg: #453a27;
+  --body-border: #635439;
+  --rosette-ring: #b89050;
+  --soundhole-bg: #1c140b;
 }
 
 * {
@@ -910,21 +1026,21 @@ input {
 }
 
 .fb-strum-body {
-  fill: #e8d2b4;
-  stroke: #cbb08c;
+  fill: var(--body-bg);
+  stroke: var(--body-border);
   stroke-width: 1.4;
 }
 
 .fb-soundhole-ring {
   fill: none;
-  stroke: #b58752;
+  stroke: var(--rosette-ring);
   stroke-width: 4;
   stroke-dasharray: 6 3;
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
 .fb-soundhole {
-  fill: #2d2016;
+  fill: var(--soundhole-bg);
   opacity: 0.92;
 }
 
@@ -6683,50 +6799,49 @@ button.streak-badge:active {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-/* Rewards: Rank card */
+/* Rewards: Clean editorial Rank card */
 .plog-rank-card {
-  gap: 7px;
+  gap: 8px;
+  padding: 12px 14px;
 }
 
-.plog-rank-title-wrap {
+.plog-rank-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 10px;
+}
+
+.plog-rank-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-width: 0;
 }
 
-.plog-rank-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
+.plog-lv-tag {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   flex-shrink: 0;
 }
 
-.plog-rank-level {
-  font-size: 15px;
+.plog-rank-name {
+  font-size: 15.5px;
   font-weight: 800;
   color: var(--fg);
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.plog-rank-sub {
-  font-size: 11.5px;
-  color: var(--fg-muted);
-  margin-top: 1px;
-}
-
-.plog-xp-pill {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 12px;
+.plog-xp-num {
+  font-size: 15px;
   font-weight: 800;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
@@ -6734,9 +6849,24 @@ button.streak-badge:active {
   flex-shrink: 0;
 }
 
-.plog-rank-tip {
+.plog-xp-num small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg-muted);
+}
+
+.plog-rank-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 11.5px;
   color: var(--fg-muted);
+}
+
+.plog-rank-rem {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Rewards: Fretboard wood skin gallery */
@@ -6890,71 +7020,69 @@ button.streak-badge:active {
   text-align: center;
 }
 
-/* Rewards: Collectible Cloisonne Enamel Badges Showcase (4x2, 3 pages = 24) */
+/* Rewards: Frameless Collectible Cloisonne Enamel Medallions (4x2, 3 pages = 24) */
 .plog-badge-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px 6px;
+  padding: 4px 0 2px;
 }
 
 .plog-badge-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 5px;
-  padding: 9px 4px 8px;
+  padding: 4px 2px;
   border-radius: 12px;
-  border: 1.5px solid transparent;
-  background: var(--surface-subtle);
+  border: none;
+  background: transparent;
   color: var(--fg);
   font-family: inherit;
   cursor: pointer;
   min-width: 0;
-  min-height: 102px;
-  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+  transition: transform 0.14s ease;
 }
 
 .plog-badge-tile:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
-.plog-badge-tile.is-earned {
-  background: color-mix(in srgb, var(--surface-subtle) 65%, var(--warn-soft) 35%);
-  border-color: color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
-}
-
-.plog-badge-tile.is-selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.plog-badge-tile:active {
+  transform: scale(0.96);
 }
 
 .plog-badge-art-wrap {
   position: relative;
-  width: 58px;
-  height: 58px;
+  width: 64px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .plog-badge-art {
-  width: 58px;
-  height: 58px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   display: block;
   border-radius: 50%;
-  filter: drop-shadow(0 3px 6px rgba(31, 22, 14, 0.22));
-  transition: transform 0.15s ease, filter 0.15s ease;
+  filter: drop-shadow(0 4px 8px rgba(31, 22, 14, 0.22));
+  transition: transform 0.16s ease, filter 0.16s ease;
 }
 
 .plog-badge-tile:hover .plog-badge-art {
-  transform: scale(1.05);
+  transform: scale(1.07);
+  filter: drop-shadow(0 6px 12px rgba(184, 92, 40, 0.28));
 }
 
 .plog-badge-tile.is-locked .plog-badge-art {
-  filter: grayscale(0.95) opacity(0.42) contrast(0.92);
+  filter: grayscale(0.95) opacity(0.38) contrast(0.92);
+}
+
+.plog-badge-tile.is-locked:hover .plog-badge-art {
+  filter: grayscale(0.85) opacity(0.55) contrast(0.96);
 }
 
 .plog-badge-name {
@@ -6982,38 +7110,105 @@ button.streak-badge:active {
   white-space: nowrap;
 }
 
-.plog-badge-detail {
+/* High-res 180px Badge Lightbox Overlay */
+@keyframes plogLightboxPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.plog-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 290;
+  background: rgba(18, 14, 11, 0.62);
+  backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  padding: 20px;
+}
+
+.plog-lightbox-card {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  padding: 26px 22px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 8px;
-  padding: 7px 10px;
-  border-radius: 10px;
+  animation: plogLightboxPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.plog-lightbox-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.plog-lightbox-art-wrap {
+  width: 184px;
+  height: 184px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.plog-lightbox-art {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+  display: block;
+  border-radius: 50%;
+  filter: drop-shadow(0 10px 22px rgba(31, 22, 14, 0.3));
+}
+
+.plog-lightbox-art-wrap.is-locked .plog-lightbox-art {
+  filter: grayscale(0.95) opacity(0.58) contrast(0.96) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.14));
+}
+
+.plog-lightbox-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--fg);
+  line-height: 1.25;
+}
+
+.plog-lightbox-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+
+.plog-lightbox-status {
+  margin-top: 4px;
+  padding: 3px 12px;
+  border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   font-size: 11.5px;
-  color: var(--fg-muted);
-  line-height: 1.35;
-}
-
-.plog-badge-detail-main {
-  min-width: 0;
-}
-
-.plog-badge-detail-main strong {
-  color: var(--fg);
-  font-weight: 700;
-}
-
-.plog-badge-detail-state {
-  font-size: 11px;
   font-weight: 700;
   color: var(--fg-muted);
-  white-space: nowrap;
-  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.plog-badge-detail-state.is-earned {
+.plog-lightbox-status.is-earned {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
   color: var(--ok);
 }
 
@@ -7057,18 +7252,13 @@ button.streak-badge:active {
   }
 
   .plog-badge-grid {
-    gap: 6px;
-  }
-
-  .plog-badge-tile {
-    min-height: 92px;
-    padding: 7px 3px 6px;
+    gap: 8px 4px;
   }
 
   .plog-badge-art-wrap,
   .plog-badge-art {
-    width: 48px;
-    height: 48px;
+    width: 54px;
+    height: 54px;
   }
 
   .plog-badge-name {

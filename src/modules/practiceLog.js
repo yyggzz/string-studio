@@ -17,6 +17,7 @@ import {
   WOODS_PER_PAGE,
   WOOD_PAGE_KEYS,
   WOOD_SKINS,
+  XP_PER_ACTIVE_MIN,
   evaluateBadges,
   formatXpNumber,
   getRankInfo,
@@ -223,12 +224,13 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   let lastInteractionAt = 0;
   let lastTickAt = null;
   let dirtySeconds = 0;
+  let xpSecAccum = 0;
   let modalOpen = false;
   let modalEl = null;
   let activeModalTab = 'log'; // 'log' | 'rewards'
   let woodPage = 0;
   let badgePage = 0;
-  let selectedBadgeId = null;
+  let previewBadgeId = null;
   let breakdownScope = 'week'; // 'week' | 'all'
   let customGoalOpen = false;
   let lastCompactStr = '';
@@ -311,6 +313,14 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     log.totalSeconds += delta;
     log.totalByTab[tab] = (log.totalByTab[tab] || 0) + delta;
     dirtySeconds += delta;
+    xpSecAccum += delta;
+
+    // Award steady anti-AFK XP (+10 XP per active foreground minute)
+    if (xpSecAccum >= 60) {
+      const minsEarned = Math.floor(xpSecAccum / 60);
+      xpSecAccum -= minsEarned * 60;
+      app.recordPractice?.(minsEarned * XP_PER_ACTIVE_MIN);
+    }
 
     // Record instrument & time-of-day milestones
     const inst = app.state.instrument === 'ukulele' ? 'ukulele' : 'guitar';
@@ -329,7 +339,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     }
     syncBestStreak();
 
-    // Award daily goal completion bonus XP once per calendar day
+    // Award daily goal completion bonus XP (+100 XP) once per calendar day
     if (log.days[today].sec >= log.goalMinutes * 60 && log.lastGoalBonusDate !== today) {
       log.lastGoalBonusDate = today;
       log.goalMetCount = (log.goalMetCount || 0) + 1;
@@ -434,10 +444,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       const visibleBadges = badges.slice(badgePage * BADGES_PER_PAGE, (badgePage + 1) * BADGES_PER_PAGE);
       const badgePageLabel = rt.badgePages?.[BADGE_PAGE_KEYS[badgePage]] || '';
 
-      const rankHint = rank.isMax
-        ? rt.maxRankHint
-        : rt.nextRankHint(formatXpNumber(rank.xpToNext), rank.next.level, rt.ranks[rank.next.id]);
-
       const formatShortProgress = (p) => {
         if (!p) return '🔒';
         if (p.unit === 'xp') {
@@ -458,29 +464,30 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         return `🔒 ${rt.badgeLocked}`;
       };
 
-      const activeBadge =
-        visibleBadges.find((b) => b.id === selectedBadgeId) ||
-        badges.find((b) => b.id === selectedBadgeId) ||
-        visibleBadges.find((b) => !b.unlocked) ||
-        visibleBadges[0];
-      const activeInfo = rt.badges[activeBadge.id] || { name: activeBadge.id, desc: '' };
-      const activeState = formatBadgeDetailState(activeBadge);
+      const previewBadge = previewBadgeId ? badges.find((b) => b.id === previewBadgeId) || null : null;
+      const previewInfo = previewBadge ? rt.badges[previewBadge.id] || { name: previewBadge.id, desc: '' } : null;
+      const previewState = previewBadge ? formatBadgeDetailState(previewBadge) : '';
 
       return `
-        <!-- Rank & XP Progress Card -->
+        <!-- Minimalist Rank & XP Progress Card -->
         <div class="plog-hero-card plog-rank-card">
-          <div class="plog-hero-top">
-            <div class="plog-rank-title-wrap">
-              <span class="plog-rank-icon" aria-hidden="true">${rank.current.icon}</span>
-              <div class="plog-rank-level">${rt.rankPrefix}${rank.current.level} · ${rt.ranks[rank.current.id]}</div>
+          <div class="plog-rank-row">
+            <div class="plog-rank-identity">
+              <span class="plog-lv-tag">${rt.rankPrefix}${rank.current.level}</span>
+              <strong class="plog-rank-name">${rt.ranks[rank.current.id]}</strong>
             </div>
-            <span class="plog-xp-pill">⭐ ${formatXpNumber(xp)} XP</span>
+            <span class="plog-xp-num">${formatXpNumber(xp)} <small>XP</small></span>
           </div>
-          <div class="plog-rank-sub">${rankHint}</div>
           <div class="plog-progress-track">
             <div class="plog-progress-fill ${rank.isMax ? 'is-met' : ''}" style="width:${rank.progressPct}%"></div>
           </div>
-          <div class="plog-rank-tip">🎁 ${rt.dailyBonusHint}</div>
+          <div class="plog-rank-foot">
+            ${
+              rank.isMax
+                ? `<span>${rt.maxRankHint}</span>`
+                : `<span>${rt.nextRankLeft(rank.next.level, rt.ranks[rank.next.id])}</span><span class="plog-rank-rem">${rt.nextRankRight(formatXpNumber(rank.xpToNext))}</span>`
+            }
+          </div>
         </div>
 
         <!-- Fretboard Finishes (3 Solid + 6 Wood Grain, Paginated 3/page) -->
@@ -532,7 +539,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           </div>
         </div>
 
-        <!-- Practice Badges (24 Medallions, Paginated 8/page) -->
+        <!-- Frameless Practice Badges (24 Medallions, Paginated 8/page, Click for 180px Lightbox) -->
         <div class="plog-section">
           <div class="plog-section-head">
             <span class="plog-section-title">${rt.badgesTitle} <small class="plog-section-sub">· ${badgePageLabel}</small></span>
@@ -549,9 +556,8 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
             ${visibleBadges
               .map((b) => {
                 const info = rt.badges[b.id] || { name: b.id, desc: '' };
-                const isSel = b.id === activeBadge.id;
                 return `
-                  <button type="button" class="plog-badge-tile ${b.unlocked ? 'is-earned' : 'is-locked'} ${isSel ? 'is-selected' : ''}" data-plog-badge="${b.id}" aria-pressed="${isSel}" title="${info.name} · ${info.desc}">
+                  <button type="button" class="plog-badge-tile ${b.unlocked ? 'is-earned' : 'is-locked'}" data-plog-badge="${b.id}" title="${info.name} · ${info.desc}">
                     <span class="plog-badge-art-wrap">
                       <img class="plog-badge-art" src="${b.image}" alt="${info.name}" loading="lazy" decoding="async" />
                     </span>
@@ -562,11 +568,23 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
               })
               .join('')}
           </div>
-          <div class="plog-badge-detail" id="plog-badge-detail">
-            <span class="plog-badge-detail-main"><strong>${activeInfo.name}</strong> · ${activeInfo.desc}</span>
-            <span class="plog-badge-detail-state ${activeBadge.unlocked ? 'is-earned' : ''}">${activeState}</span>
-          </div>
         </div>
+
+        ${
+          previewBadge
+            ? `<div class="plog-lightbox-backdrop" id="plog-lightbox-backdrop" role="dialog" aria-modal="true" aria-label="${previewInfo.name}">
+                <div class="plog-lightbox-card">
+                  <button type="button" class="plog-close-btn plog-lightbox-close" id="plog-lightbox-close" aria-label="${t.close}" title="${t.close}">×</button>
+                  <div class="plog-lightbox-art-wrap ${previewBadge.unlocked ? 'is-earned' : 'is-locked'}">
+                    <img class="plog-lightbox-art" src="${previewBadge.image}" alt="${previewInfo.name}" />
+                  </div>
+                  <h4 class="plog-lightbox-title">${previewInfo.name}</h4>
+                  <p class="plog-lightbox-desc">${previewInfo.desc}</p>
+                  <span class="plog-lightbox-status ${previewBadge.unlocked ? 'is-earned' : ''}">${previewState}</span>
+                </div>
+              </div>`
+            : ''
+        }
       `;
     }
 
@@ -740,6 +758,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           if (nextTab !== activeModalTab) {
             activeModalTab = nextTab;
             customGoalOpen = false;
+            previewBadgeId = null;
             if (nextTab === 'rewards') {
               woodPage = getWoodPageIndex(app.state.wood || DEFAULT_WOOD_ID);
             }
@@ -762,7 +781,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         const p = Number(btn.dataset.plogBadgePage);
         if (Number.isFinite(p) && p !== badgePage) {
           badgePage = p;
-          selectedBadgeId = null;
+          previewBadgeId = null;
           renderModal();
         }
       });
@@ -778,11 +797,21 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     modalEl.querySelectorAll('[data-plog-badge]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextBadge = btn.dataset.plogBadge;
-        if (nextBadge && nextBadge !== selectedBadgeId) {
-          selectedBadgeId = nextBadge;
+        if (nextBadge) {
+          previewBadgeId = nextBadge;
           renderModal();
         }
       });
+    });
+    modalEl.querySelector('#plog-lightbox-close')?.addEventListener('click', () => {
+      previewBadgeId = null;
+      renderModal();
+    });
+    modalEl.querySelector('#plog-lightbox-backdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'plog-lightbox-backdrop') {
+        previewBadgeId = null;
+        renderModal();
+      }
     });
     modalEl.querySelectorAll('[data-plog-goal]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -828,7 +857,12 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
 
   function handleKeydown(e) {
     if (e.key === 'Escape' && modalOpen) {
-      closeModal();
+      if (previewBadgeId) {
+        previewBadgeId = null;
+        renderModal();
+      } else {
+        closeModal();
+      }
     }
   }
 
@@ -857,7 +891,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     modalOpen = false;
     activeModalTab = 'log';
     badgePage = 0;
-    selectedBadgeId = null;
+    previewBadgeId = null;
     customGoalOpen = false;
     modalEl?.classList.remove('is-open');
     document.removeEventListener('keydown', handleKeydown);

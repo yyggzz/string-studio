@@ -312,7 +312,6 @@ export function createPracticeTrainer(app) {
             currentSlot = 0;
             currentBarIdx = (currentBarIdx + 1) % cfg.bars.length;
             barsCompleted++;
-            app.recordPractice(3);
             app.trackDrillBar?.(finishedChordId, cfg.bpm);
           }
         }

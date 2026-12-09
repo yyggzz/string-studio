@@ -320,16 +320,18 @@ export function initStudio(mountEl) {
         el.textContent = String(state.progress.streakDays);
       });
     },
-    recordPractice(xpGain = 1) {
-      syncStreakProgress();
-      state.progress.xp += xpGain;
-      saveProgress(state.progress);
-      mountEl.querySelectorAll('#hdr-xp-val, #mob-xp-val').forEach((el) => {
-        el.textContent = String(state.progress.xp);
-      });
-      mountEl.querySelectorAll('#hdr-streak-val, #mob-streak-val').forEach((el) => {
-        el.textContent = String(state.progress.streakDays);
-      });
+    recordPractice(xpGain = 0) {
+      if (xpGain > 0) {
+        syncStreakProgress();
+        state.progress.xp += xpGain;
+        saveProgress(state.progress);
+        mountEl.querySelectorAll('#hdr-xp-val, #mob-xp-val').forEach((el) => {
+          el.textContent = String(state.progress.xp);
+        });
+        mountEl.querySelectorAll('#hdr-streak-val, #mob-streak-val').forEach((el) => {
+          el.textContent = String(state.progress.streakDays);
+        });
+      }
       practiceLog?.markInteraction();
     },
   };

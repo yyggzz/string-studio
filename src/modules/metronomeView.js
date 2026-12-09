@@ -117,9 +117,6 @@ export function createMetronomeView(app) {
           if (currentSub >= subdivision) {
             currentSub = 0;
             currentBeat = (currentBeat + 1) % beatLevels.length;
-            if (currentBeat === 0) {
-              app.recordPractice(1);
-            }
           }
         }
       }, 25);

@@ -1089,7 +1089,7 @@ export function createMiniGames(app) {
         stats.bestStreak = stats.currentStreak;
       }
       saveGameStats(stats);
-      app.recordPractice(10);
+      app.recordPractice(3);
     } else {
       stats.currentStreak = 0;
       saveGameStats(stats);

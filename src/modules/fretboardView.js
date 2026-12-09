@@ -587,7 +587,7 @@ export function createFretboardView(app) {
         lowG: app.state.lowG,
         onStringTrigger: (sIdx) => vibrateString(sIdx),
       });
-      app.recordPractice(2);
+      app.recordPractice(0);
       if (chord && viewMode === 'chord' && !chord.id.startsWith('custom_')) {
         app.trackChordStrum?.(chord.id);
       }
@@ -612,7 +612,7 @@ export function createFretboardView(app) {
             lowG: app.state.lowG,
             onStringTrigger: (sIdx) => vibrateString(sIdx),
           });
-          app.recordPractice(1);
+          app.recordPractice(0);
           if (!chord.id.startsWith('custom_')) {
             app.trackChordStrum?.(chord.id);
           }
@@ -848,7 +848,7 @@ export function createFretboardView(app) {
             ? `指板单音：${displayString}弦 ${startFret === 0 ? '空弦' : `${startFret}品`} → ${info.full}`
             : `Fret Note: String ${displayString}, ${startFret === 0 ? 'Open' : `Fret ${startFret}`} → ${info.full}`
         );
-        app.recordPractice(1);
+        app.recordPractice(0);
       });
     });
 
@@ -967,7 +967,7 @@ export function createFretboardView(app) {
       if (!gesture || (e && e.pointerId !== gesture.pointerId)) return;
       gesture.handle?.release();
       if ((gesture.zone === 'strum' || gesture.mode === 'fretStrum') && gesture.strumCount >= 2) {
-        app.recordPractice(1);
+        app.recordPractice(0);
         const ch = getActiveChord();
         if (ch && gesture.zone === 'strum' && viewMode === 'chord' && !ch.id.startsWith('custom_')) {
           app.trackChordStrum?.(ch.id);
