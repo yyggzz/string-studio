@@ -5876,9 +5876,9 @@ button.streak-badge:active {
 .mobile-popover-log-btn {
   width: 100%;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -5886,7 +5886,9 @@ button.streak-badge:active {
   color: var(--fg);
   font-family: inherit;
   font-size: 12px;
+  text-align: left;
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 
@@ -5896,31 +5898,52 @@ button.streak-badge:active {
   background: var(--accent-soft);
 }
 
+.mobile-popover-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
 .mobile-popover-log-left {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-weight: 700;
   white-space: nowrap;
+  min-width: 0;
 }
 
-.mobile-popover-log-right {
+.mobile-popover-log-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 3px;
+  column-gap: 6px;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.mobile-popover-stat {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--fg-muted);
+  gap: 3px;
   white-space: nowrap;
 }
 
-.mobile-popover-log-right strong {
+.mobile-popover-log-stats strong {
   color: var(--fg);
+  font-weight: 700;
 }
 
 .mobile-popover-log-arrow {
   font-size: 15px;
   line-height: 1;
   color: var(--fg-muted);
-  margin-left: 2px;
+  flex-shrink: 0;
 }
 
 .plog-backdrop {
