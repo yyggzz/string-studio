@@ -677,15 +677,22 @@ export function initStudio(mountEl) {
   ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) => {
     window.addEventListener(evt, triggerAudioUnlock, { capture: true, passive: true });
   });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && synth.ctx && synth.ctx.state !== 'running') {
+  const recoverAudioContext = () => {
+    if (!synth.ctx) return;
+    if (synth.ctx.state === 'closed') {
+      const rebuilt = synth.ensureContext();
+      if (rebuilt && rebuilt.state !== 'running') {
+        rebuilt.resume().catch(() => {});
+      }
+    } else if (synth.ctx.state !== 'running') {
       synth.ctx.resume().catch(() => {});
     }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) recoverAudioContext();
   });
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted && synth.ctx && synth.ctx.state !== 'running') {
-      synth.ctx.resume().catch(() => {});
-    }
+    if (e.persisted) recoverAudioContext();
   });
 
   renderShell();

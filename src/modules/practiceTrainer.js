@@ -301,7 +301,7 @@ export function createPracticeTrainer(app) {
         const slotDuration = 60 / cfg.bpm / pattern.subdivisions;
 
         while (nextSlotTime < ctx.currentTime + scheduleAhead) {
-          scheduleSlot(currentSlot, currentBarIdx, nextSlotTime, pattern, slots, cfg, slotDuration);
+          scheduleSlot(currentSlot, currentBarIdx, nextSlotTime, pattern, slots, cfg, slotDuration, sid);
           nextSlotTime += slotDuration;
           currentSlot++;
 
@@ -329,7 +329,7 @@ export function createPracticeTrainer(app) {
     }
   }
 
-  function scheduleSlot(slotIdx, barIdx, audioTime, pattern, slots, cfg, slotDuration) {
+  function scheduleSlot(slotIdx, barIdx, audioTime, pattern, slots, cfg, slotDuration, sid) {
     const inst = app.state.instrument;
     const chord = findChord(inst, cfg.bars[barIdx]);
     const token = slots[slotIdx];
@@ -359,7 +359,7 @@ export function createPracticeTrainer(app) {
     const bpmSnapshot = cfg.bpm;
     const totalSlots = slots.length;
     setTimeout(() => {
-      if (!isPlaying || !rootEl) return;
+      if (!isPlaying || startSessionId !== sid || !rootEl) return;
       highlightActiveStep(slotIdx, barIdx, barSnapshot, bpmSnapshot, totalSlots);
     }, delayMs);
   }

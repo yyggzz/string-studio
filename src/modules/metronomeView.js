@@ -109,7 +109,7 @@ export function createMetronomeView(app) {
         const stepSec = beatSec / subdivision;
 
         while (nextStepTime < ctx.currentTime + scheduleAhead) {
-          scheduleStep(currentBeat, currentSub, nextStepTime);
+          scheduleStep(currentBeat, currentSub, nextStepTime, sid);
           nextStepTime += stepSec;
           currentSub++;
           if (currentSub >= subdivision) {
@@ -137,7 +137,7 @@ export function createMetronomeView(app) {
 
   const METRO_CLICK_GAIN = 1.85;
 
-  function scheduleStep(beatIdx, subIdx, audioTime) {
+  function scheduleStep(beatIdx, subIdx, audioTime, sid) {
     const level = beatLevels[beatIdx] ?? 1;
     if (level > 0) {
       if (subIdx === 0) {
@@ -149,7 +149,7 @@ export function createMetronomeView(app) {
 
     const delayMs = Math.max(0, (audioTime - app.synth.ctx.currentTime) * 1000);
     setTimeout(() => {
-      if (!isRunning || !rootEl) return;
+      if (!isRunning || startSessionId !== sid || !rootEl) return;
       highlightBeat(beatIdx, subIdx, level);
     }, delayMs);
   }

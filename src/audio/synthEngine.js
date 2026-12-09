@@ -407,7 +407,6 @@ export class SynthEngine {
 
     const gain = ctx.createGain();
     const wasSuspended = this._shouldDeferLiveNote(ctx, 0);
-    let released = false;
 
     src.connect(gain);
     gain.connect(instrumentId === 'ukulele' ? this.ukuleleBus : this.guitarBus);
@@ -415,7 +414,7 @@ export class SynthEngine {
       ctx
         .resume()
         .then(() => {
-          if (released || ctx.state !== 'running') return;
+          if (ctx.state !== 'running') return;
           try {
             const t0 = ctx.currentTime + 0.005;
             gain.gain.setValueAtTime(velocity, t0);
@@ -452,7 +451,6 @@ export class SynthEngine {
       },
       playZip: (t0) => this.playFretZip(instrumentId, t0),
       release() {
-        released = true;
         // Let the plucked string ring out naturally with a soft sustain tail
       },
     };
