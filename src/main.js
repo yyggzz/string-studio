@@ -677,40 +677,6 @@ export function initStudio(mountEl) {
   ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) => {
     window.addEventListener(evt, triggerAudioUnlock, { capture: true, passive: true });
   });
-  let updateToastEl = null;
-
-  const hideUpdateToast = () => {
-    if (updateToastEl) {
-      updateToastEl.classList.remove('is-visible');
-    }
-  };
-
-  const showUpdateToast = () => {
-    hideMutedToast();
-    const t = app.t();
-    if (!updateToastEl) {
-      updateToastEl = document.createElement('div');
-      updateToastEl.id = 'studio-update-toast';
-      updateToastEl.className = 'studio-muted-toast studio-update-toast';
-      updateToastEl.setAttribute('role', 'status');
-      updateToastEl.setAttribute('aria-live', 'polite');
-      document.body.appendChild(updateToastEl);
-    }
-    updateToastEl.innerHTML = `
-      <span class="update-toast-dot" aria-hidden="true"></span>
-      <span class="muted-toast-text">${t.updateAvailable}</span>
-      <button type="button" class="muted-toast-btn" id="btn-toast-update">${t.updateAction}</button>
-      <button type="button" class="update-toast-dismiss" id="btn-toast-update-dismiss" aria-label="${t.updateDismiss}" title="${t.updateDismiss}">×</button>
-    `;
-    updateToastEl.querySelector('#btn-toast-update')?.addEventListener('click', () => {
-      window.location.reload();
-    });
-    updateToastEl.querySelector('#btn-toast-update-dismiss')?.addEventListener('click', hideUpdateToast);
-    requestAnimationFrame(() => {
-      updateToastEl?.classList.add('is-visible');
-    });
-  };
-
   const recoverAudioContext = () => {
     if (!synth.ctx) return;
     if (synth.ctx.state === 'closed') {
@@ -729,66 +695,19 @@ export function initStudio(mountEl) {
     if (e.persisted) recoverAudioContext();
   });
 
-  // Register lightweight offline-capable PWA Service Worker with foreground update checks & toast prompt
-  if (
-    'serviceWorker' in navigator &&
-    (window.location.protocol === 'https:' ||
-      window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1')
-  ) {
-    let hadController = Boolean(navigator.serviceWorker.controller);
-    let updateNotified = false;
-    const notifyUpdate = () => {
-      if (updateNotified) return;
-      updateNotified = true;
-      showUpdateToast();
-    };
-
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) {
-        hadController = true;
-        return;
-      }
-      notifyUpdate();
-    });
-
-    const registerSw = () => {
-      navigator.serviceWorker
-        .register('./sw.js')
-        .then((reg) => {
-          if (hadController && reg.waiting) {
-            notifyUpdate();
-          }
-          let lastCheckAt = Date.now();
-          const checkForUpdate = () => {
-            const now = Date.now();
-            if (now - lastCheckAt < 60000) return;
-            lastCheckAt = now;
-            reg.update().catch(() => {});
-          };
-          document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) checkForUpdate();
-          });
-          window.addEventListener('pageshow', (e) => {
-            if (e.persisted) checkForUpdate();
-          });
-        })
-        .catch(() => {
-          // ignore registration errors in unsupported/private contexts
-        });
-    };
-
-    if (document.readyState === 'complete') {
-      registerSw();
-    } else {
-      window.addEventListener('load', registerSw, { once: true });
-    }
-  }
-
   renderShell();
 }
 
 const appRoot = document.getElementById('app');
 if (appRoot) {
   initStudio(appRoot);
+}
+
+// Register lightweight offline-capable PWA Service Worker
+if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // ignore registration errors in unsupported/private contexts
+    });
+  });
 }

@@ -5613,41 +5613,6 @@ input {
   filter: brightness(1.08);
 }
 
-.studio-update-toast {
-  z-index: 225;
-  padding-right: 9px;
-}
-
-.update-toast-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.22);
-  flex-shrink: 0;
-}
-
-.update-toast-dismiss {
-  border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.65);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  margin-left: -4px;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.update-toast-dismiss:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
 @media (max-width: 768px) {
   .studio-muted-toast {
     bottom: calc(68px + env(safe-area-inset-bottom));
