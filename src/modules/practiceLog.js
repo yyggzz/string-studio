@@ -130,6 +130,20 @@ function formatTotalDuration(totalSec, lang) {
   return `${mins}m`;
 }
 
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatTodayHeaderDate(lang, weekdays) {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = d.getMonth();
+  const day = d.getDate();
+  const wd = weekdays?.[d.getDay()] || '';
+  if (lang === 'zh') {
+    return `${y}年${m + 1}月${day}日 周${wd}`;
+  }
+  return `${wd}, ${EN_MONTHS[m]} ${day}, ${y}`;
+}
+
 export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange }) {
   const log = loadLogState();
   let lastInteractionAt = 0;
@@ -275,6 +289,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         <div class="plog-head">
           <div class="plog-head-left">
             <h3 class="plog-title" id="plog-title">${t.title}</h3>
+            <span class="plog-date" id="plog-date">${formatTodayHeaderDate(lang, t.weekdays)}</span>
           </div>
           <button type="button" class="plog-close-btn" id="plog-close" aria-label="${t.close}" title="${t.close}">×</button>
         </div>
