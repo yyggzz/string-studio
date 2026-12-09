@@ -12,6 +12,7 @@ import { createMiniGames } from './modules/miniGames.js';
 import { createTunerView } from './modules/tunerView.js';
 import { createMetronomeView } from './modules/metronomeView.js';
 import { createPracticeLog } from './modules/practiceLog.js';
+import { DEFAULT_WOOD_ID, isWoodUnlocked, resolveWoodId } from './data/progression.js';
 
 const PROGRESS_KEY = 'fretflow_progress_v1';
 const PREFS_KEY = 'fretflow_prefs_v1';
@@ -53,7 +54,14 @@ function detectSystemLang() {
 function loadPrefs() {
   const queryLang = getQueryLang();
   const defaultLang = queryLang || detectSystemLang();
-  const defaults = { lang: defaultLang, instrument: 'guitar', lowG: false, volume: 0.78, theme: 'system' };
+  const defaults = {
+    lang: defaultLang,
+    instrument: 'guitar',
+    lowG: false,
+    volume: 0.78,
+    theme: 'system',
+    wood: DEFAULT_WOOD_ID,
+  };
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return defaults;
@@ -67,6 +75,7 @@ function loadPrefs() {
       lowG: Boolean(parsed.lowG),
       volume: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : defaults.volume,
       theme,
+      wood: typeof parsed.wood === 'string' ? parsed.wood : DEFAULT_WOOD_ID,
     };
   } catch {
     return defaults;
@@ -83,6 +92,7 @@ function savePrefs(state) {
         lowG: state.lowG,
         volume: state.volume,
         theme: state.theme,
+        wood: state.wood || DEFAULT_WOOD_ID,
       })
     );
   } catch {
@@ -109,6 +119,15 @@ function applyTheme(theme) {
   }
   void root.offsetWidth;
   root.classList.remove('is-theme-switching');
+}
+
+function applyWood(woodId) {
+  const root = document.documentElement;
+  if (woodId && woodId !== DEFAULT_WOOD_ID) {
+    root.dataset.wood = woodId;
+  } else {
+    delete root.dataset.wood;
+  }
 }
 
 function themeIconSvg(isDark) {
@@ -204,10 +223,12 @@ export function initStudio(mountEl) {
     activeTab: initialHashTab || 'fretboard',
     volume: prefs.volume,
     theme: prefs.theme,
+    wood: resolveWoodId(prefs.wood, progress.xp),
     progress,
   };
 
   applyTheme(state.theme);
+  applyWood(state.wood);
 
   const synth = new SynthEngine();
   synth.setVolume(state.volume);
@@ -271,6 +292,13 @@ export function initStudio(mountEl) {
       return I18N[state.lang] || I18N.zh;
     },
     syncWakeLock,
+    setWood(woodId) {
+      if (!isWoodUnlocked(woodId, state.progress.xp)) return false;
+      state.wood = woodId;
+      applyWood(woodId);
+      savePrefs(state);
+      return true;
+    },
     touchStreak() {
       if (!syncStreakProgress()) return;
       saveProgress(state.progress);

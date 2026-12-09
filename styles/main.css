@@ -107,6 +107,109 @@
   --string-color: #d8ccb8;
 }
 
+/* Unlockable fretboard wood finishes */
+:root[data-wood='walnut'] {
+  --wood-bg: #583a24;
+  --wood-inlay: #eddcc2;
+  --nut-bg: #f4ead9;
+  --fret-wire: #c1ae96;
+  --string-color: #efe0c9;
+}
+
+:root[data-wood='mahogany'] {
+  --wood-bg: #5e261d;
+  --wood-inlay: #f3dfd0;
+  --nut-bg: #f6ebe0;
+  --fret-wire: #c4ada0;
+  --string-color: #f0dfd2;
+}
+
+:root[data-wood='ebony'] {
+  --wood-bg: #1e1d20;
+  --wood-inlay: #f1ede5;
+  --nut-bg: #f4efe6;
+  --fret-wire: #a39d96;
+  --string-color: #e4dfd6;
+}
+
+:root[data-wood='koa'] {
+  --wood-bg: #7b4822;
+  --wood-inlay: #f7e9ce;
+  --nut-bg: #f8efde;
+  --fret-wire: #ccb698;
+  --string-color: #f4e6ce;
+}
+
+:root[data-wood='maple'] {
+  --wood-bg: #d9b882;
+  --wood-inlay: #3b2a1a;
+  --nut-bg: #f6efe0;
+  --fret-wire: #8c7a62;
+  --string-color: #4f3e2d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-wood='walnut'] {
+    --wood-bg: #452d1c;
+    --wood-inlay: #d5c2a6;
+    --fret-wire: #9b8a76;
+  }
+  :root:not([data-theme='light'])[data-wood='mahogany'] {
+    --wood-bg: #4a1e17;
+    --wood-inlay: #dfc7b7;
+    --fret-wire: #9d877b;
+  }
+  :root:not([data-theme='light'])[data-wood='ebony'] {
+    --wood-bg: #161518;
+    --wood-inlay: #e4e0d8;
+    --fret-wire: #85807a;
+  }
+  :root:not([data-theme='light'])[data-wood='koa'] {
+    --wood-bg: #61381a;
+    --wood-inlay: #e3d2b5;
+    --fret-wire: #a9957b;
+  }
+  :root:not([data-theme='light'])[data-wood='maple'] {
+    --wood-bg: #b99660;
+    --wood-inlay: #2f2012;
+    --nut-bg: #ece3d0;
+    --fret-wire: #73634e;
+    --string-color: #3c2d1f;
+  }
+}
+
+:root[data-theme='dark'][data-wood='walnut'] {
+  --wood-bg: #452d1c;
+  --wood-inlay: #d5c2a6;
+  --fret-wire: #9b8a76;
+}
+
+:root[data-theme='dark'][data-wood='mahogany'] {
+  --wood-bg: #4a1e17;
+  --wood-inlay: #dfc7b7;
+  --fret-wire: #9d877b;
+}
+
+:root[data-theme='dark'][data-wood='ebony'] {
+  --wood-bg: #161518;
+  --wood-inlay: #e4e0d8;
+  --fret-wire: #85807a;
+}
+
+:root[data-theme='dark'][data-wood='koa'] {
+  --wood-bg: #61381a;
+  --wood-inlay: #e3d2b5;
+  --fret-wire: #a9957b;
+}
+
+:root[data-theme='dark'][data-wood='maple'] {
+  --wood-bg: #b99660;
+  --wood-inlay: #2f2012;
+  --nut-bg: #ece3d0;
+  --fret-wire: #73634e;
+  --string-color: #3c2d1f;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -6508,6 +6611,248 @@ button.streak-badge:active {
   text-align: center;
 }
 
+/* Practice Log / Rewards 2-tab bar */
+.plog-tabbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 16px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.plog-tab-btn {
+  border: 1px solid transparent;
+  background: var(--surface-subtle);
+  color: var(--fg-muted);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.plog-tab-btn:hover {
+  color: var(--fg);
+}
+
+.plog-tab-btn.is-active {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--border-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Rewards: Rank card */
+.plog-rank-card {
+  gap: 7px;
+}
+
+.plog-rank-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.plog-rank-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.plog-rank-level {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--fg);
+  line-height: 1.25;
+}
+
+.plog-rank-sub {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  margin-top: 1px;
+}
+
+.plog-xp-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.plog-rank-tip {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+/* Rewards: Fretboard wood skin gallery */
+.plog-wood-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.plog-wood-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--fg);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+}
+
+.plog-wood-card:not(.is-locked):hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.plog-wood-card.is-equipped {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.plog-wood-card.is-locked {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.plog-wood-swatch {
+  width: 100%;
+  height: 30px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12);
+}
+
+.plog-wood-swatch svg {
+  display: block;
+}
+
+.plog-wood-card.is-locked .plog-wood-swatch {
+  filter: saturate(0.65);
+}
+
+.plog-wood-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plog-wood-status {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  line-height: 1.2;
+}
+
+.plog-wood-status.is-equipped {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Rewards: Badges grid */
+.plog-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.plog-badge-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  min-width: 0;
+}
+
+.plog-badge-card.is-earned {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: var(--ok-soft);
+}
+
+.plog-badge-card.is-locked {
+  opacity: 0.74;
+}
+
+.plog-badge-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.plog-badge-card.is-locked .plog-badge-icon {
+  filter: grayscale(0.85);
+}
+
+.plog-badge-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.plog-badge-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plog-badge-meta {
+  font-size: 10.5px;
+  color: var(--fg-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plog-badge-card.is-earned .plog-badge-meta {
+  color: var(--ok);
+  font-weight: 700;
+}
+
 @media (max-width: 768px) {
   .plog-backdrop {
     padding: 12px;
@@ -6529,6 +6874,10 @@ button.streak-badge:active {
   .plog-stat-val {
     font-size: 13.5px;
     white-space: nowrap;
+  }
+
+  .plog-wood-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

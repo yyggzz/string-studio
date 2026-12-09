@@ -8,6 +8,14 @@
  * - Pure localStorage persistence (retains rolling 90-day daily breakdown + all-time totals).
  */
 
+import {
+  DAILY_GOAL_BONUS_XP,
+  WOOD_SKINS,
+  evaluateBadges,
+  getRankInfo,
+  isWoodUnlocked,
+} from '../data/progression.js';
+
 const PRACTICE_LOG_KEY = 'fretflow_practice_log_v1';
 const TRACKED_TABS = ['fretboard', 'metronome', 'practice', 'tuner', 'games'];
 const GOAL_OPTIONS = [10, 30, 60];
@@ -34,6 +42,8 @@ function loadLogState() {
     totalSeconds: 0,
     totalByTab: emptyTabMap(),
     days: {},
+    goalMetCount: 0,
+    lastGoalBonusDate: '',
   };
   try {
     const raw = localStorage.getItem(PRACTICE_LOG_KEY);
@@ -65,7 +75,12 @@ function loadLogState() {
         }
       }
     }
-    return { goalMinutes: goal, totalSeconds, totalByTab, days };
+    const goalMetCount = Math.max(0, Math.floor(Number(parsed.goalMetCount) || 0));
+    const lastGoalBonusDate =
+      typeof parsed.lastGoalBonusDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastGoalBonusDate)
+        ? parsed.lastGoalBonusDate
+        : '';
+    return { goalMinutes: goal, totalSeconds, totalByTab, days, goalMetCount, lastGoalBonusDate };
   } catch {
     return fallback;
   }
@@ -151,6 +166,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   let dirtySeconds = 0;
   let modalOpen = false;
   let modalEl = null;
+  let activeModalTab = 'log'; // 'log' | 'rewards'
   let breakdownScope = 'week'; // 'week' | 'all'
   let customGoalOpen = false;
   let lastCompactStr = '';
@@ -225,6 +241,15 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       app.touchStreak?.();
     }
 
+    // Award daily goal completion bonus XP once per calendar day
+    if (log.days[today].sec >= log.goalMinutes * 60 && log.lastGoalBonusDate !== today) {
+      log.lastGoalBonusDate = today;
+      log.goalMetCount = (log.goalMetCount || 0) + 1;
+      saveLogState(log);
+      dirtySeconds = 0;
+      app.recordPractice?.(DAILY_GOAL_BONUS_XP);
+    }
+
     if (dirtySeconds >= 5) {
       flushSave();
     }
@@ -284,17 +309,123 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       .filter((r) => r.sec > 0)
       .sort((a, b) => b.sec - a.sec);
 
-    modalEl.innerHTML = `
-      <div class="plog-dialog" role="dialog" aria-modal="true" aria-labelledby="plog-title">
-        <div class="plog-head">
-          <div class="plog-head-left">
-            <h3 class="plog-title" id="plog-title">${t.title}</h3>
-            <span class="plog-date" id="plog-date">${formatTodayHeaderDate(lang, t.weekdays)}</span>
+    function renderRewardsBody() {
+      const rt = t.rewards;
+      const xp = app.state.progress.xp || 0;
+      const rank = getRankInfo(xp);
+      const currentWood = app.state.wood || 'rosewood';
+      const unlockedWoodCount = WOOD_SKINS.filter((w) => isWoodUnlocked(w.id, xp)).length;
+
+      const metAnyDay = Object.values(log.days).some((d) => (d?.sec || 0) >= log.goalMinutes * 60);
+      const goalMetDays = Math.max(log.goalMetCount || 0, metAnyDay ? 1 : 0);
+      const badges = evaluateBadges({
+        xp,
+        streakDays: app.state.progress.streakDays || 0,
+        totalSeconds: log.totalSeconds || 0,
+        totalByTab: log.totalByTab || {},
+        goalMetDays,
+      });
+      const earnedBadgeCount = badges.filter((b) => b.unlocked).length;
+
+      const rankHint = rank.isMax
+        ? rt.maxRankHint
+        : rt.nextRankHint(rank.xpToNext, rank.next.level, rt.ranks[rank.next.id]);
+
+      const formatBadgeMeta = (b, info) => {
+        if (b.unlocked) return `✓ ${rt.badgeEarned}`;
+        if (b.progress) {
+          const unit =
+            b.progress.unit === 'days'
+              ? rt.unitDays
+              : b.progress.unit === 'min'
+                ? rt.unitMin
+                : rt.unitModules;
+          return `${b.progress.cur}/${b.progress.target}${unit ? ` ${unit}` : ''}`;
+        }
+        return info.desc;
+      };
+
+      return `
+        <!-- Rank & XP Progress Card -->
+        <div class="plog-hero-card plog-rank-card">
+          <div class="plog-hero-top">
+            <div class="plog-rank-title-wrap">
+              <span class="plog-rank-icon" aria-hidden="true">${rank.current.icon}</span>
+              <div class="plog-rank-level">${rt.rankPrefix}${rank.current.level} · ${rt.ranks[rank.current.id]}</div>
+            </div>
+            <span class="plog-xp-pill">⭐ ${xp} XP</span>
           </div>
-          <button type="button" class="plog-close-btn" id="plog-close" aria-label="${t.close}" title="${t.close}">×</button>
+          <div class="plog-rank-sub">${rankHint}</div>
+          <div class="plog-progress-track">
+            <div class="plog-progress-fill ${rank.isMax ? 'is-met' : ''}" style="width:${rank.progressPct}%"></div>
+          </div>
+          <div class="plog-rank-tip">🎁 ${rt.dailyBonusHint}</div>
         </div>
 
-        <div class="plog-body">
+        <!-- Fretboard Wood Skins -->
+        <div class="plog-section">
+          <div class="plog-section-head">
+            <span class="plog-section-title">${rt.woodTitle}</span>
+            <span class="plog-section-meta">${rt.woodMeta(unlockedWoodCount, WOOD_SKINS.length)}</span>
+          </div>
+          <div class="plog-wood-grid">
+            ${WOOD_SKINS.map((w) => {
+              const unlocked = isWoodUnlocked(w.id, xp);
+              const equipped = unlocked && currentWood === w.id;
+              const info = rt.woods[w.id] || { name: w.id, note: '' };
+              const statusText = equipped
+                ? `✓ ${rt.woodEquipped}`
+                : unlocked
+                  ? rt.woodApply
+                  : `🔒 ${rt.woodNeedXp(w.minXp)}`;
+              return `
+                <button type="button" class="plog-wood-card ${equipped ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}" data-plog-wood="${w.id}" ${!unlocked ? 'disabled' : ''} aria-pressed="${equipped}" title="${info.name}${info.note ? ` · ${info.note}` : ''}">
+                  <div class="plog-wood-swatch" style="background:${w.swatchBg}" aria-hidden="true">
+                    <svg viewBox="0 0 120 34" width="100%" height="100%" preserveAspectRatio="none">
+                      <line x1="34" y1="0" x2="34" y2="34" stroke="${w.fretColor}" stroke-width="1.5" opacity="0.85"></line>
+                      <line x1="86" y1="0" x2="86" y2="34" stroke="${w.fretColor}" stroke-width="1.5" opacity="0.85"></line>
+                      <circle cx="60" cy="17" r="4.2" fill="${w.inlayColor}" opacity="0.88"></circle>
+                      <line x1="0" y1="7" x2="120" y2="7" stroke="${w.stringColor}" stroke-width="0.9"></line>
+                      <line x1="0" y1="13.5" x2="120" y2="13.5" stroke="${w.stringColor}" stroke-width="1.05"></line>
+                      <line x1="0" y1="20.5" x2="120" y2="20.5" stroke="${w.stringColor}" stroke-width="1.25"></line>
+                      <line x1="0" y1="27" x2="120" y2="27" stroke="${w.stringColor}" stroke-width="1.45"></line>
+                    </svg>
+                  </div>
+                  <div class="plog-wood-name">${info.name}</div>
+                  <div class="plog-wood-status ${equipped ? 'is-equipped' : ''}">${statusText}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Practice Badges -->
+        <div class="plog-section">
+          <div class="plog-section-head">
+            <span class="plog-section-title">${rt.badgesTitle}</span>
+            <span class="plog-section-meta">${earnedBadgeCount} / ${badges.length}</span>
+          </div>
+          <div class="plog-badge-grid">
+            ${badges
+              .map((b) => {
+                const info = rt.badges[b.id] || { name: b.id, desc: '' };
+                return `
+                  <div class="plog-badge-card ${b.unlocked ? 'is-earned' : 'is-locked'}" title="${info.desc}">
+                    <span class="plog-badge-icon" aria-hidden="true">${b.icon}</span>
+                    <div class="plog-badge-copy">
+                      <div class="plog-badge-name">${info.name}</div>
+                      <div class="plog-badge-meta">${formatBadgeMeta(b, info)}</div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const logBodyHtml = `
           <!-- Today + Daily Goal Card -->
           <div class="plog-hero-card">
             <div class="plog-hero-top">
@@ -431,11 +562,52 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           </div>
 
           <p class="plog-footnote">${t.footerNote}</p>
+    `;
+
+    const isRewardsTab = activeModalTab === 'rewards';
+
+    modalEl.innerHTML = `
+      <div class="plog-dialog" role="dialog" aria-modal="true" aria-labelledby="plog-title">
+        <div class="plog-head">
+          <div class="plog-head-left">
+            <h3 class="plog-title" id="plog-title">${isRewardsTab ? t.rewards.title : t.title}</h3>
+            <span class="plog-date" id="plog-date">${formatTodayHeaderDate(lang, t.weekdays)}</span>
+          </div>
+          <button type="button" class="plog-close-btn" id="plog-close" aria-label="${t.close}" title="${t.close}">×</button>
+        </div>
+
+        <div class="plog-tabbar" role="tablist">
+          <button type="button" role="tab" class="plog-tab-btn ${!isRewardsTab ? 'is-active' : ''}" data-plog-tab="log" aria-selected="${!isRewardsTab}">${t.tabLog}</button>
+          <button type="button" role="tab" class="plog-tab-btn ${isRewardsTab ? 'is-active' : ''}" data-plog-tab="rewards" aria-selected="${isRewardsTab}">${t.tabRewards}</button>
+        </div>
+
+        <div class="plog-body">
+          ${isRewardsTab ? renderRewardsBody() : logBodyHtml}
         </div>
       </div>
     `;
 
     modalEl.querySelector('#plog-close')?.addEventListener('click', closeModal);
+    modalEl.querySelectorAll('[data-plog-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTab = btn.dataset.plogTab;
+        if (nextTab === 'log' || nextTab === 'rewards') {
+          if (nextTab !== activeModalTab) {
+            activeModalTab = nextTab;
+            customGoalOpen = false;
+            renderModal();
+          }
+        }
+      });
+    });
+    modalEl.querySelectorAll('[data-plog-wood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const woodId = btn.dataset.plogWood;
+        if (app.setWood?.(woodId)) {
+          renderModal();
+        }
+      });
+    });
     modalEl.querySelectorAll('[data-plog-goal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextGoal = Number(btn.dataset.plogGoal);
@@ -507,6 +679,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   function closeModal() {
     if (!modalOpen) return;
     modalOpen = false;
+    activeModalTab = 'log';
     customGoalOpen = false;
     modalEl?.classList.remove('is-open');
     document.removeEventListener('keydown', handleKeydown);
