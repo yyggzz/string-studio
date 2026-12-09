@@ -146,10 +146,27 @@ export function renderHorizontalFretboardSVG({
   const stringY = (stringIndex) => padTop + (numStrings - 1 - stringIndex) * rowGap;
   const midY = padTop + ((numStrings - 1) * rowGap) / 2;
 
-  let svg = `<svg viewBox="0 0 ${width} ${height}" class="fretboard-svg" data-instrument="${instrumentId}">`;
+  const activeWood =
+    (typeof document !== 'undefined' && document.documentElement?.dataset?.wood) || 'rosewood';
+  const woodClipId = `fb-wood-clip-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}`;
+  const woodGradId = `fb-wood-sheen-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}`;
 
-  // Wood fingerboard backdrop
+  let svg = `<svg viewBox="0 0 ${width} ${height}" class="fretboard-svg" data-instrument="${instrumentId}">`;
+  svg += `<defs>`;
+  svg += `<clipPath id="${woodClipId}"><rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" /></clipPath>`;
+  svg += `<linearGradient id="${woodGradId}" x1="0" y1="0" x2="0" y2="1">`;
+  svg += `<stop offset="0%" stop-color="#000000" stop-opacity="0.22" />`;
+  svg += `<stop offset="14%" stop-color="#ffffff" stop-opacity="0.06" />`;
+  svg += `<stop offset="50%" stop-color="#ffffff" stop-opacity="0" />`;
+  svg += `<stop offset="86%" stop-color="#000000" stop-opacity="0.06" />`;
+  svg += `<stop offset="100%" stop-color="#000000" stop-opacity="0.26" />`;
+  svg += `</linearGradient>`;
+  svg += `</defs>`;
+
+  // Wood fingerboard backdrop (instant CSS fallback + realistic luthiery grain texture + subtle bevel sheen)
   svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" class="fb-wood" />`;
+  svg += `<image x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" href="./assets/woods/${activeWood}.webp" preserveAspectRatio="xMidYMid slice" clip-path="url(#${woodClipId})" class="fb-wood-img" />`;
+  svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" fill="url(#${woodGradId})" class="fb-wood-sheen" pointer-events="none" />`;
 
   // Right-hand acoustic body & large strictly symmetric soundhole Strum Zone
   if (showStrumZone) {

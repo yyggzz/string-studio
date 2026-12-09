@@ -6739,13 +6739,26 @@ button.streak-badge:active {
   cursor: default;
 }
 
+/* Subtle dark-mode tone balance on real wood grain textures */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .fb-wood-img {
+    filter: brightness(0.84) contrast(1.04);
+  }
+}
+
+:root[data-theme='dark'] .fb-wood-img {
+  filter: brightness(0.84) contrast(1.04);
+}
+
 .plog-wood-swatch {
   width: 100%;
-  height: 30px;
+  height: 34px;
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.16), inset 0 -2px 4px rgba(0, 0, 0, 0.22);
 }
 
 .plog-wood-swatch svg {
@@ -6753,7 +6766,7 @@ button.streak-badge:active {
 }
 
 .plog-wood-card.is-locked .plog-wood-swatch {
-  filter: saturate(0.65);
+  filter: saturate(0.55) brightness(0.92);
 }
 
 .plog-wood-name {
@@ -6778,79 +6791,150 @@ button.streak-badge:active {
   font-weight: 700;
 }
 
-/* Rewards: Badges grid */
+/* Rewards: Collectible Cloisonne Enamel Badges Showcase (4x2) */
 .plog-badge-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.plog-badge-card {
+.plog-badge-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 4px 6px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: var(--surface-subtle);
+  color: var(--fg);
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.plog-badge-tile:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.plog-badge-tile.is-earned {
+  background: color-mix(in srgb, var(--surface-subtle) 65%, var(--warn-soft) 35%);
+  border-color: color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
+}
+
+.plog-badge-tile.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.plog-badge-art-wrap {
+  position: relative;
+  width: 54px;
+  height: 54px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  min-width: 0;
+  justify-content: center;
 }
 
-.plog-badge-card.is-earned {
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
-  background: var(--ok-soft);
+.plog-badge-art {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  display: block;
+  border-radius: 50%;
+  filter: drop-shadow(0 3px 6px rgba(31, 22, 14, 0.22));
+  transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-.plog-badge-card.is-locked {
-  opacity: 0.74;
+.plog-badge-tile:hover .plog-badge-art {
+  transform: scale(1.04);
 }
 
-.plog-badge-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+.plog-badge-tile.is-locked .plog-badge-art {
+  filter: grayscale(0.95) opacity(0.45) contrast(0.92);
+}
+
+.plog-badge-check {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  flex-shrink: 0;
-}
-
-.plog-badge-card.is-locked .plog-badge-icon {
-  filter: grayscale(0.85);
-}
-
-.plog-badge-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  box-shadow: 0 0 0 2px var(--surface);
 }
 
 .plog-badge-name {
-  font-size: 12px;
+  width: 100%;
+  font-size: 11px;
   font-weight: 700;
   color: var(--fg);
   line-height: 1.2;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.plog-badge-meta {
-  font-size: 10.5px;
+.plog-badge-tile.is-locked .plog-badge-name {
   color: var(--fg-muted);
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.plog-badge-card.is-earned .plog-badge-meta {
-  color: var(--ok);
+.plog-badge-pill {
+  font-size: 10px;
   font-weight: 700;
+  color: var(--fg-muted);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plog-badge-tile.is-earned .plog-badge-pill {
+  color: var(--ok);
+}
+
+.plog-badge-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  line-height: 1.35;
+}
+
+.plog-badge-detail-main {
+  min-width: 0;
+}
+
+.plog-badge-detail-main strong {
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.plog-badge-detail-state {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.plog-badge-detail-state.is-earned {
+  color: var(--ok);
 }
 
 @media (max-width: 768px) {
@@ -6878,6 +6962,20 @@ button.streak-badge:active {
 
   .plog-wood-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plog-badge-grid {
+    gap: 6px;
+  }
+
+  .plog-badge-art-wrap,
+  .plog-badge-art {
+    width: 46px;
+    height: 46px;
+  }
+
+  .plog-badge-name {
+    font-size: 10.5px;
   }
 }
 

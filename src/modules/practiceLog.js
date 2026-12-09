@@ -167,6 +167,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   let modalOpen = false;
   let modalEl = null;
   let activeModalTab = 'log'; // 'log' | 'rewards'
+  let selectedBadgeId = null;
   let breakdownScope = 'week'; // 'week' | 'all'
   let customGoalOpen = false;
   let lastCompactStr = '';
@@ -342,7 +343,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
                 : rt.unitModules;
           return `${b.progress.cur}/${b.progress.target}${unit ? ` ${unit}` : ''}`;
         }
-        return info.desc;
+        return `🔒 ${rt.badgeLocked}`;
       };
 
       return `
@@ -380,11 +381,11 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
                   : `🔒 ${rt.woodNeedXp(w.minXp)}`;
               return `
                 <button type="button" class="plog-wood-card ${equipped ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}" data-plog-wood="${w.id}" ${!unlocked ? 'disabled' : ''} aria-pressed="${equipped}" title="${info.name}${info.note ? ` · ${info.note}` : ''}">
-                  <div class="plog-wood-swatch" style="background:${w.swatchBg}" aria-hidden="true">
+                  <div class="plog-wood-swatch" style="background-image:url('${w.texture}'), ${w.swatchBg}" aria-hidden="true">
                     <svg viewBox="0 0 120 34" width="100%" height="100%" preserveAspectRatio="none">
-                      <line x1="34" y1="0" x2="34" y2="34" stroke="${w.fretColor}" stroke-width="1.5" opacity="0.85"></line>
-                      <line x1="86" y1="0" x2="86" y2="34" stroke="${w.fretColor}" stroke-width="1.5" opacity="0.85"></line>
-                      <circle cx="60" cy="17" r="4.2" fill="${w.inlayColor}" opacity="0.88"></circle>
+                      <line x1="34" y1="0" x2="34" y2="34" stroke="${w.fretColor}" stroke-width="1.5" opacity="0.88"></line>
+                      <line x1="86" y1="0" x2="86" y2="34" stroke="${w.fretColor}" stroke-width="1.5" opacity="0.88"></line>
+                      <circle cx="60" cy="17" r="4.2" fill="${w.inlayColor}" opacity="0.9"></circle>
                       <line x1="0" y1="7" x2="120" y2="7" stroke="${w.stringColor}" stroke-width="0.9"></line>
                       <line x1="0" y1="13.5" x2="120" y2="13.5" stroke="${w.stringColor}" stroke-width="1.05"></line>
                       <line x1="0" y1="20.5" x2="120" y2="20.5" stroke="${w.stringColor}" stroke-width="1.25"></line>
@@ -400,28 +401,49 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         </div>
 
         <!-- Practice Badges -->
-        <div class="plog-section">
-          <div class="plog-section-head">
-            <span class="plog-section-title">${rt.badgesTitle}</span>
-            <span class="plog-section-meta">${earnedBadgeCount} / ${badges.length}</span>
-          </div>
-          <div class="plog-badge-grid">
-            ${badges
-              .map((b) => {
-                const info = rt.badges[b.id] || { name: b.id, desc: '' };
-                return `
-                  <div class="plog-badge-card ${b.unlocked ? 'is-earned' : 'is-locked'}" title="${info.desc}">
-                    <span class="plog-badge-icon" aria-hidden="true">${b.icon}</span>
-                    <div class="plog-badge-copy">
-                      <div class="plog-badge-name">${info.name}</div>
-                      <div class="plog-badge-meta">${formatBadgeMeta(b, info)}</div>
-                    </div>
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-        </div>
+        ${(() => {
+          const activeBadge =
+            badges.find((b) => b.id === selectedBadgeId) ||
+            badges.find((b) => !b.unlocked) ||
+            badges[badges.length - 1];
+          const activeInfo = rt.badges[activeBadge.id] || { name: activeBadge.id, desc: '' };
+          const activeState = formatBadgeMeta(activeBadge, activeInfo);
+          return `
+            <div class="plog-section">
+              <div class="plog-section-head">
+                <span class="plog-section-title">${rt.badgesTitle}</span>
+                <span class="plog-section-meta">${earnedBadgeCount} / ${badges.length}</span>
+              </div>
+              <div class="plog-badge-grid">
+                ${badges
+                  .map((b) => {
+                    const info = rt.badges[b.id] || { name: b.id, desc: '' };
+                    const isSel = b.id === activeBadge.id;
+                    const shortPill = b.unlocked
+                      ? rt.badgeEarned
+                      : b.progress
+                        ? `${b.progress.cur}/${b.progress.target}`
+                        : '🔒';
+                    return `
+                      <button type="button" class="plog-badge-tile ${b.unlocked ? 'is-earned' : 'is-locked'} ${isSel ? 'is-selected' : ''}" data-plog-badge="${b.id}" aria-pressed="${isSel}" title="${info.name} · ${info.desc}">
+                        <span class="plog-badge-art-wrap">
+                          <img class="plog-badge-art" src="${b.image}" alt="${info.name}" loading="lazy" decoding="async" />
+                          ${b.unlocked ? '<span class="plog-badge-check" aria-hidden="true">✓</span>' : ''}
+                        </span>
+                        <span class="plog-badge-name">${info.name}</span>
+                        <span class="plog-badge-pill">${shortPill}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+              <div class="plog-badge-detail" id="plog-badge-detail">
+                <span class="plog-badge-detail-main"><strong>${activeInfo.name}</strong> · ${activeInfo.desc}</span>
+                <span class="plog-badge-detail-state ${activeBadge.unlocked ? 'is-earned' : ''}">${activeState}</span>
+              </div>
+            </div>
+          `;
+        })()}
       `;
     }
 
@@ -608,6 +630,15 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         }
       });
     });
+    modalEl.querySelectorAll('[data-plog-badge]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextBadge = btn.dataset.plogBadge;
+        if (nextBadge && nextBadge !== selectedBadgeId) {
+          selectedBadgeId = nextBadge;
+          renderModal();
+        }
+      });
+    });
     modalEl.querySelectorAll('[data-plog-goal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextGoal = Number(btn.dataset.plogGoal);
@@ -680,6 +711,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     if (!modalOpen) return;
     modalOpen = false;
     activeModalTab = 'log';
+    selectedBadgeId = null;
     customGoalOpen = false;
     modalEl?.classList.remove('is-open');
     document.removeEventListener('keydown', handleKeydown);

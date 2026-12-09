@@ -123,11 +123,16 @@ function applyTheme(theme) {
 
 function applyWood(woodId) {
   const root = document.documentElement;
-  if (woodId && woodId !== DEFAULT_WOOD_ID) {
-    root.dataset.wood = woodId;
+  const safeId = woodId || DEFAULT_WOOD_ID;
+  if (safeId !== DEFAULT_WOOD_ID) {
+    root.dataset.wood = safeId;
   } else {
     delete root.dataset.wood;
   }
+  const texUrl = `./assets/woods/${safeId}.webp`;
+  document.querySelectorAll('.fb-wood-img').forEach((img) => {
+    img.setAttribute('href', texUrl);
+  });
 }
 
 function themeIconSvg(isDark) {
