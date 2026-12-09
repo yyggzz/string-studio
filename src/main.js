@@ -12,7 +12,7 @@ import { createMiniGames } from './modules/miniGames.js';
 import { createTunerView } from './modules/tunerView.js';
 import { createMetronomeView } from './modules/metronomeView.js';
 import { createPracticeLog } from './modules/practiceLog.js';
-import { DEFAULT_WOOD_ID, isWoodUnlocked, resolveWoodId } from './data/progression.js';
+import { DEFAULT_WOOD_ID, getWoodTextureUrl, isWoodUnlocked, resolveWoodId } from './data/progression.js';
 
 const PROGRESS_KEY = 'fretflow_progress_v1';
 const PREFS_KEY = 'fretflow_prefs_v1';
@@ -129,9 +129,18 @@ function applyWood(woodId) {
   } else {
     delete root.dataset.wood;
   }
-  const texUrl = `./assets/woods/${safeId}.webp`;
+  const texUrl = getWoodTextureUrl(safeId);
   document.querySelectorAll('.fb-wood-img').forEach((img) => {
-    img.setAttribute('href', texUrl);
+    if (texUrl) {
+      img.setAttribute('href', texUrl);
+      img.style.display = '';
+    } else {
+      img.removeAttribute('href');
+      img.style.display = 'none';
+    }
+  });
+  document.querySelectorAll('.fb-wood-sheen').forEach((el) => {
+    el.style.display = texUrl ? '' : 'none';
   });
 }
 

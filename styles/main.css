@@ -107,7 +107,23 @@
   --string-color: #d8ccb8;
 }
 
-/* Unlockable fretboard wood finishes */
+/* Unlockable fretboard finishes (2 solid colors + 6 real wood grains) */
+:root[data-wood='midnight'] {
+  --wood-bg: #232d3b;
+  --wood-inlay: #dce3ec;
+  --nut-bg: #eef2f6;
+  --fret-wire: #98a6b8;
+  --string-color: #dfe8f2;
+}
+
+:root[data-wood='pine'] {
+  --wood-bg: #1f352e;
+  --wood-inlay: #e4dac4;
+  --nut-bg: #f3ede0;
+  --fret-wire: #a3b3a8;
+  --string-color: #e8e0ce;
+}
+
 :root[data-wood='walnut'] {
   --wood-bg: #583a24;
   --wood-inlay: #eddcc2;
@@ -149,6 +165,16 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-wood='midnight'] {
+    --wood-bg: #1b2330;
+    --wood-inlay: #c2ccd9;
+    --fret-wire: #7f8d9f;
+  }
+  :root:not([data-theme='light'])[data-wood='pine'] {
+    --wood-bg: #182a24;
+    --wood-inlay: #cfc5b0;
+    --fret-wire: #86968b;
+  }
   :root:not([data-theme='light'])[data-wood='walnut'] {
     --wood-bg: #452d1c;
     --wood-inlay: #d5c2a6;
@@ -176,6 +202,18 @@
     --fret-wire: #73634e;
     --string-color: #3c2d1f;
   }
+}
+
+:root[data-theme='dark'][data-wood='midnight'] {
+  --wood-bg: #1b2330;
+  --wood-inlay: #c2ccd9;
+  --fret-wire: #7f8d9f;
+}
+
+:root[data-theme='dark'][data-wood='pine'] {
+  --wood-bg: #182a24;
+  --wood-inlay: #cfc5b0;
+  --fret-wire: #86968b;
 }
 
 :root[data-theme='dark'][data-wood='walnut'] {
@@ -6791,7 +6829,68 @@ button.streak-badge:active {
   font-weight: 700;
 }
 
-/* Rewards: Collectible Cloisonne Enamel Badges Showcase (4x2) */
+/* Rewards: Section header pagination controls */
+.plog-section-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.plog-head-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.plog-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.plog-page-btn {
+  width: 22px;
+  height: 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.plog-page-btn:not(:disabled):hover {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.plog-page-btn:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+.plog-page-ind {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 22px;
+  text-align: center;
+}
+
+/* Rewards: Collectible Cloisonne Enamel Badges Showcase (4x2, 3 pages = 24) */
 .plog-badge-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -6802,8 +6901,9 @@ button.streak-badge:active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 7px 4px 6px;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px 8px;
   border-radius: 12px;
   border: 1.5px solid transparent;
   background: var(--surface-subtle);
@@ -6811,6 +6911,7 @@ button.streak-badge:active {
   font-family: inherit;
   cursor: pointer;
   min-width: 0;
+  min-height: 102px;
   transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
 }
 
@@ -6831,16 +6932,16 @@ button.streak-badge:active {
 
 .plog-badge-art-wrap {
   position: relative;
-  width: 54px;
-  height: 54px;
+  width: 58px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .plog-badge-art {
-  width: 54px;
-  height: 54px;
+  width: 58px;
+  height: 58px;
   object-fit: contain;
   display: block;
   border-radius: 50%;
@@ -6849,28 +6950,11 @@ button.streak-badge:active {
 }
 
 .plog-badge-tile:hover .plog-badge-art {
-  transform: scale(1.04);
+  transform: scale(1.05);
 }
 
 .plog-badge-tile.is-locked .plog-badge-art {
-  filter: grayscale(0.95) opacity(0.45) contrast(0.92);
-}
-
-.plog-badge-check {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 0 2px var(--surface);
+  filter: grayscale(0.95) opacity(0.42) contrast(0.92);
 }
 
 .plog-badge-name {
@@ -6893,13 +6977,9 @@ button.streak-badge:active {
   font-size: 10px;
   font-weight: 700;
   color: var(--fg-muted);
-  line-height: 1.15;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.plog-badge-tile.is-earned .plog-badge-pill {
-  color: var(--ok);
 }
 
 .plog-badge-detail {
@@ -6961,17 +7041,34 @@ button.streak-badge:active {
   }
 
   .plog-wood-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .plog-wood-card {
+    padding: 6px;
+  }
+
+  .plog-wood-name {
+    font-size: 11px;
+  }
+
+  .plog-wood-status {
+    font-size: 10px;
   }
 
   .plog-badge-grid {
     gap: 6px;
   }
 
+  .plog-badge-tile {
+    min-height: 92px;
+    padding: 7px 3px 6px;
+  }
+
   .plog-badge-art-wrap,
   .plog-badge-art {
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
   }
 
   .plog-badge-name {

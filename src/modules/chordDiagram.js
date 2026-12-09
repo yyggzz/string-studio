@@ -3,6 +3,7 @@
  */
 
 import { getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
+import { DEFAULT_WOOD_ID, getWoodTextureUrl } from '../data/progression.js';
 
 /**
  * Renders a compact vertical chord box SVG (standard chord chart format:
@@ -147,7 +148,8 @@ export function renderHorizontalFretboardSVG({
   const midY = padTop + ((numStrings - 1) * rowGap) / 2;
 
   const activeWood =
-    (typeof document !== 'undefined' && document.documentElement?.dataset?.wood) || 'rosewood';
+    (typeof document !== 'undefined' && document.documentElement?.dataset?.wood) || DEFAULT_WOOD_ID;
+  const woodTex = getWoodTextureUrl(activeWood);
   const woodClipId = `fb-wood-clip-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}`;
   const woodGradId = `fb-wood-sheen-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}`;
 
@@ -163,10 +165,10 @@ export function renderHorizontalFretboardSVG({
   svg += `</linearGradient>`;
   svg += `</defs>`;
 
-  // Wood fingerboard backdrop (instant CSS fallback + realistic luthiery grain texture + subtle bevel sheen)
+  // Wood fingerboard backdrop (crisp solid fill + optional luthiery grain texture & bevel sheen)
   svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" class="fb-wood" />`;
-  svg += `<image x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" href="./assets/woods/${activeWood}.webp" preserveAspectRatio="xMidYMid slice" clip-path="url(#${woodClipId})" class="fb-wood-img" />`;
-  svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" fill="url(#${woodGradId})" class="fb-wood-sheen" pointer-events="none" />`;
+  svg += `<image x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" ${woodTex ? `href="${woodTex}"` : ''} preserveAspectRatio="xMidYMid slice" clip-path="url(#${woodClipId})" class="fb-wood-img" style="${woodTex ? '' : 'display:none'}" />`;
+  svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" fill="url(#${woodGradId})" class="fb-wood-sheen" pointer-events="none" style="${woodTex ? '' : 'display:none'}" />`;
 
   // Right-hand acoustic body & large strictly symmetric soundhole Strum Zone
   if (showStrumZone) {
