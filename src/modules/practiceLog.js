@@ -11,6 +11,8 @@
 const PRACTICE_LOG_KEY = 'fretflow_practice_log_v1';
 const TRACKED_TABS = ['fretboard', 'practice', 'tuner', 'metronome', 'games'];
 const GOAL_OPTIONS = [10, 15, 30, 45];
+const MIN_GOAL_MIN = 1;
+const MAX_GOAL_MIN = 240;
 const IDLE_WINDOW_MS = 60_000;
 const RETENTION_DAYS = 90;
 
@@ -37,7 +39,8 @@ function loadLogState() {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return fallback;
-    const goal = GOAL_OPTIONS.includes(Number(parsed.goalMinutes)) ? Number(parsed.goalMinutes) : 15;
+    const rawGoal = Math.round(Number(parsed.goalMinutes));
+    const goal = Number.isFinite(rawGoal) && rawGoal >= MIN_GOAL_MIN && rawGoal <= MAX_GOAL_MIN ? rawGoal : 15;
     const totalSeconds = Math.max(0, Math.floor(Number(parsed.totalSeconds) || 0));
     const totalByTab = emptyTabMap();
     if (parsed.totalByTab && typeof parsed.totalByTab === 'object') {
@@ -134,6 +137,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   let modalOpen = false;
   let modalEl = null;
   let breakdownScope = 'week'; // 'week' | 'all'
+  let customGoalOpen = false;
   let lastCompactStr = '';
   let streakTouchedToday = '';
 
@@ -294,10 +298,26 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
               <div class="plog-goal-pills" role="group" aria-label="${t.goalPrefix}">
                 ${GOAL_OPTIONS.map(
                   (m) =>
-                    `<button type="button" class="plog-goal-pill ${log.goalMinutes === m ? 'is-active' : ''}" data-plog-goal="${m}">${m} ${t.goalUnit}</button>`
+                    `<button type="button" class="plog-goal-pill ${!customGoalOpen && log.goalMinutes === m ? 'is-active' : ''}" data-plog-goal="${m}">${m} ${t.goalUnit}</button>`
                 ).join('')}
+                ${(() => {
+                  const isCustomVal = !GOAL_OPTIONS.includes(log.goalMinutes);
+                  const customLbl = isCustomVal
+                    ? `${t.goalCustom} (${log.goalMinutes}${lang === 'zh' ? '分' : 'm'})`
+                    : t.goalCustom;
+                  return `<button type="button" class="plog-goal-pill ${customGoalOpen || isCustomVal ? 'is-active' : ''}" id="plog-goal-custom-btn" aria-expanded="${customGoalOpen}">${customLbl}</button>`;
+                })()}
               </div>
             </div>
+            ${
+              customGoalOpen
+                ? `<form class="plog-custom-goal-form" id="plog-custom-goal-form">
+                    <input type="number" class="plog-custom-goal-input" id="plog-goal-custom-input" min="${MIN_GOAL_MIN}" max="${MAX_GOAL_MIN}" step="1" inputmode="numeric" value="${log.goalMinutes}" placeholder="${t.goalCustomPlaceholder}" aria-label="${t.goalPrefix}" />
+                    <span class="plog-custom-goal-unit">${t.goalUnit}</span>
+                    <button type="submit" class="btn-primary btn-sm plog-custom-goal-apply" id="plog-goal-custom-apply">${t.goalCustomApply}</button>
+                  </form>`
+                : ''
+            }
           </div>
 
           <!-- 3-Column Lifetime Summary -->
@@ -389,12 +409,33 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     modalEl.querySelectorAll('[data-plog-goal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextGoal = Number(btn.dataset.plogGoal);
-        if (GOAL_OPTIONS.includes(nextGoal) && nextGoal !== log.goalMinutes) {
+        customGoalOpen = false;
+        if (GOAL_OPTIONS.includes(nextGoal)) {
           log.goalMinutes = nextGoal;
           saveLogState(log);
-          renderModal();
         }
+        renderModal();
       });
+    });
+    modalEl.querySelector('#plog-goal-custom-btn')?.addEventListener('click', () => {
+      customGoalOpen = !customGoalOpen;
+      renderModal();
+      if (customGoalOpen) {
+        const inp = modalEl?.querySelector('#plog-goal-custom-input');
+        inp?.focus();
+        inp?.select();
+      }
+    });
+    modalEl.querySelector('#plog-custom-goal-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = modalEl?.querySelector('#plog-goal-custom-input');
+      const raw = Math.round(Number(inp?.value));
+      if (!Number.isFinite(raw)) return;
+      const clamped = Math.max(MIN_GOAL_MIN, Math.min(MAX_GOAL_MIN, raw));
+      log.goalMinutes = clamped;
+      customGoalOpen = false;
+      saveLogState(log);
+      renderModal();
     });
     modalEl.querySelectorAll('[data-plog-scope]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -436,6 +477,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   function closeModal() {
     if (!modalOpen) return;
     modalOpen = false;
+    customGoalOpen = false;
     modalEl?.classList.remove('is-open');
     document.removeEventListener('keydown', handleKeydown);
   }
