@@ -9,10 +9,11 @@
  */
 
 const PRACTICE_LOG_KEY = 'fretflow_practice_log_v1';
-const TRACKED_TABS = ['fretboard', 'practice', 'tuner', 'metronome', 'games'];
-const GOAL_OPTIONS = [10, 15, 30, 45];
+const TRACKED_TABS = ['fretboard', 'practice', 'metronome', 'games', 'tuner'];
+const GOAL_OPTIONS = [10, 30, 60];
+const DEFAULT_GOAL_MIN = 10;
 const MIN_GOAL_MIN = 1;
-const MAX_GOAL_MIN = 240;
+const MAX_GOAL_MIN = 480;
 const IDLE_WINDOW_MS = 60_000;
 const RETENTION_DAYS = 90;
 
@@ -29,7 +30,7 @@ export function localDateKey(date = new Date()) {
 
 function loadLogState() {
   const fallback = {
-    goalMinutes: 15,
+    goalMinutes: DEFAULT_GOAL_MIN,
     totalSeconds: 0,
     totalByTab: emptyTabMap(),
     days: {},
@@ -40,7 +41,7 @@ function loadLogState() {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return fallback;
     const rawGoal = Math.round(Number(parsed.goalMinutes));
-    const goal = Number.isFinite(rawGoal) && rawGoal >= MIN_GOAL_MIN && rawGoal <= MAX_GOAL_MIN ? rawGoal : 15;
+    const goal = Number.isFinite(rawGoal) && rawGoal >= MIN_GOAL_MIN && rawGoal <= MAX_GOAL_MIN ? rawGoal : DEFAULT_GOAL_MIN;
     const totalSeconds = Math.max(0, Math.floor(Number(parsed.totalSeconds) || 0));
     const totalByTab = emptyTabMap();
     if (parsed.totalByTab && typeof parsed.totalByTab === 'object') {
@@ -347,15 +348,29 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
               <div class="plog-bars">
                 ${week
                   .map((d) => {
-                    const hPct = d.sec > 0 ? Math.max(6, Math.round((d.sec / maxDaySec) * 100)) : 0;
+                    const hPct = d.sec > 0 ? Math.max(8, Math.round((d.sec / maxDaySec) * 100)) : 0;
                     const hit = d.sec >= goalSec;
                     const dayLbl = d.isToday ? t.todayShort : t.weekdays[d.weekdayIdx];
-                    const valLbl = d.sec > 0 ? formatCompactDuration(d.sec) : '';
+                    const valLbl = d.sec > 0 ? `${hit ? '✓' : ''}${formatCompactDuration(d.sec)}` : '';
+                    const segs =
+                      d.sec > 0
+                        ? TRACKED_TABS.filter((tk) => (d.byTab[tk] || 0) > 0)
+                            .map((tk) => {
+                              const s = d.byTab[tk];
+                              const lbl = fullT.tabs[tk] || tk;
+                              return `<span class="plog-bar-seg is-tab-${tk}" style="flex:${s} 0 0" title="${lbl}: ${formatTotalDuration(s, lang)}"></span>`;
+                            })
+                            .join('')
+                        : '';
                     return `
                       <div class="plog-bar-col ${d.isToday ? 'is-today' : ''}">
-                        <span class="plog-bar-val">${valLbl}</span>
+                        <span class="plog-bar-val ${hit ? 'is-met' : ''}">${valLbl}</span>
                         <div class="plog-bar-slot">
-                          <div class="plog-bar-fill ${hit ? 'is-met' : ''} ${d.sec === 0 ? 'is-empty' : ''}" style="height:${d.sec > 0 ? `${hPct}%` : '4px'}"></div>
+                          ${
+                            d.sec > 0
+                              ? `<div class="plog-bar-stack" style="height:${hPct}%">${segs || `<span class="plog-bar-seg is-tab-fretboard" style="flex:1 0 0"></span>`}</div>`
+                              : `<div class="plog-bar-stack is-empty"></div>`
+                          }
                         </div>
                         <span class="plog-bar-day">${dayLbl}</span>
                       </div>
@@ -385,7 +400,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
                         return `
                           <div class="plog-mod-row">
                             <div class="plog-mod-meta">
-                              <span class="plog-mod-name">${r.label}</span>
+                              <span class="plog-mod-name"><span class="plog-mod-dot is-tab-${r.id}" aria-hidden="true"></span>${r.label}</span>
                               <span class="plog-mod-val">${formatTotalDuration(r.sec, lang)} <small>(${exactPct}%)</small></span>
                             </div>
                             <div class="plog-mod-track">

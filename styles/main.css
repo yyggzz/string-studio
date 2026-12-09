@@ -6253,6 +6253,10 @@ button.streak-badge:active {
   white-space: nowrap;
 }
 
+.plog-bar-val.is-met {
+  color: var(--ok);
+}
+
 .plog-bar-slot {
   width: 100%;
   max-width: 28px;
@@ -6262,20 +6266,25 @@ button.streak-badge:active {
   justify-content: center;
 }
 
-.plog-bar-fill {
+.plog-bar-stack {
   width: 100%;
   border-radius: 6px 6px 3px 3px;
-  background: var(--accent);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column-reverse;
   transition: height 0.25s ease;
 }
 
-.plog-bar-fill.is-met {
-  background: var(--ok);
-}
-
-.plog-bar-fill.is-empty {
+.plog-bar-stack.is-empty {
+  height: 4px;
   background: var(--border);
   border-radius: 3px;
+}
+
+.plog-bar-seg {
+  display: block;
+  width: 100%;
+  min-height: 2px;
 }
 
 .plog-bar-day {
@@ -6342,8 +6351,18 @@ button.streak-badge:active {
 }
 
 .plog-mod-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 700;
   color: var(--fg);
+}
+
+.plog-mod-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .plog-mod-val {
@@ -6367,23 +6386,27 @@ button.streak-badge:active {
 .plog-mod-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
 }
 
-.plog-mod-fill.is-tab-practice {
-  background: #d97706;
+/* Harmonious muted acoustic palette shared by 7-day stacked bars, dots & module breakdown */
+.is-tab-fretboard {
+  background: #c26736;
 }
 
-.plog-mod-fill.is-tab-metronome {
-  background: #2563eb;
+.is-tab-practice {
+  background: #d9923b;
 }
 
-.plog-mod-fill.is-tab-games {
-  background: #2d8a57;
+.is-tab-metronome {
+  background: #5b82b8;
 }
 
-.plog-mod-fill.is-tab-tuner {
-  background: #7c3aed;
+.is-tab-games {
+  background: #48966b;
+}
+
+.is-tab-tuner {
+  background: #8d6db8;
 }
 
 .plog-empty-note {
@@ -6417,6 +6440,11 @@ button.streak-badge:active {
 
   .plog-hero-time {
     font-size: 23px;
+  }
+
+  .plog-goal-pill {
+    padding: 3px 8px;
+    font-size: 11px;
   }
 
   .plog-stat-val {
