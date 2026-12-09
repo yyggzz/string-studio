@@ -9,7 +9,7 @@
  */
 
 const PRACTICE_LOG_KEY = 'fretflow_practice_log_v1';
-const TRACKED_TABS = ['fretboard', 'practice', 'metronome', 'games', 'tuner'];
+const TRACKED_TABS = ['fretboard', 'metronome', 'practice', 'tuner', 'games'];
 const GOAL_OPTIONS = [10, 30, 60];
 const DEFAULT_GOAL_MIN = 10;
 const MIN_GOAL_MIN = 1;

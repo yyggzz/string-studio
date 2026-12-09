@@ -21,6 +21,9 @@ export const I18N = {
     themeToLight: '切换浅色模式',
     themeDarkShort: '深色模式',
     themeLightShort: '浅色模式',
+    themeLabel: '外观模式',
+    themeLight: '浅色',
+    themeDark: '深色',
     streakUnit: '天连续练习',
     xpUnit: '经验值',
     tabs: {
@@ -393,6 +396,9 @@ export const I18N = {
     themeToLight: 'Switch to Light Mode',
     themeDarkShort: 'Dark Mode',
     themeLightShort: 'Light Mode',
+    themeLabel: 'Theme',
+    themeLight: 'Light',
+    themeDark: 'Dark',
     streakUnit: 'day streak',
     xpUnit: 'XP',
     tabs: {

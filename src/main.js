@@ -427,20 +427,25 @@ export function initStudio(mountEl) {
       deskBtn.title = label;
       deskBtn.setAttribute('aria-label', label);
     }
-    const mobBtn = mountEl.querySelector('#btn-mobile-theme');
-    if (mobBtn) {
-      mobBtn.innerHTML = `${themeIconSvg(isDark)} <span>${isDark ? t.themeLightShort : t.themeDarkShort}</span>`;
-      mobBtn.title = label;
-      mobBtn.setAttribute('aria-label', label);
-    }
+    mountEl.querySelectorAll('[data-set-theme]').forEach((btn) => {
+      const active = (btn.dataset.setTheme === 'dark') === isDark;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function setTheme(nextTheme) {
+    if (nextTheme !== 'light' && nextTheme !== 'dark') return;
+    if (resolveEffectiveTheme(state.theme) === nextTheme && state.theme === nextTheme) return;
+    state.theme = nextTheme;
+    applyTheme(state.theme);
+    savePrefs(state);
+    syncThemeUI();
   }
 
   function toggleTheme() {
     const currentlyDark = resolveEffectiveTheme(state.theme) === 'dark';
-    state.theme = currentlyDark ? 'light' : 'dark';
-    applyTheme(state.theme);
-    savePrefs(state);
-    syncThemeUI();
+    setTheme(currentlyDark ? 'light' : 'dark');
   }
 
   function renderShell() {
@@ -531,9 +536,13 @@ export function initStudio(mountEl) {
                 <span class="mobile-popover-log-arrow" aria-hidden="true">›</span>
               </span>
             </button>
-            <button type="button" class="mobile-theme-btn" id="btn-mobile-theme" title="${themeLabel}" aria-label="${themeLabel}">
-              ${themeIconSvg(isDark)} <span>${isDark ? t.themeLightShort : t.themeDarkShort}</span>
-            </button>
+            <div class="mobile-theme-row">
+              <span class="mobile-theme-label">${t.themeLabel}</span>
+              <div class="mobile-theme-seg" role="group" aria-label="${t.themeLabel}">
+                <button type="button" class="mobile-theme-opt ${!isDark ? 'is-active' : ''}" data-set-theme="light" aria-pressed="${!isDark}">${themeIconSvg(true)}<span>${t.themeLight}</span></button>
+                <button type="button" class="mobile-theme-opt ${isDark ? 'is-active' : ''}" data-set-theme="dark" aria-pressed="${isDark}">${themeIconSvg(false)}<span>${t.themeDark}</span></button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -669,7 +678,11 @@ export function initStudio(mountEl) {
     });
 
     mountEl.querySelector('#btn-theme-toggle')?.addEventListener('click', toggleTheme);
-    mountEl.querySelector('#btn-mobile-theme')?.addEventListener('click', toggleTheme);
+    mountEl.querySelectorAll('[data-set-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setTheme(btn.dataset.setTheme);
+      });
+    });
 
     mountEl.querySelector('#btn-lang-toggle')?.addEventListener('click', () => {
       stopAllActive();
