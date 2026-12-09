@@ -271,6 +271,7 @@ export function createPracticeTrainer(app) {
       clearInterval(timerId);
       timerId = null;
     }
+    app.syncWakeLock?.();
     if (rootEl) {
       updatePlaybackUI();
     }
@@ -287,6 +288,7 @@ export function createPracticeTrainer(app) {
     currentSlot = 0;
     currentBarIdx = 0;
     barsCompleted = 0;
+    app.syncWakeLock?.();
     updatePlaybackUI();
 
     const beginScheduler = () => {

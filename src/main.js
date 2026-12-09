@@ -178,6 +178,14 @@ function speakerIconSvg(muted) {
   </svg>`;
 }
 
+function menuIconSvg() {
+  return `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true">
+    <line x1="3.5" y1="5.5" x2="16.5" y2="5.5"></line>
+    <line x1="3.5" y1="10" x2="16.5" y2="10"></line>
+    <line x1="3.5" y1="14.5" x2="16.5" y2="14.5"></line>
+  </svg>`;
+}
+
 export function initStudio(mountEl) {
   const isDev = isDevEnvironment();
   const visibleTabs = ['fretboard', 'practice', 'tuner', 'metronome', 'games'];
@@ -205,6 +213,8 @@ export function initStudio(mountEl) {
   synth.setVolume(state.volume);
 
   let practiceLog = null;
+  let wakeLockSentinel = null;
+  let wakeLockPending = false;
 
   function syncStreakProgress() {
     const today = todayKey();
@@ -219,12 +229,48 @@ export function initStudio(mountEl) {
     return false;
   }
 
+  let views = null;
+
+  function isAnyContinuousToolActive() {
+    if (!views) return false;
+    return Boolean(views.metronome.isActive?.() || views.practice.isActive?.() || views.tuner.isActive?.());
+  }
+
+  async function syncWakeLock() {
+    if (typeof navigator === 'undefined' || !navigator.wakeLock?.request) return;
+    const shouldHold = !document.hidden && isAnyContinuousToolActive();
+    if (shouldHold) {
+      if (wakeLockSentinel || wakeLockPending) return;
+      wakeLockPending = true;
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        if (document.hidden || !isAnyContinuousToolActive()) {
+          sentinel.release().catch(() => {});
+        } else {
+          wakeLockSentinel = sentinel;
+          sentinel.addEventListener('release', () => {
+            if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+          });
+        }
+      } catch {
+        // Ignore if battery saver / browser policy blocks Wake Lock
+      } finally {
+        wakeLockPending = false;
+      }
+    } else if (wakeLockSentinel) {
+      const sentinel = wakeLockSentinel;
+      wakeLockSentinel = null;
+      sentinel.release().catch(() => {});
+    }
+  }
+
   const app = {
     state,
     synth,
     t() {
       return I18N[state.lang] || I18N.zh;
     },
+    syncWakeLock,
     touchStreak() {
       if (!syncStreakProgress()) return;
       saveProgress(state.progress);
@@ -246,7 +292,7 @@ export function initStudio(mountEl) {
     },
   };
 
-  const views = {
+  views = {
     fretboard: createFretboardView(app),
     practice: createPracticeTrainer(app),
     games: createMiniGames(app),
@@ -283,6 +329,7 @@ export function initStudio(mountEl) {
 
   function stopAllActive() {
     Object.values(views).forEach((v) => v.stop && v.stop());
+    syncWakeLock();
   }
 
   function syncVolumeUI() {
@@ -307,7 +354,6 @@ export function initStudio(mountEl) {
 
     const mobileTrigger = mountEl.querySelector('#btn-mobile-audio');
     if (mobileTrigger) {
-      mobileTrigger.innerHTML = speakerIconSvg(muted);
       mobileTrigger.classList.toggle('is-muted', muted);
     }
   }
@@ -453,7 +499,8 @@ export function initStudio(mountEl) {
             </button>
 
             <button type="button" class="mobile-tools-btn ${isMuted ? 'is-muted' : ''}" id="btn-mobile-audio" aria-label="${t.audioPanel}" title="${t.audioPanel}" aria-expanded="false" aria-controls="mobile-audio-popover">
-              ${speakerIconSvg(isMuted)}
+              ${menuIconSvg()}
+              <span class="mobile-mute-dot" aria-hidden="true"></span>
             </button>
 
             <button type="button" class="theme-btn" id="btn-theme-toggle" title="${themeLabel}" aria-label="${themeLabel}">
@@ -752,9 +799,20 @@ export function initStudio(mountEl) {
   };
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) recoverAudioContext();
+    syncWakeLock();
   });
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) recoverAudioContext();
+    if (e.persisted) {
+      recoverAudioContext();
+      syncWakeLock();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (wakeLockSentinel) {
+      const sentinel = wakeLockSentinel;
+      wakeLockSentinel = null;
+      sentinel.release().catch(() => {});
+    }
   });
 
   renderShell();

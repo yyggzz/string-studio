@@ -127,6 +127,7 @@ export function createTunerView(app) {
 
   function stop() {
     micActive = false;
+    app.syncWakeLock?.();
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -242,6 +243,7 @@ export function createTunerView(app) {
       silentGain.connect(micCtx.destination);
 
       micActive = true;
+      app.syncWakeLock?.();
       resetTrackingState();
       lastTickTime = performance.now();
       if (rootEl) {

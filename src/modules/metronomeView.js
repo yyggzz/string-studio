@@ -82,6 +82,7 @@ export function createMetronomeView(app) {
       clearInterval(timerId);
       timerId = null;
     }
+    app.syncWakeLock?.();
     if (rootEl) {
       updateRunningUI();
     }
@@ -96,6 +97,7 @@ export function createMetronomeView(app) {
     isRunning = true;
     currentBeat = 0;
     currentSub = 0;
+    app.syncWakeLock?.();
     updateRunningUI();
 
     const beginScheduler = () => {

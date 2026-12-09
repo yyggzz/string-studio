@@ -285,6 +285,7 @@ input {
 
 .mobile-tools-btn {
   display: none;
+  position: relative;
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -293,7 +294,7 @@ input {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--fg-muted);
+  color: var(--fg);
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -305,8 +306,21 @@ input {
   color: var(--accent);
 }
 
-.mobile-tools-btn.is-muted {
-  color: var(--danger);
+.mobile-mute-dot {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d9534f;
+  box-shadow: 0 0 0 1.5px var(--surface);
+  pointer-events: none;
+}
+
+.mobile-tools-btn.is-muted .mobile-mute-dot {
+  display: block;
 }
 
 .mobile-audio-popover {
