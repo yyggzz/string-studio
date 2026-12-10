@@ -376,7 +376,7 @@ export function evaluateBadges({
     },
     {
       id: 'fret_find_50',
-      image: './assets/badges/fret_find_50.webp?v=2',
+      image: './assets/badges/fret_find_50.webp?v=3',
       unlocked: fretFindCorrect >= 100,
       progress: { cur: Math.min(100, fretFindCorrect), target: 100, unit: 'notes' },
     },
