@@ -330,6 +330,7 @@ export function initStudio(mountEl) {
       state.wood = woodId;
       applyWood(woodId);
       savePrefs(state);
+      practiceLog?.recordWoodUsed?.(woodId);
       return true;
     },
     touchStreak() {

@@ -44,10 +44,14 @@ function emptyTabMap() {
 function emptyMilestones() {
   return {
     bestStreak: 0,
+    maxDaySeconds: 0,
     instruments: { guitar: false, ukulele: false },
+    woodsUsed: [DEFAULT_WOOD_ID],
     nightPractice: false,
     morningPractice: false,
+    lunchPractice: false,
     weekendJam: false,
+    fullWeekGoal: false,
   };
 }
 
@@ -58,15 +62,28 @@ export function localDateKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-function readBestGameStreak() {
+function readGameBadgeStats() {
   try {
     const raw = localStorage.getItem(GAME_STATS_KEY);
-    if (!raw) return 0;
+    if (!raw) return { bestStreak: 0, noteEarCorrect: 0 };
     const parsed = JSON.parse(raw);
-    return Math.max(0, Math.floor(Number(parsed?.bestStreak) || 0));
+    return {
+      bestStreak: Math.max(0, Math.floor(Number(parsed?.bestStreak) || 0)),
+      noteEarCorrect: Math.max(0, Math.floor(Number(parsed?.noteEarCorrect) || 0)),
+    };
   } catch {
-    return 0;
+    return { bestStreak: 0, noteEarCorrect: 0 };
   }
+}
+
+function computeMaxDaySeconds(days) {
+  let maxSec = 0;
+  if (!days || typeof days !== 'object') return 0;
+  for (const v of Object.values(days)) {
+    const s = Math.max(0, Math.floor(Number(v?.sec) || 0));
+    if (s > maxSec) maxSec = s;
+  }
+  return maxSec;
 }
 
 function hasWeekendPair(days) {
@@ -82,6 +99,32 @@ function hasWeekendPair(days) {
       const sunKey = localDateKey(sun);
       if ((days[sunKey]?.sec || 0) > 0) return true;
     }
+  }
+  return false;
+}
+
+function hasFullWeekGoal(days, goalSec) {
+  if (!days || typeof days !== 'object' || goalSec <= 0) return false;
+  const metKeys = Object.entries(days)
+    .filter(([, v]) => (v?.sec || 0) >= goalSec)
+    .map(([k]) => k)
+    .sort();
+  if (metKeys.length < 7) return false;
+  const metSet = new Set(metKeys);
+  for (const k of metKeys) {
+    const parts = k.split('-').map(Number);
+    if (parts.length !== 3) continue;
+    const start = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+    let ok = true;
+    for (let i = 1; i < 7; i++) {
+      const next = new Date(start);
+      next.setDate(start.getDate() + i);
+      if (!metSet.has(localDateKey(next))) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
   }
   return false;
 }
@@ -132,15 +175,22 @@ function loadLogState() {
         ? parsed.lastGoalBonusDate
         : '';
     const rawM = parsed.milestones && typeof parsed.milestones === 'object' ? parsed.milestones : {};
+    const validWoodIds = new Set(WOOD_SKINS.map((w) => w.id));
+    const rawWoods = Array.isArray(rawM.woodsUsed) ? rawM.woodsUsed.filter((id) => validWoodIds.has(id)) : [];
+    const woodsUsed = [...new Set([DEFAULT_WOOD_ID, ...rawWoods])];
     const milestones = {
       bestStreak: Math.max(0, Math.floor(Number(rawM.bestStreak) || 0)),
+      maxDaySeconds: Math.max(Math.floor(Number(rawM.maxDaySeconds) || 0), computeMaxDaySeconds(days)),
       instruments: {
         guitar: Boolean(rawM.instruments?.guitar),
         ukulele: Boolean(rawM.instruments?.ukulele),
       },
+      woodsUsed,
       nightPractice: Boolean(rawM.nightPractice),
       morningPractice: Boolean(rawM.morningPractice),
+      lunchPractice: Boolean(rawM.lunchPractice),
       weekendJam: Boolean(rawM.weekendJam) || hasWeekendPair(days),
+      fullWeekGoal: Boolean(rawM.fullWeekGoal) || hasFullWeekGoal(days, goal * 60),
     };
     return { goalMinutes: goal, totalSeconds, totalByTab, days, goalMetCount, lastGoalBonusDate, milestones };
   } catch {
@@ -325,12 +375,16 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       app.recordPractice?.(minsEarned * XP_PER_ACTIVE_MIN);
     }
 
-    // Record instrument & time-of-day milestones
+    // Record instrument, daily peak, and time-of-day milestones
     const inst = app.state.instrument === 'ukulele' ? 'ukulele' : 'guitar';
     log.milestones.instruments[inst] = true;
+    if (log.days[today].sec > (log.milestones.maxDaySeconds || 0)) {
+      log.milestones.maxDaySeconds = log.days[today].sec;
+    }
     const hour = nowDate.getHours();
     if (hour >= 22 || hour < 5) log.milestones.nightPractice = true;
     if (hour >= 5 && hour < 8) log.milestones.morningPractice = true;
+    if (hour >= 12 && hour < 14) log.milestones.lunchPractice = true;
     if (!log.milestones.weekendJam && (nowDate.getDay() === 0 || nowDate.getDay() === 6) && hasWeekendPair(log.days)) {
       log.milestones.weekendJam = true;
     }
@@ -346,6 +400,9 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     if (log.days[today].sec >= log.goalMinutes * 60 && log.lastGoalBonusDate !== today) {
       log.lastGoalBonusDate = today;
       log.goalMetCount = (log.goalMetCount || 0) + 1;
+      if (!log.milestones.fullWeekGoal && hasFullWeekGoal(log.days, log.goalMinutes * 60)) {
+        log.milestones.fullWeekGoal = true;
+      }
       saveLogState(log);
       dirtySeconds = 0;
       app.recordPractice?.(DAILY_GOAL_BONUS_XP);
@@ -426,19 +483,28 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       const goalMetDays = Math.max(log.goalMetCount || 0, metDaysInLog);
       const customChordCount =
         loadSavedCustomChords('guitar').length + loadSavedCustomChords('ukulele').length;
+      const gameStats = readGameBadgeStats();
+      const woodsUsedSet = new Set(log.milestones?.woodsUsed || [DEFAULT_WOOD_ID]);
+      if (currentWood) woodsUsedSet.add(currentWood);
+      const maxDaySeconds = Math.max(log.milestones?.maxDaySeconds || 0, computeMaxDaySeconds(log.days));
       const badges = evaluateBadges({
         xp,
         streakDays: app.state.progress.streakDays || 0,
         bestStreak: log.milestones?.bestStreak || 0,
         totalSeconds: log.totalSeconds || 0,
+        maxDaySeconds,
         totalByTab: log.totalByTab || {},
         goalMetDays,
         instruments: log.milestones?.instruments || {},
-        bestGameStreak: readBestGameStreak(),
+        bestGameStreak: gameStats.bestStreak,
+        noteEarCorrect: gameStats.noteEarCorrect,
         customChordCount,
+        woodsUsedCount: woodsUsedSet.size,
         nightPractice: log.milestones?.nightPractice,
         morningPractice: log.milestones?.morningPractice,
+        lunchPractice: log.milestones?.lunchPractice,
         weekendJam: log.milestones?.weekendJam || hasWeekendPair(log.days),
+        fullWeekGoal: log.milestones?.fullWeekGoal || hasFullWeekGoal(log.days, log.goalMinutes * 60),
       });
       const earnedBadgeCount = badges.filter((b) => b.unlocked).length;
 
@@ -986,8 +1052,20 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   });
   window.addEventListener('pagehide', flushSave);
 
+  function recordWoodUsed(woodId) {
+    if (!woodId) return;
+    if (!Array.isArray(log.milestones.woodsUsed)) {
+      log.milestones.woodsUsed = [DEFAULT_WOOD_ID];
+    }
+    if (!log.milestones.woodsUsed.includes(woodId)) {
+      log.milestones.woodsUsed.push(woodId);
+      saveLogState(log);
+    }
+  }
+
   return {
     markInteraction,
+    recordWoodUsed,
     openModal,
     closeModal,
     isOpen() {

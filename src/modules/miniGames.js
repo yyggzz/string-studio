@@ -449,13 +449,14 @@ function loadGameStats() {
       return {
         currentStreak: Number(parsed.currentStreak) || 0,
         bestStreak: Number(parsed.bestStreak) || 0,
+        noteEarCorrect: Math.max(0, Math.floor(Number(parsed.noteEarCorrect) || 0)),
         bestByMode: parsed.bestByMode && typeof parsed.bestByMode === 'object' ? parsed.bestByMode : {},
       };
     }
     const legacyBest = Number(localStorage.getItem(LEGACY_STATS_KEY) || 0);
-    return { currentStreak: 0, bestStreak: legacyBest, bestByMode: {} };
+    return { currentStreak: 0, bestStreak: legacyBest, noteEarCorrect: 0, bestByMode: {} };
   } catch {
-    return { currentStreak: 0, bestStreak: 0, bestByMode: {} };
+    return { currentStreak: 0, bestStreak: 0, noteEarCorrect: 0, bestByMode: {} };
   }
 }
 
@@ -1087,6 +1088,9 @@ export function createMiniGames(app) {
       stats.currentStreak += 1;
       if (stats.currentStreak > stats.bestStreak) {
         stats.bestStreak = stats.currentStreak;
+      }
+      if (mode === 'noteEar') {
+        stats.noteEarCorrect = (stats.noteEarCorrect || 0) + 1;
       }
       saveGameStats(stats);
       app.recordPractice(1);
