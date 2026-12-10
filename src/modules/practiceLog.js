@@ -1005,9 +1005,15 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     }
   }
 
-  function openModal() {
+  function openModal(initialTab = 'log') {
     lastInteractionAt = 0;
     flushSave();
+    activeModalTab = initialTab === 'rewards' ? 'rewards' : 'log';
+    woodPage = 0;
+    badgePage = 0;
+    previewBadgeId = null;
+    previewWoodId = null;
+    customGoalOpen = false;
     if (!modalEl) {
       modalEl = document.createElement('div');
       modalEl.id = 'practice-log-modal';

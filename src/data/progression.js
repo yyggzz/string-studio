@@ -11,22 +11,22 @@ export const BADGES_PER_PAGE = 12;
 
 export const RANKS = [
   { id: 'r1', level: 1, minXp: 0, icon: '🌱' },
-  { id: 'r2', level: 2, minXp: 200, icon: '🎵' },
-  { id: 'r3', level: 3, minXp: 800, icon: '🎸' },
-  { id: 'r4', level: 4, minXp: 2000, icon: '🥁' },
-  { id: 'r5', level: 5, minXp: 4500, icon: '🧭' },
-  { id: 'r6', level: 6, minXp: 9000, icon: '✨' },
-  { id: 'r7', level: 7, minXp: 18000, icon: '🏆' },
+  { id: 'r2', level: 2, minXp: 400, icon: '🎵' },
+  { id: 'r3', level: 3, minXp: 1800, icon: '🎸' },
+  { id: 'r4', level: 4, minXp: 5000, icon: '🥁' },
+  { id: 'r5', level: 5, minXp: 12000, icon: '🧭' },
+  { id: 'r6', level: 6, minXp: 25000, icon: '✨' },
+  { id: 'r7', level: 7, minXp: 45000, icon: '🏆' },
 ];
 
 export const WOOD_PAGE_KEYS = ['solid', 'classicWood', 'exoticWood'];
 export const BADGE_PAGE_KEYS = ['habits', 'craft', 'extras'];
 
 /**
- * 9 Fretboard Finishes (3 pages x 3 items), all XP-unlocked:
- * - Page 1: Minimal Solid (Original Classic Brown, Midnight Slate, Studio Pine)
+ * 9 Fretboard Finishes (3 pages x 3 items), all XP-unlocked (30-min/day ~3+ month curve):
+ * - Page 1: Minimal Solid (Classic Brown, Midnight Slate, Studio Pine)
  * - Page 2: Classic Wood Grain (Indian Rosewood, Vintage Walnut, Red Mahogany)
- * - Page 3: Exotic Wood Grain (Jet Ebony, Hawaiian Koa, Flame Maple)
+ * - Page 3: Exotic Wood Grain (Flame Maple, Jet Ebony, Hawaiian Koa)
  */
 export const WOOD_SKINS = [
   {
@@ -40,7 +40,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'midnight',
-    minXp: 150,
+    minXp: 300,
     texture: null,
     swatchBg: '#232d3b',
     inlayColor: '#dce3ec',
@@ -49,7 +49,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'pine',
-    minXp: 400,
+    minXp: 1000,
     texture: null,
     swatchBg: '#1f352e',
     inlayColor: '#e4dac4',
@@ -58,7 +58,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'rosewood',
-    minXp: 900,
+    minXp: 2500,
     texture: './assets/woods/rosewood.webp',
     swatchBg: 'linear-gradient(135deg, #4b3326 0%, #362319 52%, #473023 100%)',
     inlayColor: '#d9cbb8',
@@ -67,7 +67,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'walnut',
-    minXp: 1800,
+    minXp: 5500,
     texture: './assets/woods/walnut.webp',
     swatchBg: 'linear-gradient(135deg, #6d492e 0%, #523520 50%, #684429 100%)',
     inlayColor: '#f3e5cf',
@@ -76,7 +76,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'mahogany',
-    minXp: 3200,
+    minXp: 10000,
     texture: './assets/woods/mahogany.webp',
     swatchBg: 'linear-gradient(135deg, #6d2e24 0%, #512018 52%, #682b21 100%)',
     inlayColor: '#f5e4d6',
@@ -85,7 +85,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'maple',
-    minXp: 5500,
+    minXp: 18000,
     texture: './assets/woods/maple.webp',
     swatchBg: 'linear-gradient(135deg, #e3c693 0%, #cfa96e 52%, #dfc08b 100%)',
     inlayColor: '#3a2818',
@@ -94,7 +94,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'ebony',
-    minXp: 9000,
+    minXp: 28000,
     texture: './assets/woods/ebony.webp',
     swatchBg: 'linear-gradient(135deg, #2b292e 0%, #19181b 55%, #27252a 100%)',
     inlayColor: '#f3f0e8',
@@ -103,7 +103,7 @@ export const WOOD_SKINS = [
   },
   {
     id: 'koa',
-    minXp: 15000,
+    minXp: 40000,
     texture: './assets/woods/koa.webp',
     swatchBg: 'linear-gradient(135deg, #965c2c 0%, #73421d 48%, #8f5729 100%)',
     inlayColor: '#fbf1dc',
@@ -422,14 +422,14 @@ export function evaluateBadges({
     {
       id: 'xp_5k',
       image: './assets/badges/xp_5k.webp',
-      unlocked: xp >= 2000,
-      progress: { cur: Math.min(2000, Math.floor(xp)), target: 2000, unit: 'xp' },
+      unlocked: xp >= 5000,
+      progress: { cur: Math.min(5000, Math.floor(xp)), target: 5000, unit: 'xp' },
     },
     {
       id: 'xp_25k',
       image: './assets/badges/xp_25k.webp',
-      unlocked: xp >= 10000,
-      progress: { cur: Math.min(10000, Math.floor(xp)), target: 10000, unit: 'xp' },
+      unlocked: xp >= 25000,
+      progress: { cur: Math.min(25000, Math.floor(xp)), target: 25000, unit: 'xp' },
     },
   ];
 }

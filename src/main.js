@@ -14,6 +14,7 @@ import { createMetronomeView } from './modules/metronomeView.js';
 import { createPracticeLog } from './modules/practiceLog.js';
 import {
   DEFAULT_WOOD_ID,
+  getRankInfo,
   getSoundboardTextureUrl,
   getWoodTextureUrl,
   isWoodUnlocked,
@@ -351,6 +352,10 @@ export function initStudio(mountEl) {
         mountEl.querySelectorAll('#hdr-streak-val, #mob-streak-val').forEach((el) => {
           el.textContent = String(state.progress.streakDays);
         });
+        const mobLvEl = mountEl.querySelector('#mob-lv-val');
+        if (mobLvEl) {
+          mobLvEl.textContent = `${app.t().practiceLog.rewards.rankPrefix}${getRankInfo(state.progress.xp).current.level}`;
+        }
       }
       practiceLog?.markInteraction();
     },
@@ -602,6 +607,13 @@ export function initStudio(mountEl) {
                 <span class="mobile-popover-stat">⭐ <strong id="mob-xp-val">${state.progress.xp}</strong></span>
               </span>
             </button>
+            <button type="button" class="mobile-popover-rewards-btn" id="btn-mobile-rewards" title="${t.practiceLog.rewards.title}">
+              <span class="mobile-popover-log-left">🏆 ${t.practiceLog.tabRewards}</span>
+              <span class="mobile-popover-rewards-right">
+                <span class="mobile-popover-lv-tag" id="mob-lv-val">${t.practiceLog.rewards.rankPrefix}${getRankInfo(state.progress.xp).current.level}</span>
+                <span class="mobile-popover-log-arrow" aria-hidden="true">›</span>
+              </span>
+            </button>
             <div class="mobile-theme-row">
               <span class="mobile-theme-label">${t.themeLabel}</span>
               <div class="mobile-theme-seg" role="group" aria-label="${t.themeLabel}">
@@ -740,7 +752,12 @@ export function initStudio(mountEl) {
 
     mountEl.querySelector('#btn-mobile-practice-log')?.addEventListener('click', () => {
       setMobilePopover(false);
-      practiceLog.openModal();
+      practiceLog.openModal('log');
+    });
+
+    mountEl.querySelector('#btn-mobile-rewards')?.addEventListener('click', () => {
+      setMobilePopover(false);
+      practiceLog.openModal('rewards');
     });
 
     mountEl.querySelector('#btn-theme-toggle')?.addEventListener('click', toggleTheme);
