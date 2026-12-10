@@ -162,9 +162,9 @@
   --nut-bg: #f4ead9;
   --fret-wire: #b8a99a;
   --string-color: #e5d8c5;
-  --body-bg: #ecdac0;
-  --body-border: #cbb08c;
-  --rosette-ring: #8f4f32;
+  --body-bg: #f2e1c7;
+  --body-border: #d3b892;
+  --rosette-ring: #925234;
   --soundhole-bg: #281912;
 }
 
@@ -174,9 +174,9 @@
   --nut-bg: #f4ead9;
   --fret-wire: #c1ae96;
   --string-color: #efe0c9;
-  --body-bg: #e1c49f;
-  --body-border: #bc9a70;
-  --rosette-ring: #7c5130;
+  --body-bg: #edd4b0;
+  --body-border: #c9a77c;
+  --rosette-ring: #855834;
   --soundhole-bg: #291a10;
 }
 
@@ -186,9 +186,9 @@
   --nut-bg: #f6ebe0;
   --fret-wire: #c4ada0;
   --string-color: #f0dfd2;
-  --body-bg: #e2b99f;
-  --body-border: #be8f72;
-  --rosette-ring: #8d3c2b;
+  --body-bg: #edc8ad;
+  --body-border: #ca9b7d;
+  --rosette-ring: #96412e;
   --soundhole-bg: #2a1410;
 }
 
@@ -198,9 +198,9 @@
   --nut-bg: #f4efe6;
   --fret-wire: #a39d96;
   --string-color: #e4dfd6;
-  --body-bg: #dad8d3;
-  --body-border: #b8b4ac;
-  --rosette-ring: #54514d;
+  --body-bg: #ebe3d6;
+  --body-border: #c7bdb0;
+  --rosette-ring: #5a544d;
   --soundhole-bg: #161518;
 }
 
@@ -210,9 +210,9 @@
   --nut-bg: #f8efde;
   --fret-wire: #ccb698;
   --string-color: #f4e6ce;
-  --body-bg: #e8c690;
-  --body-border: #c89f63;
-  --rosette-ring: #9c5b28;
+  --body-bg: #f2d4a4;
+  --body-border: #d3aa6d;
+  --rosette-ring: #a6622b;
   --soundhole-bg: #2c1a0d;
 }
 
@@ -222,9 +222,9 @@
   --nut-bg: #f6efe0;
   --fret-wire: #8c7a62;
   --string-color: #4f3e2d;
-  --body-bg: #f2e4c2;
-  --body-border: #d5bf90;
-  --rosette-ring: #b38848;
+  --body-bg: #f7e9c8;
+  --body-border: #ddc594;
+  --rosette-ring: #b88945;
   --soundhole-bg: #2d2113;
 }
 
@@ -6198,79 +6198,7 @@ button.streak-badge:active {
   transform: scale(0.98);
 }
 
-.mobile-popover-log-btn {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 5px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  color: var(--fg);
-  font-family: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  overflow: hidden;
-  transition: border-color 0.14s ease, background 0.14s ease;
-}
-
-.mobile-popover-log-btn:hover,
-.mobile-popover-log-btn:active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.mobile-popover-log-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.mobile-popover-log-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.mobile-popover-log-stats {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  row-gap: 3px;
-  column-gap: 6px;
-  font-size: 11.5px;
-  color: var(--fg-muted);
-  font-variant-numeric: tabular-nums;
-  min-width: 0;
-}
-
-.mobile-popover-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
-}
-
-.mobile-popover-log-stats strong {
-  color: var(--fg);
-  font-weight: 700;
-}
-
-.mobile-popover-log-arrow {
-  font-size: 15px;
-  line-height: 1;
-  color: var(--fg-muted);
-  flex-shrink: 0;
-}
-
+.mobile-popover-log-btn,
 .mobile-popover-rewards-btn {
   width: 100%;
   display: flex;
@@ -6286,13 +6214,32 @@ button.streak-badge:active {
   font-size: 12px;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 
+.mobile-popover-log-btn:hover,
+.mobile-popover-log-btn:active,
 .mobile-popover-rewards-btn:hover,
 .mobile-popover-rewards-btn:active {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.mobile-popover-log-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.mobile-popover-log-arrow {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--fg-muted);
+  flex-shrink: 0;
 }
 
 .mobile-popover-rewards-right {
@@ -6300,6 +6247,27 @@ button.streak-badge:active {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.mobile-popover-time-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.mobile-popover-time-tag strong {
+  color: var(--fg);
+  font-weight: 700;
 }
 
 .mobile-popover-lv-tag {
@@ -7023,12 +6991,12 @@ button.streak-badge:active {
 
 /* Subtle dark-mode tone balance on real wood grain textures & paired Sitka spruce soundboard */
 .fb-strum-wood-img {
-  opacity: 0.88;
+  opacity: 0.85;
   mix-blend-mode: multiply;
 }
 
 .fb-strum-wood-sheen {
-  opacity: 0.46;
+  opacity: 0.24;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -7036,7 +7004,7 @@ button.streak-badge:active {
     filter: brightness(0.84) contrast(1.04);
   }
   :root:not([data-theme='light']) .fb-strum-wood-img {
-    opacity: 0.52;
+    opacity: 0.42;
     mix-blend-mode: overlay;
   }
 }
@@ -7046,7 +7014,7 @@ button.streak-badge:active {
 }
 
 :root[data-theme='dark'] .fb-strum-wood-img {
-  opacity: 0.52;
+  opacity: 0.42;
   mix-blend-mode: overlay;
 }
 

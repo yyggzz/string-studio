@@ -112,7 +112,7 @@ export const WOOD_SKINS = [
   },
 ];
 
-export const SOUNDBOARD_TEXTURE_URL = './assets/woods/spruce_top.webp?v=2';
+export const SOUNDBOARD_TEXTURE_URL = './assets/woods/spruce_top.webp?v=3';
 
 const WOOD_MAP = new Map(WOOD_SKINS.map((w) => [w.id, w]));
 

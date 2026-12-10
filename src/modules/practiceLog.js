@@ -8,7 +8,7 @@
  * - Pure localStorage persistence (retains rolling 90-day daily breakdown + all-time totals).
  */
 
-import { CHORDS, loadSavedCustomChords } from '../data/musicData.js';
+import { loadSavedCustomChords } from '../data/musicData.js';
 import {
   BADGES_PER_PAGE,
   BADGE_PAGE_KEYS,
@@ -541,13 +541,12 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       const previewWoodInfo = previewWood ? rt.woods[previewWood.id] || { name: previewWood.id, note: '' } : null;
       const previewWoodUnlocked = previewWood ? isWoodUnlocked(previewWood.id, xp) : false;
       const previewWoodEquipped = previewWoodUnlocked && previewWood && currentWood === previewWood.id;
-      const previewChord = (CHORDS[app.state.instrument] || []).find((c) => c.id === 'C') || null;
       const previewWoodSvg = previewWood
         ? renderHorizontalFretboardSVG({
             instrumentId: app.state.instrument,
             lowG: app.state.lowG,
             fretsCount: 5,
-            activeChord: previewChord,
+            activeChord: null,
             clickable: false,
             showStrumZone: true,
             lang,

@@ -595,16 +595,10 @@ export function initStudio(mountEl) {
           </div>
           <div class="mobile-popover-footer">
             <button type="button" class="mobile-popover-log-btn" id="btn-mobile-practice-log" title="${t.practiceLog.openBtnTitle}">
-              <span class="mobile-popover-log-head">
-                <span class="mobile-popover-log-left">📊 ${t.practiceLog.mobileBtnLabel}</span>
+              <span class="mobile-popover-log-left">📊 ${t.practiceLog.mobileBtnLabel}</span>
+              <span class="mobile-popover-rewards-right">
+                <span class="mobile-popover-time-tag">⏱ <strong id="mob-time-val">${practiceLog.getTodayCompact()}</strong></span>
                 <span class="mobile-popover-log-arrow" aria-hidden="true">›</span>
-              </span>
-              <span class="mobile-popover-log-stats">
-                <span class="mobile-popover-stat">🔥 <strong id="mob-streak-val">${state.progress.streakDays}</strong></span>
-                <span class="badge-sep">·</span>
-                <span class="mobile-popover-stat">⏱ <strong id="mob-time-val">${practiceLog.getTodayCompact()}</strong></span>
-                <span class="badge-sep">·</span>
-                <span class="mobile-popover-stat">⭐ <strong id="mob-xp-val">${state.progress.xp}</strong></span>
               </span>
             </button>
             <button type="button" class="mobile-popover-rewards-btn" id="btn-mobile-rewards" title="${t.practiceLog.rewards.title}">
