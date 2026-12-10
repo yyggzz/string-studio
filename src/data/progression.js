@@ -234,7 +234,7 @@ export function evaluateBadges({
     },
     {
       id: 'streak_30',
-      image: './assets/badges/streak_30.webp?v=2',
+      image: './assets/badges/streak_30.webp?v=3',
       unlocked: peakStreak >= 30,
       progress: { cur: Math.min(30, peakStreak), target: 30, unit: 'days' },
     },
@@ -252,13 +252,13 @@ export function evaluateBadges({
     },
     {
       id: 'goal_30',
-      image: './assets/badges/goal_30.webp?v=2',
+      image: './assets/badges/goal_30.webp?v=3',
       unlocked: goalMetDays >= 30,
       progress: { cur: Math.min(30, goalMetDays), target: 30, unit: 'days' },
     },
     {
       id: 'hour_10',
-      image: './assets/badges/hour_10.webp',
+      image: './assets/badges/hour_10.webp?v=2',
       unlocked: totalSeconds >= 36000,
       progress: { cur: Math.min(10, totalHours), target: 10, unit: 'hours' },
     },
@@ -308,7 +308,7 @@ export function evaluateBadges({
     },
     {
       id: 'backing_master',
-      image: './assets/badges/backing_master.webp?v=2',
+      image: './assets/badges/backing_master.webp?v=3',
       unlocked: backingSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(backingSec / 3600)), target: 10, unit: 'hours' },
     },
@@ -326,13 +326,13 @@ export function evaluateBadges({
     },
     {
       id: 'chord_vault',
-      image: './assets/badges/chord_vault.webp',
+      image: './assets/badges/chord_vault.webp?v=2',
       unlocked: customChordCount >= 5,
       progress: { cur: Math.min(5, customChordCount), target: 5, unit: 'chords' },
     },
     {
       id: 'golden_ear',
-      image: './assets/badges/golden_ear.webp?v=3',
+      image: './assets/badges/golden_ear.webp?v=4',
       unlocked: gamesSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(gamesSec / 3600)), target: 10, unit: 'hours' },
     },
@@ -358,7 +358,7 @@ export function evaluateBadges({
     // Page 3 (12)
     {
       id: 'chord_ear_50',
-      image: './assets/badges/chord_ear_50.webp?v=2',
+      image: './assets/badges/chord_ear_50.webp?v=3',
       unlocked: chordEarCorrect >= 100,
       progress: { cur: Math.min(100, chordEarCorrect), target: 100, unit: 'notes' },
     },
@@ -370,7 +370,7 @@ export function evaluateBadges({
     },
     {
       id: 'chord_read_50',
-      image: './assets/badges/chord_read_50.webp',
+      image: './assets/badges/chord_read_50.webp?v=2',
       unlocked: chordReadCorrect >= 100,
       progress: { cur: Math.min(100, chordReadCorrect), target: 100, unit: 'notes' },
     },
@@ -418,7 +418,7 @@ export function evaluateBadges({
     },
     {
       id: 'xp_5k',
-      image: './assets/badges/xp_5k.webp',
+      image: './assets/badges/xp_5k.webp?v=2',
       unlocked: xp >= 5000,
       progress: { cur: Math.min(5000, Math.floor(xp)), target: 5000, unit: 'xp' },
     },
