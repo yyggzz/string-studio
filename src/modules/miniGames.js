@@ -450,6 +450,8 @@ function loadGameStats() {
         currentStreak: Number(parsed.currentStreak) || 0,
         bestStreak: Number(parsed.bestStreak) || 0,
         noteEarCorrect: Math.max(0, Math.floor(Number(parsed.noteEarCorrect) || 0)),
+        chordReadCorrect: Math.max(0, Math.floor(Number(parsed.chordReadCorrect) || 0)),
+        fretFindCorrect: Math.max(0, Math.floor(Number(parsed.fretFindCorrect) || 0)),
         currentEarStreak: Math.max(0, Math.floor(Number(parsed.currentEarStreak) || 0)),
         bestEarStreak: Math.max(0, Math.floor(Number(parsed.bestEarStreak) || 0)),
         currentProgStreak: Math.max(0, Math.floor(Number(parsed.currentProgStreak) || 0)),
@@ -462,6 +464,8 @@ function loadGameStats() {
       currentStreak: 0,
       bestStreak: legacyBest,
       noteEarCorrect: 0,
+      chordReadCorrect: 0,
+      fretFindCorrect: 0,
       currentEarStreak: 0,
       bestEarStreak: 0,
       currentProgStreak: 0,
@@ -473,6 +477,8 @@ function loadGameStats() {
       currentStreak: 0,
       bestStreak: 0,
       noteEarCorrect: 0,
+      chordReadCorrect: 0,
+      fretFindCorrect: 0,
       currentEarStreak: 0,
       bestEarStreak: 0,
       currentProgStreak: 0,
@@ -1113,6 +1119,10 @@ export function createMiniGames(app) {
       }
       if (mode === 'noteEar') {
         stats.noteEarCorrect = (stats.noteEarCorrect || 0) + 1;
+      } else if (mode === 'chordRead') {
+        stats.chordReadCorrect = (stats.chordReadCorrect || 0) + 1;
+      } else if (mode === 'fretFind') {
+        stats.fretFindCorrect = (stats.fretFindCorrect || 0) + 1;
       } else if (mode === 'ear') {
         stats.currentEarStreak = (stats.currentEarStreak || 0) + 1;
         if (stats.currentEarStreak > (stats.bestEarStreak || 0)) {

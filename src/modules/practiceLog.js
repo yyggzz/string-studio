@@ -65,16 +65,34 @@ export function localDateKey(date = new Date()) {
 function readGameBadgeStats() {
   try {
     const raw = localStorage.getItem(GAME_STATS_KEY);
-    if (!raw) return { bestStreak: 0, bestEarStreak: 0, bestProgStreak: 0, noteEarCorrect: 0 };
+    if (!raw) {
+      return {
+        bestStreak: 0,
+        bestEarStreak: 0,
+        bestProgStreak: 0,
+        noteEarCorrect: 0,
+        chordReadCorrect: 0,
+        fretFindCorrect: 0,
+      };
+    }
     const parsed = JSON.parse(raw);
     return {
       bestStreak: Math.max(0, Math.floor(Number(parsed?.bestStreak) || 0)),
       bestEarStreak: Math.max(0, Math.floor(Number(parsed?.bestEarStreak) || 0)),
       bestProgStreak: Math.max(0, Math.floor(Number(parsed?.bestProgStreak) || 0)),
       noteEarCorrect: Math.max(0, Math.floor(Number(parsed?.noteEarCorrect) || 0)),
+      chordReadCorrect: Math.max(0, Math.floor(Number(parsed?.chordReadCorrect) || 0)),
+      fretFindCorrect: Math.max(0, Math.floor(Number(parsed?.fretFindCorrect) || 0)),
     };
   } catch {
-    return { bestStreak: 0, bestEarStreak: 0, bestProgStreak: 0, noteEarCorrect: 0 };
+    return {
+      bestStreak: 0,
+      bestEarStreak: 0,
+      bestProgStreak: 0,
+      noteEarCorrect: 0,
+      chordReadCorrect: 0,
+      fretFindCorrect: 0,
+    };
   }
 }
 
@@ -498,6 +516,8 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         bestEarStreak: gameStats.bestEarStreak,
         bestProgStreak: gameStats.bestProgStreak,
         noteEarCorrect: gameStats.noteEarCorrect,
+        chordReadCorrect: gameStats.chordReadCorrect,
+        fretFindCorrect: gameStats.fretFindCorrect,
         customChordCount,
         woodsUsedCount: woodsUsedSet.size,
         nightPractice: log.milestones?.nightPractice,
@@ -509,7 +529,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       const totalBadgePages = Math.ceil(badges.length / BADGES_PER_PAGE);
       badgePage = Math.max(0, Math.min(totalBadgePages - 1, badgePage));
       const visibleBadges = badges.slice(badgePage * BADGES_PER_PAGE, (badgePage + 1) * BADGES_PER_PAGE);
-      const badgePageLabel = rt.badgePages?.[BADGE_PAGE_KEYS[badgePage]] || '';
 
       const formatShortProgress = (p) => {
         if (!p) return '🔒';
@@ -624,10 +643,10 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           </div>
         </div>
 
-        <!-- Frameless Practice Badges (24 Medallions, Paginated 12/page, Click for 180px Lightbox) -->
+        <!-- Frameless Practice Badges (36 Medallions, Paginated 12/page, Click for 180px Lightbox) -->
         <div class="plog-section">
           <div class="plog-section-head">
-            <span class="plog-section-title">${rt.badgesTitle} <small class="plog-section-sub">· ${badgePageLabel}</small></span>
+            <span class="plog-section-title">${rt.badgesTitle}</span>
             <div class="plog-head-controls">
               <span class="plog-section-meta">${earnedBadgeCount}/${badges.length}</span>
               <div class="plog-pager">
