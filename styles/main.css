@@ -6981,12 +6981,12 @@ button.streak-badge:active {
 
 /* Subtle dark-mode tone balance on real wood grain textures & paired Sitka spruce soundboard */
 .fb-strum-wood-img {
-  opacity: 0.56;
+  opacity: 0.88;
   mix-blend-mode: multiply;
 }
 
 .fb-strum-wood-sheen {
-  opacity: 0.42;
+  opacity: 0.46;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -6994,8 +6994,8 @@ button.streak-badge:active {
     filter: brightness(0.84) contrast(1.04);
   }
   :root:not([data-theme='light']) .fb-strum-wood-img {
-    opacity: 0.24;
-    mix-blend-mode: soft-light;
+    opacity: 0.52;
+    mix-blend-mode: overlay;
   }
 }
 
@@ -7004,8 +7004,8 @@ button.streak-badge:active {
 }
 
 :root[data-theme='dark'] .fb-strum-wood-img {
-  opacity: 0.24;
-  mix-blend-mode: soft-light;
+  opacity: 0.52;
+  mix-blend-mode: overlay;
 }
 
 .plog-wood-swatch {
