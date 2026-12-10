@@ -65,14 +65,16 @@ export function localDateKey(date = new Date()) {
 function readGameBadgeStats() {
   try {
     const raw = localStorage.getItem(GAME_STATS_KEY);
-    if (!raw) return { bestStreak: 0, noteEarCorrect: 0 };
+    if (!raw) return { bestStreak: 0, bestEarStreak: 0, bestProgStreak: 0, noteEarCorrect: 0 };
     const parsed = JSON.parse(raw);
     return {
       bestStreak: Math.max(0, Math.floor(Number(parsed?.bestStreak) || 0)),
+      bestEarStreak: Math.max(0, Math.floor(Number(parsed?.bestEarStreak) || 0)),
+      bestProgStreak: Math.max(0, Math.floor(Number(parsed?.bestProgStreak) || 0)),
       noteEarCorrect: Math.max(0, Math.floor(Number(parsed?.noteEarCorrect) || 0)),
     };
   } catch {
-    return { bestStreak: 0, noteEarCorrect: 0 };
+    return { bestStreak: 0, bestEarStreak: 0, bestProgStreak: 0, noteEarCorrect: 0 };
   }
 }
 
@@ -382,9 +384,8 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       log.milestones.maxDaySeconds = log.days[today].sec;
     }
     const hour = nowDate.getHours();
-    if (hour >= 22 || hour < 5) log.milestones.nightPractice = true;
-    if (hour >= 5 && hour < 8) log.milestones.morningPractice = true;
-    if (hour >= 12 && hour < 14) log.milestones.lunchPractice = true;
+    if (hour >= 0 && hour < 4) log.milestones.nightPractice = true;
+    if (hour >= 4 && hour < 7) log.milestones.morningPractice = true;
     if (!log.milestones.weekendJam && (nowDate.getDay() === 0 || nowDate.getDay() === 6) && hasWeekendPair(log.days)) {
       log.milestones.weekendJam = true;
     }
@@ -400,9 +401,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     if (log.days[today].sec >= log.goalMinutes * 60 && log.lastGoalBonusDate !== today) {
       log.lastGoalBonusDate = today;
       log.goalMetCount = (log.goalMetCount || 0) + 1;
-      if (!log.milestones.fullWeekGoal && hasFullWeekGoal(log.days, log.goalMinutes * 60)) {
-        log.milestones.fullWeekGoal = true;
-      }
       saveLogState(log);
       dirtySeconds = 0;
       app.recordPractice?.(DAILY_GOAL_BONUS_XP);
@@ -497,14 +495,14 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         goalMetDays,
         instruments: log.milestones?.instruments || {},
         bestGameStreak: gameStats.bestStreak,
+        bestEarStreak: gameStats.bestEarStreak,
+        bestProgStreak: gameStats.bestProgStreak,
         noteEarCorrect: gameStats.noteEarCorrect,
         customChordCount,
         woodsUsedCount: woodsUsedSet.size,
         nightPractice: log.milestones?.nightPractice,
         morningPractice: log.milestones?.morningPractice,
-        lunchPractice: log.milestones?.lunchPractice,
         weekendJam: log.milestones?.weekendJam || hasWeekendPair(log.days),
-        fullWeekGoal: log.milestones?.fullWeekGoal || hasFullWeekGoal(log.days, log.goalMinutes * 60),
       });
       const earnedBadgeCount = badges.filter((b) => b.unlocked).length;
 

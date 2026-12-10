@@ -188,20 +188,19 @@ export function evaluateBadges({
   goalMetDays = 0,
   instruments = {},
   bestGameStreak = 0,
+  bestEarStreak = 0,
+  bestProgStreak = 0,
   noteEarCorrect = 0,
   customChordCount = 0,
   woodsUsedCount = 1,
   nightPractice = false,
   morningPractice = false,
-  lunchPractice = false,
   weekendJam = false,
-  fullWeekGoal = false,
 }) {
   const peakStreak = Math.max(streakDays, bestStreak);
   const fretboardSec = totalByTab.fretboard || 0;
   const metronomeSec = totalByTab.metronome || 0;
   const backingSec = totalByTab.practice || 0;
-  const rhythmSec = metronomeSec + backingSec;
   const gamesSec = totalByTab.games || 0;
   const tunerSec = totalByTab.tuner || 0;
   const activeTabsCount = ['fretboard', 'metronome', 'practice', 'tuner', 'games'].filter(
@@ -213,7 +212,7 @@ export function evaluateBadges({
   const maxDayMin = Math.floor(maxDaySeconds / 60);
 
   return [
-    // Page 1: Habits & Persistence (12)
+    // Page 1: Habits & Consistency (12)
     {
       id: 'first_note',
       image: './assets/badges/first_note.webp',
@@ -231,12 +230,6 @@ export function evaluateBadges({
       image: './assets/badges/deep_session.webp',
       unlocked: maxDaySeconds >= 1800,
       progress: { cur: Math.min(30, maxDayMin), target: 30, unit: 'min' },
-    },
-    {
-      id: 'streak_3',
-      image: './assets/badges/streak_3.webp',
-      unlocked: peakStreak >= 3,
-      progress: { cur: Math.min(3, peakStreak), target: 3, unit: 'days' },
     },
     {
       id: 'streak_7',
@@ -261,6 +254,12 @@ export function evaluateBadges({
       image: './assets/badges/streak_100.webp',
       unlocked: peakStreak >= 100,
       progress: { cur: Math.min(100, peakStreak), target: 100, unit: 'days' },
+    },
+    {
+      id: 'goal_10',
+      image: './assets/badges/goal_10.webp',
+      unlocked: goalMetDays >= 10,
+      progress: { cur: Math.min(10, goalMetDays), target: 10, unit: 'days' },
     },
     {
       id: 'hour_1',
@@ -303,8 +302,8 @@ export function evaluateBadges({
     {
       id: 'rhythm_steady',
       image: './assets/badges/rhythm_steady.webp',
-      unlocked: rhythmSec >= 1800,
-      progress: { cur: Math.min(30, Math.floor(rhythmSec / 60)), target: 30, unit: 'min' },
+      unlocked: metronomeSec >= 1800,
+      progress: { cur: Math.min(30, Math.floor(metronomeSec / 60)), target: 30, unit: 'min' },
     },
     {
       id: 'metro_pro',
@@ -315,32 +314,14 @@ export function evaluateBadges({
     {
       id: 'backing_pro',
       image: './assets/badges/backing_pro.webp',
-      unlocked: backingSec >= 3600,
-      progress: { cur: Math.min(60, Math.floor(backingSec / 60)), target: 60, unit: 'min' },
+      unlocked: backingSec >= 1800,
+      progress: { cur: Math.min(30, Math.floor(backingSec / 60)), target: 30, unit: 'min' },
     },
     {
-      id: 'golden_ear',
-      image: './assets/badges/golden_ear.webp',
-      unlocked: gamesSec >= 1200,
-      progress: { cur: Math.min(20, Math.floor(gamesSec / 60)), target: 20, unit: 'min' },
-    },
-    {
-      id: 'game_streak_10',
-      image: './assets/badges/game_streak_10.webp',
-      unlocked: bestGameStreak >= 10,
-      progress: { cur: Math.min(10, bestGameStreak), target: 10, unit: 'streak' },
-    },
-    {
-      id: 'game_streak_25',
-      image: './assets/badges/game_streak_25.webp',
-      unlocked: bestGameStreak >= 25,
-      progress: { cur: Math.min(25, bestGameStreak), target: 25, unit: 'streak' },
-    },
-    {
-      id: 'pitch_game_ace',
-      image: './assets/badges/pitch_game_ace.webp',
-      unlocked: noteEarCorrect >= 30,
-      progress: { cur: Math.min(30, noteEarCorrect), target: 30, unit: 'notes' },
+      id: 'backing_master',
+      image: './assets/badges/backing_master.webp',
+      unlocked: backingSec >= 10800,
+      progress: { cur: Math.min(180, Math.floor(backingSec / 60)), target: 180, unit: 'min' },
     },
     {
       id: 'pitch_master',
@@ -360,8 +341,44 @@ export function evaluateBadges({
       unlocked: customChordCount >= 5,
       progress: { cur: Math.min(5, customChordCount), target: 5, unit: 'chords' },
     },
+    {
+      id: 'golden_ear',
+      image: './assets/badges/golden_ear.webp',
+      unlocked: gamesSec >= 3600,
+      progress: { cur: Math.min(60, Math.floor(gamesSec / 60)), target: 60, unit: 'min' },
+    },
+    {
+      id: 'game_streak_10',
+      image: './assets/badges/game_streak_10.webp',
+      unlocked: bestGameStreak >= 10,
+      progress: { cur: Math.min(10, bestGameStreak), target: 10, unit: 'streak' },
+    },
+    {
+      id: 'game_streak_25',
+      image: './assets/badges/game_streak_25.webp',
+      unlocked: bestGameStreak >= 50,
+      progress: { cur: Math.min(50, bestGameStreak), target: 50, unit: 'streak' },
+    },
 
-    // Page 3: Discovery & Milestones (12)
+    // Page 3: Ear Challenges & Discovery (12)
+    {
+      id: 'pitch_game_ace',
+      image: './assets/badges/pitch_game_ace.webp',
+      unlocked: noteEarCorrect >= 50,
+      progress: { cur: Math.min(50, noteEarCorrect), target: 50, unit: 'notes' },
+    },
+    {
+      id: 'chord_ear_50',
+      image: './assets/badges/chord_ear_50.webp',
+      unlocked: bestEarStreak >= 50,
+      progress: { cur: Math.min(50, bestEarStreak), target: 50, unit: 'streak' },
+    },
+    {
+      id: 'prog_ear_50',
+      image: './assets/badges/prog_ear_50.webp',
+      unlocked: bestProgStreak >= 50,
+      progress: { cur: Math.min(50, bestProgStreak), target: 50, unit: 'streak' },
+    },
     {
       id: 'all_rounder',
       image: './assets/badges/all_rounder.webp',
@@ -387,12 +404,6 @@ export function evaluateBadges({
       progress: null,
     },
     {
-      id: 'lunch_strum',
-      image: './assets/badges/lunch_strum.webp',
-      unlocked: Boolean(lunchPractice),
-      progress: null,
-    },
-    {
       id: 'night_owl',
       image: './assets/badges/night_owl.webp',
       unlocked: Boolean(nightPractice),
@@ -403,18 +414,6 @@ export function evaluateBadges({
       image: './assets/badges/weekend_jam.webp',
       unlocked: Boolean(weekendJam),
       progress: null,
-    },
-    {
-      id: 'full_week',
-      image: './assets/badges/full_week.webp',
-      unlocked: Boolean(fullWeekGoal),
-      progress: null,
-    },
-    {
-      id: 'goal_10',
-      image: './assets/badges/goal_10.webp',
-      unlocked: goalMetDays >= 10,
-      progress: { cur: Math.min(10, goalMetDays), target: 10, unit: 'days' },
     },
     {
       id: 'goal_30',
