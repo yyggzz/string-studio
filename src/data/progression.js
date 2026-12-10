@@ -270,7 +270,7 @@ export function evaluateBadges({
     },
     {
       id: 'hour_50',
-      image: './assets/badges/hour_50.webp?v=4',
+      image: './assets/badges/hour_50.webp?v=5',
       unlocked: totalSeconds >= 180000,
       progress: { cur: Math.min(50, totalHours), target: 50, unit: 'hours' },
     },
