@@ -270,7 +270,7 @@ export function evaluateBadges({
     },
     {
       id: 'hour_100',
-      image: './assets/badges/hour_100.webp',
+      image: './assets/badges/hour_100.webp?v=2',
       unlocked: totalSeconds >= 360000,
       progress: { cur: Math.min(100, totalHours), target: 100, unit: 'hours' },
     },
@@ -296,7 +296,7 @@ export function evaluateBadges({
     },
     {
       id: 'metro_pro',
-      image: './assets/badges/metro_pro.webp?v=2',
+      image: './assets/badges/metro_pro.webp?v=3',
       unlocked: metronomeSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(metronomeSec / 3600)), target: 10, unit: 'hours' },
     },
