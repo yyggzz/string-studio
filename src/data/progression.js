@@ -12,11 +12,14 @@ export const BADGES_PER_PAGE = 12;
 export const RANKS = [
   { id: 'r1', level: 1, minXp: 0, icon: '🌱' },
   { id: 'r2', level: 2, minXp: 400, icon: '🎵' },
-  { id: 'r3', level: 3, minXp: 1800, icon: '🎸' },
-  { id: 'r4', level: 4, minXp: 5000, icon: '🥁' },
-  { id: 'r5', level: 5, minXp: 12000, icon: '🧭' },
-  { id: 'r6', level: 6, minXp: 25000, icon: '✨' },
-  { id: 'r7', level: 7, minXp: 45000, icon: '🏆' },
+  { id: 'r3', level: 3, minXp: 1200, icon: '🎸' },
+  { id: 'r4', level: 4, minXp: 2800, icon: '🥁' },
+  { id: 'r5', level: 5, minXp: 5500, icon: '🧭' },
+  { id: 'r6', level: 6, minXp: 9500, icon: '🌊' },
+  { id: 'r7', level: 7, minXp: 15000, icon: '✨' },
+  { id: 'r8', level: 8, minXp: 23000, icon: '🎼' },
+  { id: 'r9', level: 9, minXp: 34000, icon: '🌟' },
+  { id: 'r10', level: 10, minXp: 48000, icon: '🏆' },
 ];
 
 export const WOOD_PAGE_KEYS = ['solid', 'classicWood', 'exoticWood'];
