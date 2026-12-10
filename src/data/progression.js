@@ -216,7 +216,7 @@ export function evaluateBadges({
     },
     {
       id: 'daily_goal',
-      image: './assets/badges/daily_goal.webp',
+      image: './assets/badges/daily_goal.webp?v=2',
       unlocked: goalMetDays >= 1,
       progress: null,
     },
@@ -234,7 +234,7 @@ export function evaluateBadges({
     },
     {
       id: 'streak_30',
-      image: './assets/badges/streak_30.webp?v=3',
+      image: './assets/badges/streak_30.webp?v=4',
       unlocked: peakStreak >= 30,
       progress: { cur: Math.min(30, peakStreak), target: 30, unit: 'days' },
     },
@@ -370,7 +370,7 @@ export function evaluateBadges({
     },
     {
       id: 'chord_read_50',
-      image: './assets/badges/chord_read_50.webp?v=3',
+      image: './assets/badges/chord_read_50.webp?v=4',
       unlocked: chordReadCorrect >= 100,
       progress: { cur: Math.min(100, chordReadCorrect), target: 100, unit: 'notes' },
     },
