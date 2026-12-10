@@ -370,7 +370,7 @@ export function evaluateBadges({
     },
     {
       id: 'chord_read_50',
-      image: './assets/badges/chord_read_50.webp?v=2',
+      image: './assets/badges/chord_read_50.webp?v=3',
       unlocked: chordReadCorrect >= 100,
       progress: { cur: Math.min(100, chordReadCorrect), target: 100, unit: 'notes' },
     },
