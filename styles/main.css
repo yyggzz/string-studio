@@ -6979,15 +6979,33 @@ button.streak-badge:active {
   opacity: 1;
 }
 
-/* Subtle dark-mode tone balance on real wood grain textures */
+/* Subtle dark-mode tone balance on real wood grain textures & paired Sitka spruce soundboard */
+.fb-strum-wood-img {
+  opacity: 0.56;
+  mix-blend-mode: multiply;
+}
+
+.fb-strum-wood-sheen {
+  opacity: 0.42;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .fb-wood-img {
     filter: brightness(0.84) contrast(1.04);
+  }
+  :root:not([data-theme='light']) .fb-strum-wood-img {
+    opacity: 0.24;
+    mix-blend-mode: soft-light;
   }
 }
 
 :root[data-theme='dark'] .fb-wood-img {
   filter: brightness(0.84) contrast(1.04);
+}
+
+:root[data-theme='dark'] .fb-strum-wood-img {
+  opacity: 0.24;
+  mix-blend-mode: soft-light;
 }
 
 .plog-wood-swatch {
@@ -7096,7 +7114,7 @@ button.streak-badge:active {
 .plog-badge-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px 6px;
+  gap: 5px 6px;
   padding: 2px 0;
 }
 
@@ -7105,7 +7123,7 @@ button.streak-badge:active {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 3px;
   padding: 3px 2px;
   border-radius: 12px;
   border: none;
@@ -7174,12 +7192,18 @@ button.streak-badge:active {
 }
 
 .plog-badge-pill {
+  display: block;
+  height: 12px;
   font-size: 10px;
   font-weight: 700;
   color: var(--fg-muted);
-  line-height: 1.1;
+  line-height: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.plog-badge-pill.is-spacer {
+  visibility: hidden;
 }
 
 /* High-res Lightbox Overlays (Badge 180px & Live Fretboard Finish Preview) */

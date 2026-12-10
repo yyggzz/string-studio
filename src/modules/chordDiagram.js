@@ -3,7 +3,7 @@
  */
 
 import { getChordName, getInstrumentTuning, midiToNoteName } from '../data/musicData.js';
-import { DEFAULT_WOOD_ID, getWoodTextureUrl } from '../data/progression.js';
+import { DEFAULT_WOOD_ID, getSoundboardTextureUrl, getWoodTextureUrl } from '../data/progression.js';
 
 /**
  * Renders a compact vertical chord box SVG (standard chord chart format:
@@ -152,6 +152,7 @@ export function renderHorizontalFretboardSVG({
   const activeWood =
     woodId || (typeof document !== 'undefined' && document.documentElement?.dataset?.wood) || DEFAULT_WOOD_ID;
   const woodTex = getWoodTextureUrl(activeWood);
+  const bodyTex = getSoundboardTextureUrl(activeWood);
   const fixedAttr = woodId ? ' data-fixed-wood="1"' : '';
   const suf = idSuffix ? `-${idSuffix}` : '';
   const woodClipId = `fb-wood-clip-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}${suf}`;
@@ -181,6 +182,8 @@ export function renderHorizontalFretboardSVG({
     const holeR = Math.min(boardH * 0.34, 60);
     svg += `<defs><clipPath id="${clipId}"><rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" /></clipPath></defs>`;
     svg += `<rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" class="fb-strum-body" />`;
+    svg += `<image x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" ${bodyTex ? `href="${bodyTex}"` : ''} preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})" class="fb-strum-wood-img"${fixedAttr} pointer-events="none" style="${bodyTex ? '' : 'display:none'}" />`;
+    svg += `<rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" fill="url(#${woodGradId})" class="fb-strum-wood-sheen"${fixedAttr} pointer-events="none" style="${bodyTex ? '' : 'display:none'}" />`;
     svg += `<g clip-path="url(#${clipId})">`;
     svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR + 9}" class="fb-soundhole-ring" />`;
     svg += `<circle cx="${holeCx}" cy="${midY}" r="${holeR}" class="fb-soundhole" />`;

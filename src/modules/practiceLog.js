@@ -584,7 +584,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
                       <img class="plog-badge-art" src="${b.image}" alt="${info.name}" loading="lazy" decoding="async" />
                     </span>
                     <span class="plog-badge-name">${info.name}</span>
-                    ${!b.unlocked ? `<span class="plog-badge-pill">${formatShortProgress(b.progress)}</span>` : ''}
+                    <span class="plog-badge-pill ${b.unlocked ? 'is-spacer' : ''}"${b.unlocked ? ' aria-hidden="true"' : ''}>${b.unlocked ? '&nbsp;' : formatShortProgress(b.progress)}</span>
                   </button>
                 `;
               })
@@ -809,7 +809,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
             previewBadgeId = null;
             previewWoodId = null;
             if (nextTab === 'rewards') {
-              woodPage = getWoodPageIndex(app.state.wood || DEFAULT_WOOD_ID);
+              woodPage = 0;
             }
             renderModal();
           }
@@ -963,6 +963,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     if (!modalOpen) return;
     modalOpen = false;
     activeModalTab = 'log';
+    woodPage = 0;
     badgePage = 0;
     previewBadgeId = null;
     previewWoodId = null;

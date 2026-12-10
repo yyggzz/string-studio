@@ -84,8 +84,17 @@ export const WOOD_SKINS = [
     stringColor: 'rgba(247, 232, 220, 0.84)',
   },
   {
-    id: 'ebony',
+    id: 'maple',
     minXp: 5500,
+    texture: './assets/woods/maple.webp',
+    swatchBg: 'linear-gradient(135deg, #e3c693 0%, #cfa96e 52%, #dfc08b 100%)',
+    inlayColor: '#3a2818',
+    fretColor: '#84725a',
+    stringColor: 'rgba(62, 47, 33, 0.78)',
+  },
+  {
+    id: 'ebony',
+    minXp: 9000,
     texture: './assets/woods/ebony.webp',
     swatchBg: 'linear-gradient(135deg, #2b292e 0%, #19181b 55%, #27252a 100%)',
     inlayColor: '#f3f0e8',
@@ -94,23 +103,16 @@ export const WOOD_SKINS = [
   },
   {
     id: 'koa',
-    minXp: 9000,
+    minXp: 15000,
     texture: './assets/woods/koa.webp',
     swatchBg: 'linear-gradient(135deg, #965c2c 0%, #73421d 48%, #8f5729 100%)',
     inlayColor: '#fbf1dc',
     fretColor: '#d8c5a9',
     stringColor: 'rgba(250, 240, 222, 0.88)',
   },
-  {
-    id: 'maple',
-    minXp: 15000,
-    texture: './assets/woods/maple.webp',
-    swatchBg: 'linear-gradient(135deg, #e3c693 0%, #cfa96e 52%, #dfc08b 100%)',
-    inlayColor: '#3a2818',
-    fretColor: '#84725a',
-    stringColor: 'rgba(62, 47, 33, 0.78)',
-  },
 ];
+
+export const SOUNDBOARD_TEXTURE_URL = './assets/woods/spruce_top.webp';
 
 const WOOD_MAP = new Map(WOOD_SKINS.map((w) => [w.id, w]));
 
@@ -120,6 +122,10 @@ export function getWoodSkin(woodId) {
 
 export function getWoodTextureUrl(woodId) {
   return getWoodSkin(woodId).texture || null;
+}
+
+export function getSoundboardTextureUrl(woodId) {
+  return getWoodSkin(woodId).texture ? SOUNDBOARD_TEXTURE_URL : null;
 }
 
 export function getWoodPageIndex(woodId) {
