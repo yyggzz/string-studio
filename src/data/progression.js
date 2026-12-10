@@ -308,13 +308,13 @@ export function evaluateBadges({
     },
     {
       id: 'backing_pro',
-      image: './assets/badges/backing_pro.webp?v=3',
+      image: './assets/badges/backing_pro.webp?v=4',
       unlocked: backingSec >= 3600,
       progress: { cur: Math.min(60, Math.floor(backingSec / 60)), target: 60, unit: 'min' },
     },
     {
       id: 'backing_master',
-      image: './assets/badges/backing_master.webp',
+      image: './assets/badges/backing_master.webp?v=2',
       unlocked: backingSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(backingSec / 3600)), target: 10, unit: 'hours' },
     },
@@ -338,7 +338,7 @@ export function evaluateBadges({
     },
     {
       id: 'golden_ear',
-      image: './assets/badges/golden_ear.webp?v=2',
+      image: './assets/badges/golden_ear.webp?v=3',
       unlocked: gamesSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(gamesSec / 3600)), target: 10, unit: 'hours' },
     },
