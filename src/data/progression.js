@@ -308,7 +308,7 @@ export function evaluateBadges({
     },
     {
       id: 'backing_master',
-      image: './assets/badges/backing_master.webp?v=3',
+      image: './assets/badges/backing_master.webp?v=4',
       unlocked: backingSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(backingSec / 3600)), target: 10, unit: 'hours' },
     },
@@ -358,7 +358,7 @@ export function evaluateBadges({
     // Page 3 (12)
     {
       id: 'chord_ear_50',
-      image: './assets/badges/chord_ear_50.webp?v=3',
+      image: './assets/badges/chord_ear_50.webp?v=4',
       unlocked: chordEarCorrect >= 100,
       progress: { cur: Math.min(100, chordEarCorrect), target: 100, unit: 'notes' },
     },
