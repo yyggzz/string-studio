@@ -246,7 +246,7 @@ export function evaluateBadges({
     },
     {
       id: 'streak_100',
-      image: './assets/badges/streak_100.webp?v=3',
+      image: './assets/badges/streak_100.webp?v=4',
       unlocked: peakStreak >= 100,
       progress: { cur: Math.min(100, peakStreak), target: 100, unit: 'days' },
     },
@@ -270,7 +270,7 @@ export function evaluateBadges({
     },
     {
       id: 'hour_50',
-      image: './assets/badges/hour_50.webp?v=3',
+      image: './assets/badges/hour_50.webp?v=4',
       unlocked: totalSeconds >= 180000,
       progress: { cur: Math.min(50, totalHours), target: 50, unit: 'hours' },
     },
@@ -308,7 +308,7 @@ export function evaluateBadges({
     },
     {
       id: 'backing_pro',
-      image: './assets/badges/backing_pro.webp?v=2',
+      image: './assets/badges/backing_pro.webp?v=3',
       unlocked: backingSec >= 3600,
       progress: { cur: Math.min(60, Math.floor(backingSec / 60)), target: 60, unit: 'min' },
     },
