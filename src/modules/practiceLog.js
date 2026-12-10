@@ -481,7 +481,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       const woodsUsedSet = new Set(log.milestones?.woodsUsed || [DEFAULT_WOOD_ID]);
       if (currentWood) woodsUsedSet.add(currentWood);
       const maxDaySeconds = Math.max(log.milestones?.maxDaySeconds || 0, computeMaxDaySeconds(log.days));
-      const badges = evaluateBadges({
+      const rawBadges = evaluateBadges({
         xp,
         streakDays: app.state.progress.streakDays || 0,
         bestStreak: log.milestones?.bestStreak || 0,
@@ -502,7 +502,10 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         morningSeconds: log.milestones?.morningSeconds || 0,
         weekendJam: log.milestones?.weekendJam || hasWeekendPair(log.days),
       });
-      const earnedBadgeCount = badges.filter((b) => b.unlocked).length;
+      const earnedBadges = rawBadges.filter((b) => b.unlocked);
+      const lockedBadges = rawBadges.filter((b) => !b.unlocked);
+      const badges = [...earnedBadges, ...lockedBadges];
+      const earnedBadgeCount = earnedBadges.length;
 
       const totalBadgePages = Math.ceil(badges.length / BADGES_PER_PAGE);
       badgePage = Math.max(0, Math.min(totalBadgePages - 1, badgePage));
