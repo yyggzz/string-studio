@@ -240,7 +240,7 @@ export function evaluateBadges({
     },
     {
       id: 'streak_100',
-      image: './assets/badges/streak_100.webp?v=4',
+      image: './assets/badges/streak_100.webp?v=5',
       unlocked: peakStreak >= 100,
       progress: { cur: Math.min(100, peakStreak), target: 100, unit: 'days' },
     },
@@ -284,13 +284,13 @@ export function evaluateBadges({
     // Page 2 (12)
     {
       id: 'fret_master',
-      image: './assets/badges/fret_master.webp',
+      image: './assets/badges/fret_master.webp?v=2',
       unlocked: fretboardSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(fretboardSec / 3600)), target: 10, unit: 'hours' },
     },
     {
       id: 'rhythm_steady',
-      image: './assets/badges/rhythm_steady.webp',
+      image: './assets/badges/rhythm_steady.webp?v=2',
       unlocked: metronomeSec >= 3600,
       progress: { cur: Math.min(60, Math.floor(metronomeSec / 60)), target: 60, unit: 'min' },
     },
@@ -338,7 +338,7 @@ export function evaluateBadges({
     },
     {
       id: 'game_streak_10',
-      image: './assets/badges/game_streak_10.webp',
+      image: './assets/badges/game_streak_10.webp?v=2',
       unlocked: bestGameStreak >= 10,
       progress: { cur: Math.min(10, bestGameStreak), target: 10, unit: 'streak' },
     },
