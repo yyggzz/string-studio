@@ -730,7 +730,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
             </div>
             ${
               customGoalOpen
-                ? `<form class="plog-custom-goal-form" id="plog-custom-goal-form">
+                ? `<form class="plog-custom-goal-form" id="plog-custom-goal-form" novalidate>
                     <input type="number" class="plog-custom-goal-input" id="plog-goal-custom-input" min="${MIN_GOAL_MIN}" max="${MAX_GOAL_MIN}" step="1" inputmode="numeric" value="${log.goalMinutes}" placeholder="${t.goalCustomPlaceholder}" aria-label="${t.goalPrefix}" />
                     <span class="plog-custom-goal-unit">${t.goalUnit}</span>
                     <span class="plog-custom-goal-hint">(${MIN_GOAL_MIN}–${MAX_GOAL_MIN})</span>
