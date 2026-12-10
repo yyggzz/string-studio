@@ -11,7 +11,6 @@
 import { loadSavedCustomChords } from '../data/musicData.js';
 import {
   BADGES_PER_PAGE,
-  BADGE_PAGE_KEYS,
   DAILY_GOAL_BONUS_XP,
   DEFAULT_WOOD_ID,
   WOODS_PER_PAGE,
@@ -21,7 +20,6 @@ import {
   evaluateBadges,
   formatXpNumber,
   getRankInfo,
-  getWoodPageIndex,
   getWoodSkin,
   isWoodUnlocked,
 } from '../data/progression.js';
@@ -735,6 +733,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
                 ? `<form class="plog-custom-goal-form" id="plog-custom-goal-form">
                     <input type="number" class="plog-custom-goal-input" id="plog-goal-custom-input" min="${MIN_GOAL_MIN}" max="${MAX_GOAL_MIN}" step="1" inputmode="numeric" value="${log.goalMinutes}" placeholder="${t.goalCustomPlaceholder}" aria-label="${t.goalPrefix}" />
                     <span class="plog-custom-goal-unit">${t.goalUnit}</span>
+                    <span class="plog-custom-goal-hint">(${MIN_GOAL_MIN}–${MAX_GOAL_MIN})</span>
                     <button type="submit" class="btn-primary btn-sm plog-custom-goal-apply" id="plog-goal-custom-apply">${t.goalCustomApply}</button>
                   </form>`
                 : ''
@@ -969,8 +968,16 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     modalEl.querySelector('#plog-custom-goal-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = modalEl?.querySelector('#plog-goal-custom-input');
-      const raw = Math.round(Number(inp?.value));
-      if (!Number.isFinite(raw)) return;
+      const trimmed = (inp?.value ?? '').trim();
+      if (!trimmed) {
+        inp?.focus();
+        return;
+      }
+      const raw = Math.round(Number(trimmed));
+      if (!Number.isFinite(raw)) {
+        inp?.focus();
+        return;
+      }
       const clamped = Math.max(MIN_GOAL_MIN, Math.min(MAX_GOAL_MIN, raw));
       log.goalMinutes = clamped;
       customGoalOpen = false;

@@ -398,11 +398,6 @@ export const I18N = {
         woodPreviewLocked: (need, rem) => `需 ${need} XP 解锁（还差 ${rem} XP）`,
         woodNeedXp: (xp) => `${xp} XP`,
         badgesTitle: '练琴勋章',
-        badgePages: {
-          habits: '习惯与坚持',
-          craft: '技法与专精',
-          extras: '挑战与彩蛋',
-        },
         badgeEarned: '已达成',
         badgeLocked: '未解锁',
         prevPage: '上一页',
@@ -878,11 +873,6 @@ export const I18N = {
         woodPreviewLocked: (need, rem) => `Unlocks at ${need} XP (${rem} XP left)`,
         woodNeedXp: (xp) => `${xp} XP`,
         badgesTitle: 'Practice Badges',
-        badgePages: {
-          habits: 'Habits & Consistency',
-          craft: 'Craft & Mastery',
-          extras: 'Challenges & Extras',
-        },
         badgeEarned: 'Earned',
         badgeLocked: 'Locked',
         prevPage: 'Previous page',

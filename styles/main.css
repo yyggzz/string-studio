@@ -6572,6 +6572,13 @@ button.streak-badge:active {
   color: var(--fg-muted);
 }
 
+.plog-custom-goal-hint {
+  font-size: 11px;
+  color: var(--fg-muted);
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
 .plog-custom-goal-apply {
   height: 30px;
   padding: 0 12px;

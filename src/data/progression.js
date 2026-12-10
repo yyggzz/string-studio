@@ -23,7 +23,6 @@ export const RANKS = [
 ];
 
 export const WOOD_PAGE_KEYS = ['solid', 'classicWood', 'exoticWood'];
-export const BADGE_PAGE_KEYS = ['habits', 'craft', 'extras'];
 
 /**
  * 9 Fretboard Finishes (3 pages x 3 items), all XP-unlocked (30-min/day ~3+ month curve):
@@ -129,11 +128,6 @@ export function getWoodTextureUrl(woodId) {
 
 export function getSoundboardTextureUrl(woodId) {
   return getWoodSkin(woodId).texture ? SOUNDBOARD_TEXTURE_URL : null;
-}
-
-export function getWoodPageIndex(woodId) {
-  const idx = WOOD_SKINS.findIndex((w) => w.id === woodId);
-  return idx >= 0 ? Math.floor(idx / WOODS_PER_PAGE) : 0;
 }
 
 export function formatXpNumber(n) {
