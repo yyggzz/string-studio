@@ -7,7 +7,7 @@ export const DEFAULT_WOOD_ID = 'classic';
 export const DAILY_GOAL_BONUS_XP = 100;
 export const XP_PER_ACTIVE_MIN = 10;
 export const WOODS_PER_PAGE = 3;
-export const BADGES_PER_PAGE = 8;
+export const BADGES_PER_PAGE = 12;
 
 export const RANKS = [
   { id: 'r1', level: 1, minXp: 0, icon: '🌱' },
@@ -20,7 +20,7 @@ export const RANKS = [
 ];
 
 export const WOOD_PAGE_KEYS = ['solid', 'classicWood', 'exoticWood'];
-export const BADGE_PAGE_KEYS = ['habits', 'skills', 'milestones'];
+export const BADGE_PAGE_KEYS = ['core', 'mastery'];
 
 /**
  * 9 Fretboard Finishes (3 pages x 3 items), all XP-unlocked:

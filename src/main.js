@@ -130,7 +130,7 @@ function applyWood(woodId) {
     delete root.dataset.wood;
   }
   const texUrl = getWoodTextureUrl(safeId);
-  document.querySelectorAll('.fb-wood-img').forEach((img) => {
+  document.querySelectorAll('.fb-wood-img:not([data-fixed-wood])').forEach((img) => {
     if (texUrl) {
       img.setAttribute('href', texUrl);
       img.style.display = '';
@@ -139,7 +139,7 @@ function applyWood(woodId) {
       img.style.display = 'none';
     }
   });
-  document.querySelectorAll('.fb-wood-sheen').forEach((el) => {
+  document.querySelectorAll('.fb-wood-sheen:not([data-fixed-wood])').forEach((el) => {
     el.style.display = texUrl ? '' : 'none';
   });
 }

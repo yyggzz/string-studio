@@ -8,7 +8,7 @@
  * - Pure localStorage persistence (retains rolling 90-day daily breakdown + all-time totals).
  */
 
-import { loadSavedCustomChords } from '../data/musicData.js';
+import { CHORDS, loadSavedCustomChords } from '../data/musicData.js';
 import {
   BADGES_PER_PAGE,
   BADGE_PAGE_KEYS,
@@ -22,8 +22,10 @@ import {
   formatXpNumber,
   getRankInfo,
   getWoodPageIndex,
+  getWoodSkin,
   isWoodUnlocked,
 } from '../data/progression.js';
+import { renderHorizontalFretboardSVG } from './chordDiagram.js';
 
 const PRACTICE_LOG_KEY = 'fretflow_practice_log_v1';
 const GAME_STATS_KEY = 'fretflow_game_stats_v2';
@@ -231,6 +233,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   let woodPage = 0;
   let badgePage = 0;
   let previewBadgeId = null;
+  let previewWoodId = null;
   let breakdownScope = 'week'; // 'week' | 'all'
   let customGoalOpen = false;
   let lastCompactStr = '';
@@ -468,6 +471,25 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       const previewInfo = previewBadge ? rt.badges[previewBadge.id] || { name: previewBadge.id, desc: '' } : null;
       const previewState = previewBadge ? formatBadgeDetailState(previewBadge) : '';
 
+      const previewWood = previewWoodId ? getWoodSkin(previewWoodId) : null;
+      const previewWoodInfo = previewWood ? rt.woods[previewWood.id] || { name: previewWood.id, note: '' } : null;
+      const previewWoodUnlocked = previewWood ? isWoodUnlocked(previewWood.id, xp) : false;
+      const previewWoodEquipped = previewWoodUnlocked && previewWood && currentWood === previewWood.id;
+      const previewChord = (CHORDS[app.state.instrument] || []).find((c) => c.id === 'C') || null;
+      const previewWoodSvg = previewWood
+        ? renderHorizontalFretboardSVG({
+            instrumentId: app.state.instrument,
+            lowG: app.state.lowG,
+            fretsCount: 5,
+            activeChord: previewChord,
+            clickable: false,
+            showStrumZone: true,
+            lang,
+            woodId: previewWood.id,
+            idSuffix: 'preview',
+          })
+        : '';
+
       return `
         <!-- Minimalist Rank & XP Progress Card -->
         <div class="plog-hero-card plog-rank-card">
@@ -490,7 +512,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           </div>
         </div>
 
-        <!-- Fretboard Finishes (3 Solid + 6 Wood Grain, Paginated 3/page) -->
+        <!-- Fretboard Finishes (3 Solid + 6 Wood Grain, Paginated 3/page, Click to Preview) -->
         <div class="plog-section">
           <div class="plog-section-head">
             <span class="plog-section-title">${rt.woodTitle} <small class="plog-section-sub">· ${woodPageLabel}</small></span>
@@ -518,7 +540,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
                   ? `background-image:url('${w.texture}'), ${w.swatchBg}`
                   : `background:${w.swatchBg}`;
                 return `
-                  <button type="button" class="plog-wood-card ${equipped ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}" data-plog-wood="${w.id}" ${!unlocked ? 'disabled' : ''} aria-pressed="${equipped}" title="${info.name}${info.note ? ` · ${info.note}` : ''}">
+                  <button type="button" class="plog-wood-card ${equipped ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}" data-plog-wood="${w.id}" aria-pressed="${equipped}" title="${info.name}${info.note ? ` · ${info.note}` : ''}">
                     <div class="plog-wood-swatch ${w.texture ? 'is-textured' : 'is-solid'}" style="${bgStyle}" aria-hidden="true">
                       <svg viewBox="0 0 120 34" width="100%" height="100%" preserveAspectRatio="none">
                         <line x1="34" y1="0" x2="34" y2="34" stroke="${w.fretColor}" stroke-width="1.5" opacity="0.88"></line>
@@ -539,7 +561,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           </div>
         </div>
 
-        <!-- Frameless Practice Badges (24 Medallions, Paginated 8/page, Click for 180px Lightbox) -->
+        <!-- Frameless Practice Badges (24 Medallions, Paginated 12/page, Click for 180px Lightbox) -->
         <div class="plog-section">
           <div class="plog-section-head">
             <span class="plog-section-title">${rt.badgesTitle} <small class="plog-section-sub">· ${badgePageLabel}</small></span>
@@ -569,6 +591,32 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
               .join('')}
           </div>
         </div>
+
+        ${
+          previewWood
+            ? `<div class="plog-lightbox-backdrop" id="plog-wood-lightbox-backdrop" role="dialog" aria-modal="true" aria-label="${previewWoodInfo.name}">
+                <div class="plog-lightbox-card plog-wood-lightbox-card">
+                  <button type="button" class="plog-close-btn plog-lightbox-close" id="plog-wood-lightbox-close" aria-label="${t.close}" title="${t.close}">×</button>
+                  <div class="plog-wood-preview-head">
+                    <h4 class="plog-lightbox-title">${previewWoodInfo.name}</h4>
+                    <p class="plog-lightbox-desc">${previewWoodInfo.note}</p>
+                  </div>
+                  <div class="plog-wood-preview-stage" data-wood="${previewWood.id}">
+                    ${previewWoodSvg}
+                  </div>
+                  <div class="plog-wood-preview-foot">
+                    ${
+                      previewWoodEquipped
+                        ? `<span class="plog-lightbox-status is-earned">✓ ${rt.woodEquipped}</span>`
+                        : previewWoodUnlocked
+                          ? `<button type="button" class="btn-primary plog-wood-apply-btn" id="plog-wood-apply-btn" data-apply-wood="${previewWood.id}">${rt.woodPreviewApply}</button>`
+                          : `<span class="plog-lightbox-status">🔒 ${rt.woodPreviewLocked(formatXpNumber(previewWood.minXp), formatXpNumber(Math.max(0, previewWood.minXp - xp)))}</span>`
+                    }
+                  </div>
+                </div>
+              </div>`
+            : ''
+        }
 
         ${
           previewBadge
@@ -759,6 +807,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
             activeModalTab = nextTab;
             customGoalOpen = false;
             previewBadgeId = null;
+            previewWoodId = null;
             if (nextTab === 'rewards') {
               woodPage = getWoodPageIndex(app.state.wood || DEFAULT_WOOD_ID);
             }
@@ -772,6 +821,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         const p = Number(btn.dataset.plogWoodPage);
         if (Number.isFinite(p) && p !== woodPage) {
           woodPage = p;
+          previewWoodId = null;
           renderModal();
         }
       });
@@ -789,15 +839,35 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     modalEl.querySelectorAll('[data-plog-wood]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const woodId = btn.dataset.plogWood;
-        if (app.setWood?.(woodId)) {
+        if (woodId) {
+          previewBadgeId = null;
+          previewWoodId = woodId;
           renderModal();
         }
       });
+    });
+    modalEl.querySelector('#plog-wood-apply-btn')?.addEventListener('click', (e) => {
+      const woodId = e.currentTarget.dataset.applyWood;
+      if (woodId && app.setWood?.(woodId)) {
+        previewWoodId = null;
+        renderModal();
+      }
+    });
+    modalEl.querySelector('#plog-wood-lightbox-close')?.addEventListener('click', () => {
+      previewWoodId = null;
+      renderModal();
+    });
+    modalEl.querySelector('#plog-wood-lightbox-backdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'plog-wood-lightbox-backdrop') {
+        previewWoodId = null;
+        renderModal();
+      }
     });
     modalEl.querySelectorAll('[data-plog-badge]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextBadge = btn.dataset.plogBadge;
         if (nextBadge) {
+          previewWoodId = null;
           previewBadgeId = nextBadge;
           renderModal();
         }
@@ -857,7 +927,10 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
 
   function handleKeydown(e) {
     if (e.key === 'Escape' && modalOpen) {
-      if (previewBadgeId) {
+      if (previewWoodId) {
+        previewWoodId = null;
+        renderModal();
+      } else if (previewBadgeId) {
         previewBadgeId = null;
         renderModal();
       } else {
@@ -892,6 +965,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
     activeModalTab = 'log';
     badgePage = 0;
     previewBadgeId = null;
+    previewWoodId = null;
     customGoalOpen = false;
     modalEl?.classList.remove('is-open');
     document.removeEventListener('keydown', handleKeydown);

@@ -108,6 +108,8 @@ export function renderHorizontalFretboardSVG({
   maxClickableFret = 12,
   showStrumZone = false,
   lang = 'zh',
+  woodId = null,
+  idSuffix = '',
 }) {
   const tuning = getInstrumentTuning(instrumentId, lowG);
   const numStrings = tuning.length;
@@ -148,10 +150,12 @@ export function renderHorizontalFretboardSVG({
   const midY = padTop + ((numStrings - 1) * rowGap) / 2;
 
   const activeWood =
-    (typeof document !== 'undefined' && document.documentElement?.dataset?.wood) || DEFAULT_WOOD_ID;
+    woodId || (typeof document !== 'undefined' && document.documentElement?.dataset?.wood) || DEFAULT_WOOD_ID;
   const woodTex = getWoodTextureUrl(activeWood);
-  const woodClipId = `fb-wood-clip-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}`;
-  const woodGradId = `fb-wood-sheen-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}`;
+  const fixedAttr = woodId ? ' data-fixed-wood="1"' : '';
+  const suf = idSuffix ? `-${idSuffix}` : '';
+  const woodClipId = `fb-wood-clip-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}${suf}`;
+  const woodGradId = `fb-wood-sheen-${instrumentId}-${fretsCount}-${showStrumZone ? 's' : 'n'}${suf}`;
 
   let svg = `<svg viewBox="0 0 ${width} ${height}" class="fretboard-svg" data-instrument="${instrumentId}">`;
   svg += `<defs>`;
@@ -167,12 +171,12 @@ export function renderHorizontalFretboardSVG({
 
   // Wood fingerboard backdrop (crisp solid fill + optional luthiery grain texture & bevel sheen)
   svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" class="fb-wood" />`;
-  svg += `<image x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" ${woodTex ? `href="${woodTex}"` : ''} preserveAspectRatio="xMidYMid slice" clip-path="url(#${woodClipId})" class="fb-wood-img" style="${woodTex ? '' : 'display:none'}" />`;
-  svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" fill="url(#${woodGradId})" class="fb-wood-sheen" pointer-events="none" style="${woodTex ? '' : 'display:none'}" />`;
+  svg += `<image x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" ${woodTex ? `href="${woodTex}"` : ''} preserveAspectRatio="xMidYMid slice" clip-path="url(#${woodClipId})" class="fb-wood-img"${fixedAttr} style="${woodTex ? '' : 'display:none'}" />`;
+  svg += `<rect x="${nutX}" y="${boardTop}" width="${neckW}" height="${boardH}" rx="6" fill="url(#${woodGradId})" class="fb-wood-sheen"${fixedAttr} pointer-events="none" style="${woodTex ? '' : 'display:none'}" />`;
 
   // Right-hand acoustic body & large strictly symmetric soundhole Strum Zone
   if (showStrumZone) {
-    const clipId = `fb-strum-clip-${instrumentId}`;
+    const clipId = `fb-strum-clip-${instrumentId}${suf}`;
     const holeCx = strumZoneX + strumZoneW / 2;
     const holeR = Math.min(boardH * 0.34, 60);
     svg += `<defs><clipPath id="${clipId}"><rect x="${strumZoneX}" y="${boardTop}" width="${strumZoneW}" height="${boardH}" rx="8" /></clipPath></defs>`;

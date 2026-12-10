@@ -119,8 +119,20 @@
   --soundhole-bg: #18110b;
 }
 
-/* Unlockable fretboard finishes + paired acoustic soundboard palettes */
-:root[data-wood='midnight'] {
+/* Unlockable fretboard finishes + paired acoustic soundboard palettes (scoped for both :root and preview stage) */
+[data-wood='classic'] {
+  --wood-bg: #3b281e;
+  --wood-inlay: #d4c5b2;
+  --nut-bg: #f4ead9;
+  --fret-wire: #b8a99a;
+  --string-color: #e5d8c5;
+  --body-bg: #e8d2b4;
+  --body-border: #cbb08c;
+  --rosette-ring: #b58752;
+  --soundhole-bg: #2d2016;
+}
+
+[data-wood='midnight'] {
   --wood-bg: #232d3b;
   --wood-inlay: #dce3ec;
   --nut-bg: #eef2f6;
@@ -132,7 +144,7 @@
   --soundhole-bg: #161e29;
 }
 
-:root[data-wood='pine'] {
+[data-wood='pine'] {
   --wood-bg: #1f352e;
   --wood-inlay: #e4dac4;
   --nut-bg: #f3ede0;
@@ -144,14 +156,19 @@
   --soundhole-bg: #15241f;
 }
 
-:root[data-wood='rosewood'] {
+[data-wood='rosewood'] {
+  --wood-bg: #3b281e;
+  --wood-inlay: #d4c5b2;
+  --nut-bg: #f4ead9;
+  --fret-wire: #b8a99a;
+  --string-color: #e5d8c5;
   --body-bg: #ecdac0;
   --body-border: #cbb08c;
   --rosette-ring: #8f4f32;
   --soundhole-bg: #281912;
 }
 
-:root[data-wood='walnut'] {
+[data-wood='walnut'] {
   --wood-bg: #583a24;
   --wood-inlay: #eddcc2;
   --nut-bg: #f4ead9;
@@ -163,7 +180,7 @@
   --soundhole-bg: #291a10;
 }
 
-:root[data-wood='mahogany'] {
+[data-wood='mahogany'] {
   --wood-bg: #5e261d;
   --wood-inlay: #f3dfd0;
   --nut-bg: #f6ebe0;
@@ -175,7 +192,7 @@
   --soundhole-bg: #2a1410;
 }
 
-:root[data-wood='ebony'] {
+[data-wood='ebony'] {
   --wood-bg: #1e1d20;
   --wood-inlay: #f1ede5;
   --nut-bg: #f4efe6;
@@ -187,7 +204,7 @@
   --soundhole-bg: #161518;
 }
 
-:root[data-wood='koa'] {
+[data-wood='koa'] {
   --wood-bg: #7b4822;
   --wood-inlay: #f7e9ce;
   --nut-bg: #f8efde;
@@ -199,7 +216,7 @@
   --soundhole-bg: #2c1a0d;
 }
 
-:root[data-wood='maple'] {
+[data-wood='maple'] {
   --wood-bg: #d9b882;
   --wood-inlay: #3b2a1a;
   --nut-bg: #f6efe0;
@@ -212,7 +229,20 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light'])[data-wood='midnight'] {
+  :root:not([data-theme='light'])[data-wood='classic'],
+  :root:not([data-theme='light']) [data-wood='classic'] {
+    --wood-bg: #2a1c15;
+    --wood-inlay: #a89985;
+    --nut-bg: #e7dcc9;
+    --fret-wire: #85786b;
+    --string-color: #d8ccb8;
+    --body-bg: #3b3024;
+    --body-border: #554636;
+    --rosette-ring: #9d7448;
+    --soundhole-bg: #18110b;
+  }
+  :root:not([data-theme='light'])[data-wood='midnight'],
+  :root:not([data-theme='light']) [data-wood='midnight'] {
     --wood-bg: #1b2330;
     --wood-inlay: #c2ccd9;
     --fret-wire: #7f8d9f;
@@ -221,7 +251,8 @@
     --rosette-ring: #6b809b;
     --soundhole-bg: #0f151d;
   }
-  :root:not([data-theme='light'])[data-wood='pine'] {
+  :root:not([data-theme='light'])[data-wood='pine'],
+  :root:not([data-theme='light']) [data-wood='pine'] {
     --wood-bg: #182a24;
     --wood-inlay: #cfc5b0;
     --fret-wire: #86968b;
@@ -230,13 +261,20 @@
     --rosette-ring: #6d8e7c;
     --soundhole-bg: #0e1a15;
   }
-  :root:not([data-theme='light'])[data-wood='rosewood'] {
+  :root:not([data-theme='light'])[data-wood='rosewood'],
+  :root:not([data-theme='light']) [data-wood='rosewood'] {
+    --wood-bg: #2a1c15;
+    --wood-inlay: #a89985;
+    --nut-bg: #e7dcc9;
+    --fret-wire: #85786b;
+    --string-color: #d8ccb8;
     --body-bg: #3e3126;
     --body-border: #5a4838;
     --rosette-ring: #9d5e41;
     --soundhole-bg: #180f0b;
   }
-  :root:not([data-theme='light'])[data-wood='walnut'] {
+  :root:not([data-theme='light'])[data-wood='walnut'],
+  :root:not([data-theme='light']) [data-wood='walnut'] {
     --wood-bg: #452d1c;
     --wood-inlay: #d5c2a6;
     --fret-wire: #9b8a76;
@@ -245,7 +283,8 @@
     --rosette-ring: #9c6c46;
     --soundhole-bg: #191009;
   }
-  :root:not([data-theme='light'])[data-wood='mahogany'] {
+  :root:not([data-theme='light'])[data-wood='mahogany'],
+  :root:not([data-theme='light']) [data-wood='mahogany'] {
     --wood-bg: #4a1e17;
     --wood-inlay: #dfc7b7;
     --fret-wire: #9d877b;
@@ -254,7 +293,8 @@
     --rosette-ring: #a64f3e;
     --soundhole-bg: #1b0d09;
   }
-  :root:not([data-theme='light'])[data-wood='ebony'] {
+  :root:not([data-theme='light'])[data-wood='ebony'],
+  :root:not([data-theme='light']) [data-wood='ebony'] {
     --wood-bg: #161518;
     --wood-inlay: #e4e0d8;
     --fret-wire: #85807a;
@@ -263,7 +303,8 @@
     --rosette-ring: #7c7872;
     --soundhole-bg: #0d0c0f;
   }
-  :root:not([data-theme='light'])[data-wood='koa'] {
+  :root:not([data-theme='light'])[data-wood='koa'],
+  :root:not([data-theme='light']) [data-wood='koa'] {
     --wood-bg: #61381a;
     --wood-inlay: #e3d2b5;
     --fret-wire: #a9957b;
@@ -272,7 +313,8 @@
     --rosette-ring: #b8733b;
     --soundhole-bg: #1a1007;
   }
-  :root:not([data-theme='light'])[data-wood='maple'] {
+  :root:not([data-theme='light'])[data-wood='maple'],
+  :root:not([data-theme='light']) [data-wood='maple'] {
     --wood-bg: #b99660;
     --wood-inlay: #2f2012;
     --nut-bg: #ece3d0;
@@ -285,7 +327,21 @@
   }
 }
 
-:root[data-theme='dark'][data-wood='midnight'] {
+:root[data-theme='dark'][data-wood='classic'],
+:root[data-theme='dark'] [data-wood='classic'] {
+  --wood-bg: #2a1c15;
+  --wood-inlay: #a89985;
+  --nut-bg: #e7dcc9;
+  --fret-wire: #85786b;
+  --string-color: #d8ccb8;
+  --body-bg: #3b3024;
+  --body-border: #554636;
+  --rosette-ring: #9d7448;
+  --soundhole-bg: #18110b;
+}
+
+:root[data-theme='dark'][data-wood='midnight'],
+:root[data-theme='dark'] [data-wood='midnight'] {
   --wood-bg: #1b2330;
   --wood-inlay: #c2ccd9;
   --fret-wire: #7f8d9f;
@@ -295,7 +351,8 @@
   --soundhole-bg: #0f151d;
 }
 
-:root[data-theme='dark'][data-wood='pine'] {
+:root[data-theme='dark'][data-wood='pine'],
+:root[data-theme='dark'] [data-wood='pine'] {
   --wood-bg: #182a24;
   --wood-inlay: #cfc5b0;
   --fret-wire: #86968b;
@@ -305,14 +362,21 @@
   --soundhole-bg: #0e1a15;
 }
 
-:root[data-theme='dark'][data-wood='rosewood'] {
+:root[data-theme='dark'][data-wood='rosewood'],
+:root[data-theme='dark'] [data-wood='rosewood'] {
+  --wood-bg: #2a1c15;
+  --wood-inlay: #a89985;
+  --nut-bg: #e7dcc9;
+  --fret-wire: #85786b;
+  --string-color: #d8ccb8;
   --body-bg: #3e3126;
   --body-border: #5a4838;
   --rosette-ring: #9d5e41;
   --soundhole-bg: #180f0b;
 }
 
-:root[data-theme='dark'][data-wood='walnut'] {
+:root[data-theme='dark'][data-wood='walnut'],
+:root[data-theme='dark'] [data-wood='walnut'] {
   --wood-bg: #452d1c;
   --wood-inlay: #d5c2a6;
   --fret-wire: #9b8a76;
@@ -322,7 +386,8 @@
   --soundhole-bg: #191009;
 }
 
-:root[data-theme='dark'][data-wood='mahogany'] {
+:root[data-theme='dark'][data-wood='mahogany'],
+:root[data-theme='dark'] [data-wood='mahogany'] {
   --wood-bg: #4a1e17;
   --wood-inlay: #dfc7b7;
   --fret-wire: #9d877b;
@@ -332,7 +397,8 @@
   --soundhole-bg: #1b0d09;
 }
 
-:root[data-theme='dark'][data-wood='ebony'] {
+:root[data-theme='dark'][data-wood='ebony'],
+:root[data-theme='dark'] [data-wood='ebony'] {
   --wood-bg: #161518;
   --wood-inlay: #e4e0d8;
   --fret-wire: #85807a;
@@ -342,7 +408,8 @@
   --soundhole-bg: #0d0c0f;
 }
 
-:root[data-theme='dark'][data-wood='koa'] {
+:root[data-theme='dark'][data-wood='koa'],
+:root[data-theme='dark'] [data-wood='koa'] {
   --wood-bg: #61381a;
   --wood-inlay: #e3d2b5;
   --fret-wire: #a9957b;
@@ -352,7 +419,8 @@
   --soundhole-bg: #1a1007;
 }
 
-:root[data-theme='dark'][data-wood='maple'] {
+:root[data-theme='dark'][data-wood='maple'],
+:root[data-theme='dark'] [data-wood='maple'] {
   --wood-bg: #b99660;
   --wood-inlay: #2f2012;
   --nut-bg: #ece3d0;
@@ -6892,7 +6960,7 @@ button.streak-badge:active {
   transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
 }
 
-.plog-wood-card:not(.is-locked):hover {
+.plog-wood-card:hover {
   border-color: var(--accent);
   background: var(--surface);
 }
@@ -6903,8 +6971,12 @@ button.streak-badge:active {
 }
 
 .plog-wood-card.is-locked {
-  opacity: 0.72;
-  cursor: default;
+  opacity: 0.84;
+  cursor: pointer;
+}
+
+.plog-wood-card.is-locked:hover {
+  opacity: 1;
 }
 
 /* Subtle dark-mode tone balance on real wood grain textures */
@@ -6934,7 +7006,7 @@ button.streak-badge:active {
 }
 
 .plog-wood-card.is-locked .plog-wood-swatch {
-  filter: saturate(0.55) brightness(0.92);
+  filter: saturate(0.68) brightness(0.94);
 }
 
 .plog-wood-name {
@@ -7020,12 +7092,12 @@ button.streak-badge:active {
   text-align: center;
 }
 
-/* Rewards: Frameless Collectible Cloisonne Enamel Medallions (4x2, 3 pages = 24) */
+/* Rewards: Frameless Collectible Cloisonne Enamel Medallions (4x3, 2 pages = 24) */
 .plog-badge-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 6px;
-  padding: 4px 0 2px;
+  gap: 8px 6px;
+  padding: 2px 0;
 }
 
 .plog-badge-tile {
@@ -7033,8 +7105,8 @@ button.streak-badge:active {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 5px;
-  padding: 4px 2px;
+  gap: 4px;
+  padding: 3px 2px;
   border-radius: 12px;
   border: none;
   background: transparent;
@@ -7055,16 +7127,16 @@ button.streak-badge:active {
 
 .plog-badge-art-wrap {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 58px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .plog-badge-art {
-  width: 64px;
-  height: 64px;
+  width: 58px;
+  height: 58px;
   object-fit: contain;
   display: block;
   border-radius: 50%;
@@ -7110,7 +7182,7 @@ button.streak-badge:active {
   white-space: nowrap;
 }
 
-/* High-res 180px Badge Lightbox Overlay */
+/* High-res Lightbox Overlays (Badge 180px & Live Fretboard Finish Preview) */
 @keyframes plogLightboxPop {
   from {
     opacity: 0;
@@ -7196,7 +7268,7 @@ button.streak-badge:active {
 
 .plog-lightbox-status {
   margin-top: 4px;
-  padding: 3px 12px;
+  padding: 4px 13px;
   border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
@@ -7210,6 +7282,53 @@ button.streak-badge:active {
   background: var(--ok-soft);
   border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
   color: var(--ok);
+}
+
+/* Live Fretboard Finish Preview Lightbox */
+.plog-wood-lightbox-card {
+  max-width: 540px;
+  padding: 20px 20px 20px;
+  gap: 12px;
+}
+
+.plog-wood-preview-head {
+  width: 100%;
+  padding: 0 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.plog-wood-preview-stage {
+  width: 100%;
+  padding: 12px 10px 8px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.plog-wood-preview-stage .fretboard-svg {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+}
+
+.plog-wood-preview-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 2px;
+}
+
+.plog-wood-apply-btn {
+  padding: 8px 24px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 @media (max-width: 768px) {
@@ -7252,17 +7371,26 @@ button.streak-badge:active {
   }
 
   .plog-badge-grid {
-    gap: 8px 4px;
+    gap: 7px 4px;
   }
 
   .plog-badge-art-wrap,
   .plog-badge-art {
-    width: 54px;
-    height: 54px;
+    width: 50px;
+    height: 50px;
   }
 
   .plog-badge-name {
     font-size: 10.5px;
+  }
+
+  .plog-wood-lightbox-card {
+    padding: 16px 14px 18px;
+    gap: 10px;
+  }
+
+  .plog-wood-preview-stage {
+    padding: 8px 6px 6px;
   }
 }
 
