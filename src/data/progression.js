@@ -344,7 +344,7 @@ export function evaluateBadges({
     },
     {
       id: 'game_streak_25',
-      image: './assets/badges/game_streak_25.webp',
+      image: './assets/badges/game_streak_25.webp?v=2',
       unlocked: bestGameStreak >= 100,
       progress: { cur: Math.min(100, bestGameStreak), target: 100, unit: 'streak' },
     },
