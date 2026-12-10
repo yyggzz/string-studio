@@ -258,7 +258,7 @@ export function evaluateBadges({
     },
     {
       id: 'goal_30',
-      image: './assets/badges/goal_30.webp',
+      image: './assets/badges/goal_30.webp?v=2',
       unlocked: goalMetDays >= 30,
       progress: { cur: Math.min(30, goalMetDays), target: 30, unit: 'days' },
     },
@@ -356,7 +356,7 @@ export function evaluateBadges({
     },
     {
       id: 'pitch_game_ace',
-      image: './assets/badges/pitch_game_ace.webp',
+      image: './assets/badges/pitch_game_ace.webp?v=2',
       unlocked: noteEarCorrect >= 100,
       progress: { cur: Math.min(100, noteEarCorrect), target: 100, unit: 'notes' },
     },
@@ -388,7 +388,7 @@ export function evaluateBadges({
     },
     {
       id: 'all_rounder',
-      image: './assets/badges/all_rounder.webp',
+      image: './assets/badges/all_rounder.webp?v=2',
       unlocked: activeTabsCount >= 5,
       progress: { cur: activeTabsCount, target: 5, unit: 'modules' },
     },
@@ -406,7 +406,7 @@ export function evaluateBadges({
     },
     {
       id: 'early_bird',
-      image: './assets/badges/early_bird.webp',
+      image: './assets/badges/early_bird.webp?v=2',
       unlocked: morningSeconds >= 600,
       progress: { cur: Math.min(10, Math.floor(morningSeconds / 60)), target: 10, unit: 'min' },
     },
