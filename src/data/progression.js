@@ -234,25 +234,25 @@ export function evaluateBadges({
     },
     {
       id: 'streak_7',
-      image: './assets/badges/streak_7.webp',
+      image: './assets/badges/streak_7.webp?v=2',
       unlocked: peakStreak >= 7,
       progress: { cur: Math.min(7, peakStreak), target: 7, unit: 'days' },
     },
     {
       id: 'streak_30',
-      image: './assets/badges/streak_30.webp',
+      image: './assets/badges/streak_30.webp?v=2',
       unlocked: peakStreak >= 30,
       progress: { cur: Math.min(30, peakStreak), target: 30, unit: 'days' },
     },
     {
       id: 'streak_100',
-      image: './assets/badges/streak_100.webp',
+      image: './assets/badges/streak_100.webp?v=2',
       unlocked: peakStreak >= 100,
       progress: { cur: Math.min(100, peakStreak), target: 100, unit: 'days' },
     },
     {
       id: 'goal_10',
-      image: './assets/badges/goal_10.webp',
+      image: './assets/badges/goal_10.webp?v=2',
       unlocked: goalMetDays >= 10,
       progress: { cur: Math.min(10, goalMetDays), target: 10, unit: 'days' },
     },
@@ -270,7 +270,7 @@ export function evaluateBadges({
     },
     {
       id: 'hour_50',
-      image: './assets/badges/hour_50.webp',
+      image: './assets/badges/hour_50.webp?v=2',
       unlocked: totalSeconds >= 180000,
       progress: { cur: Math.min(50, totalHours), target: 50, unit: 'hours' },
     },
@@ -338,7 +338,7 @@ export function evaluateBadges({
     },
     {
       id: 'golden_ear',
-      image: './assets/badges/golden_ear.webp',
+      image: './assets/badges/golden_ear.webp?v=2',
       unlocked: gamesSec >= 36000,
       progress: { cur: Math.min(10, Math.floor(gamesSec / 3600)), target: 10, unit: 'hours' },
     },
@@ -364,13 +364,13 @@ export function evaluateBadges({
     // Page 3 (12)
     {
       id: 'chord_ear_50',
-      image: './assets/badges/chord_ear_50.webp',
+      image: './assets/badges/chord_ear_50.webp?v=2',
       unlocked: chordEarCorrect >= 100,
       progress: { cur: Math.min(100, chordEarCorrect), target: 100, unit: 'notes' },
     },
     {
       id: 'prog_ear_50',
-      image: './assets/badges/prog_ear_50.webp',
+      image: './assets/badges/prog_ear_50.webp?v=2',
       unlocked: progEarCorrect >= 100,
       progress: { cur: Math.min(100, progEarCorrect), target: 100, unit: 'notes' },
     },
