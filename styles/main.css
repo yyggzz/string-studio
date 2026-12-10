@@ -6432,24 +6432,32 @@ button.streak-badge:active {
 
 .plog-hero-top {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
+.plog-hero-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
 .plog-hero-label {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--fg-muted);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .plog-hero-time {
-  font-size: 25px;
+  font-size: 20px;
   font-weight: 800;
   line-height: 1.2;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
-  margin-top: 2px;
+  white-space: nowrap;
 }
 
 .plog-goal-badge {
@@ -6678,7 +6686,7 @@ button.streak-badge:active {
 .plog-bar-slot {
   width: 100%;
   max-width: 28px;
-  height: 66px;
+  height: 86px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -7384,8 +7392,21 @@ button.streak-badge:active {
     max-height: 86vh;
   }
 
+  .plog-hero-heading {
+    gap: 5px;
+  }
+
+  .plog-hero-label {
+    font-size: 11.5px;
+  }
+
   .plog-hero-time {
-    font-size: 23px;
+    font-size: 16.5px;
+  }
+
+  .plog-goal-badge {
+    padding: 2px 8px;
+    font-size: 11px;
   }
 
   .plog-goal-pill {

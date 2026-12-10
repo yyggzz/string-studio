@@ -235,7 +235,7 @@ function formatHeroDuration(totalSec, lang) {
   const h = Math.floor(mins / 60);
   const rem = mins % 60;
   if (lang === 'zh') {
-    if (h > 0) return rem > 0 ? `${h} 小时 ${rem} 分钟` : `${h} 小时`;
+    if (h > 0) return rem > 0 ? `${h}小时${rem}分` : `${h} 小时`;
     return `${mins} 分钟`;
   }
   if (h > 0) return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
@@ -705,9 +705,9 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
           <!-- Today + Daily Goal Card -->
           <div class="plog-hero-card">
             <div class="plog-hero-top">
-              <div>
-                <div class="plog-hero-label">${t.todayLabel}</div>
-                <div class="plog-hero-time" id="plog-today-val">${formatHeroDuration(todaySec, lang)}</div>
+              <div class="plog-hero-heading">
+                <span class="plog-hero-label">${t.todayLabel}</span>
+                <strong class="plog-hero-time" id="plog-today-val">${formatHeroDuration(todaySec, lang)}</strong>
               </div>
               <span class="plog-goal-badge ${goalMet ? 'is-met' : ''}" id="plog-goal-tag">
                 ${goalMet ? `✓ ${t.goalMet}` : `${pct}%`}
@@ -766,7 +766,7 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
               <span class="plog-section-meta">${t.weekTotalPrefix} ${formatTotalDuration(weekTotalSec, lang)}</span>
             </div>
             <div class="plog-chart-wrap">
-              <div class="plog-goal-line" style="bottom: calc(23px + ${goalLinePct} * 0.01 * 66px)" title="${t.goalPrefix}: ${log.goalMinutes} ${t.goalUnit}"></div>
+              <div class="plog-goal-line" style="bottom: calc(23px + ${goalLinePct} * 0.01 * 86px)" title="${t.goalPrefix}: ${log.goalMinutes} ${t.goalUnit}"></div>
               <div class="plog-bars">
                 ${week
                   .map((d) => {
