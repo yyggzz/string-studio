@@ -450,12 +450,16 @@ function loadGameStats() {
         currentStreak: Number(parsed.currentStreak) || 0,
         bestStreak: Number(parsed.bestStreak) || 0,
         noteEarCorrect: Math.max(0, Math.floor(Number(parsed.noteEarCorrect) || 0)),
+        chordEarCorrect: Math.max(
+          Math.floor(Number(parsed.chordEarCorrect) || 0),
+          Math.floor(Number(parsed.bestEarStreak) || 0)
+        ),
+        progEarCorrect: Math.max(
+          Math.floor(Number(parsed.progEarCorrect) || 0),
+          Math.floor(Number(parsed.bestProgStreak) || 0)
+        ),
         chordReadCorrect: Math.max(0, Math.floor(Number(parsed.chordReadCorrect) || 0)),
         fretFindCorrect: Math.max(0, Math.floor(Number(parsed.fretFindCorrect) || 0)),
-        currentEarStreak: Math.max(0, Math.floor(Number(parsed.currentEarStreak) || 0)),
-        bestEarStreak: Math.max(0, Math.floor(Number(parsed.bestEarStreak) || 0)),
-        currentProgStreak: Math.max(0, Math.floor(Number(parsed.currentProgStreak) || 0)),
-        bestProgStreak: Math.max(0, Math.floor(Number(parsed.bestProgStreak) || 0)),
         bestByMode: parsed.bestByMode && typeof parsed.bestByMode === 'object' ? parsed.bestByMode : {},
       };
     }
@@ -464,12 +468,10 @@ function loadGameStats() {
       currentStreak: 0,
       bestStreak: legacyBest,
       noteEarCorrect: 0,
+      chordEarCorrect: 0,
+      progEarCorrect: 0,
       chordReadCorrect: 0,
       fretFindCorrect: 0,
-      currentEarStreak: 0,
-      bestEarStreak: 0,
-      currentProgStreak: 0,
-      bestProgStreak: 0,
       bestByMode: {},
     };
   } catch {
@@ -477,12 +479,10 @@ function loadGameStats() {
       currentStreak: 0,
       bestStreak: 0,
       noteEarCorrect: 0,
+      chordEarCorrect: 0,
+      progEarCorrect: 0,
       chordReadCorrect: 0,
       fretFindCorrect: 0,
-      currentEarStreak: 0,
-      bestEarStreak: 0,
-      currentProgStreak: 0,
-      bestProgStreak: 0,
       bestByMode: {},
     };
   }
@@ -1119,30 +1119,19 @@ export function createMiniGames(app) {
       }
       if (mode === 'noteEar') {
         stats.noteEarCorrect = (stats.noteEarCorrect || 0) + 1;
+      } else if (mode === 'ear') {
+        stats.chordEarCorrect = (stats.chordEarCorrect || 0) + 1;
+      } else if (mode === 'progression') {
+        stats.progEarCorrect = (stats.progEarCorrect || 0) + 1;
       } else if (mode === 'chordRead') {
         stats.chordReadCorrect = (stats.chordReadCorrect || 0) + 1;
       } else if (mode === 'fretFind') {
         stats.fretFindCorrect = (stats.fretFindCorrect || 0) + 1;
-      } else if (mode === 'ear') {
-        stats.currentEarStreak = (stats.currentEarStreak || 0) + 1;
-        if (stats.currentEarStreak > (stats.bestEarStreak || 0)) {
-          stats.bestEarStreak = stats.currentEarStreak;
-        }
-      } else if (mode === 'progression') {
-        stats.currentProgStreak = (stats.currentProgStreak || 0) + 1;
-        if (stats.currentProgStreak > (stats.bestProgStreak || 0)) {
-          stats.bestProgStreak = stats.currentProgStreak;
-        }
       }
       saveGameStats(stats);
       app.recordPractice(1);
     } else {
       stats.currentStreak = 0;
-      if (mode === 'ear') {
-        stats.currentEarStreak = 0;
-      } else if (mode === 'progression') {
-        stats.currentProgStreak = 0;
-      }
       saveGameStats(stats);
     }
   }

@@ -186,17 +186,17 @@ export function evaluateBadges({
   maxDaySeconds = 0,
   totalByTab = {},
   goalMetDays = 0,
-  instruments = {},
+  instrumentSeconds = {},
   bestGameStreak = 0,
-  bestEarStreak = 0,
-  bestProgStreak = 0,
   noteEarCorrect = 0,
+  chordEarCorrect = 0,
+  progEarCorrect = 0,
   chordReadCorrect = 0,
   fretFindCorrect = 0,
   customChordCount = 0,
   woodsUsedCount = 1,
-  nightPractice = false,
-  morningPractice = false,
+  nightSeconds = 0,
+  morningSeconds = 0,
   weekendJam = false,
 }) {
   const peakStreak = Math.max(streakDays, bestStreak);
@@ -206,9 +206,9 @@ export function evaluateBadges({
   const gamesSec = totalByTab.games || 0;
   const tunerSec = totalByTab.tuner || 0;
   const activeTabsCount = ['fretboard', 'metronome', 'practice', 'tuner', 'games'].filter(
-    (k) => (totalByTab[k] || 0) >= 60
+    (k) => (totalByTab[k] || 0) >= 600
   ).length;
-  const dualCount = (instruments.guitar ? 1 : 0) + (instruments.ukulele ? 1 : 0);
+  const dualCount = ((instrumentSeconds.guitar || 0) >= 3600 ? 1 : 0) + ((instrumentSeconds.ukulele || 0) >= 3600 ? 1 : 0);
   const totalHours = Math.floor(totalSeconds / 3600);
   const maxDayMin = Math.floor(maxDaySeconds / 60);
 
@@ -283,46 +283,46 @@ export function evaluateBadges({
     {
       id: 'fret_explorer',
       image: './assets/badges/fret_explorer.webp',
-      unlocked: fretboardSec >= 1800,
-      progress: { cur: Math.min(30, Math.floor(fretboardSec / 60)), target: 30, unit: 'min' },
+      unlocked: fretboardSec >= 3600,
+      progress: { cur: Math.min(60, Math.floor(fretboardSec / 60)), target: 60, unit: 'min' },
     },
 
     // Page 2 (12)
     {
       id: 'fret_master',
       image: './assets/badges/fret_master.webp',
-      unlocked: fretboardSec >= 10800,
-      progress: { cur: Math.min(180, Math.floor(fretboardSec / 60)), target: 180, unit: 'min' },
+      unlocked: fretboardSec >= 36000,
+      progress: { cur: Math.min(10, Math.floor(fretboardSec / 3600)), target: 10, unit: 'hours' },
     },
     {
       id: 'rhythm_steady',
       image: './assets/badges/rhythm_steady.webp',
-      unlocked: metronomeSec >= 1800,
-      progress: { cur: Math.min(30, Math.floor(metronomeSec / 60)), target: 30, unit: 'min' },
+      unlocked: metronomeSec >= 3600,
+      progress: { cur: Math.min(60, Math.floor(metronomeSec / 60)), target: 60, unit: 'min' },
     },
     {
       id: 'metro_pro',
       image: './assets/badges/metro_pro.webp',
-      unlocked: metronomeSec >= 10800,
-      progress: { cur: Math.min(180, Math.floor(metronomeSec / 60)), target: 180, unit: 'min' },
+      unlocked: metronomeSec >= 36000,
+      progress: { cur: Math.min(10, Math.floor(metronomeSec / 3600)), target: 10, unit: 'hours' },
     },
     {
       id: 'backing_pro',
       image: './assets/badges/backing_pro.webp',
-      unlocked: backingSec >= 1800,
-      progress: { cur: Math.min(30, Math.floor(backingSec / 60)), target: 30, unit: 'min' },
+      unlocked: backingSec >= 3600,
+      progress: { cur: Math.min(60, Math.floor(backingSec / 60)), target: 60, unit: 'min' },
     },
     {
       id: 'backing_master',
       image: './assets/badges/backing_master.webp',
-      unlocked: backingSec >= 10800,
-      progress: { cur: Math.min(180, Math.floor(backingSec / 60)), target: 180, unit: 'min' },
+      unlocked: backingSec >= 36000,
+      progress: { cur: Math.min(10, Math.floor(backingSec / 3600)), target: 10, unit: 'hours' },
     },
     {
       id: 'pitch_master',
       image: './assets/badges/pitch_master.webp',
-      unlocked: tunerSec >= 600,
-      progress: { cur: Math.min(10, Math.floor(tunerSec / 60)), target: 10, unit: 'min' },
+      unlocked: tunerSec >= 1800,
+      progress: { cur: Math.min(30, Math.floor(tunerSec / 60)), target: 30, unit: 'min' },
     },
     {
       id: 'chord_crafter',
@@ -339,8 +339,8 @@ export function evaluateBadges({
     {
       id: 'golden_ear',
       image: './assets/badges/golden_ear.webp',
-      unlocked: gamesSec >= 3600,
-      progress: { cur: Math.min(60, Math.floor(gamesSec / 60)), target: 60, unit: 'min' },
+      unlocked: gamesSec >= 36000,
+      progress: { cur: Math.min(10, Math.floor(gamesSec / 3600)), target: 10, unit: 'hours' },
     },
     {
       id: 'game_streak_10',
@@ -351,40 +351,40 @@ export function evaluateBadges({
     {
       id: 'game_streak_25',
       image: './assets/badges/game_streak_25.webp',
-      unlocked: bestGameStreak >= 50,
-      progress: { cur: Math.min(50, bestGameStreak), target: 50, unit: 'streak' },
+      unlocked: bestGameStreak >= 100,
+      progress: { cur: Math.min(100, bestGameStreak), target: 100, unit: 'streak' },
     },
     {
       id: 'pitch_game_ace',
       image: './assets/badges/pitch_game_ace.webp',
-      unlocked: noteEarCorrect >= 50,
-      progress: { cur: Math.min(50, noteEarCorrect), target: 50, unit: 'notes' },
+      unlocked: noteEarCorrect >= 100,
+      progress: { cur: Math.min(100, noteEarCorrect), target: 100, unit: 'notes' },
     },
 
     // Page 3 (12)
     {
       id: 'chord_ear_50',
       image: './assets/badges/chord_ear_50.webp',
-      unlocked: bestEarStreak >= 50,
-      progress: { cur: Math.min(50, bestEarStreak), target: 50, unit: 'streak' },
+      unlocked: chordEarCorrect >= 100,
+      progress: { cur: Math.min(100, chordEarCorrect), target: 100, unit: 'notes' },
     },
     {
       id: 'prog_ear_50',
       image: './assets/badges/prog_ear_50.webp',
-      unlocked: bestProgStreak >= 50,
-      progress: { cur: Math.min(50, bestProgStreak), target: 50, unit: 'streak' },
+      unlocked: progEarCorrect >= 100,
+      progress: { cur: Math.min(100, progEarCorrect), target: 100, unit: 'notes' },
     },
     {
       id: 'chord_read_50',
       image: './assets/badges/chord_read_50.webp',
-      unlocked: chordReadCorrect >= 50,
-      progress: { cur: Math.min(50, chordReadCorrect), target: 50, unit: 'notes' },
+      unlocked: chordReadCorrect >= 100,
+      progress: { cur: Math.min(100, chordReadCorrect), target: 100, unit: 'notes' },
     },
     {
       id: 'fret_find_50',
       image: './assets/badges/fret_find_50.webp',
-      unlocked: fretFindCorrect >= 50,
-      progress: { cur: Math.min(50, fretFindCorrect), target: 50, unit: 'notes' },
+      unlocked: fretFindCorrect >= 100,
+      progress: { cur: Math.min(100, fretFindCorrect), target: 100, unit: 'notes' },
     },
     {
       id: 'all_rounder',
@@ -401,20 +401,20 @@ export function evaluateBadges({
     {
       id: 'luthier_eye',
       image: './assets/badges/luthier_eye.webp',
-      unlocked: woodsUsedCount >= 3,
-      progress: { cur: Math.min(3, woodsUsedCount), target: 3, unit: 'skins' },
+      unlocked: woodsUsedCount >= 5,
+      progress: { cur: Math.min(5, woodsUsedCount), target: 5, unit: 'skins' },
     },
     {
       id: 'early_bird',
       image: './assets/badges/early_bird.webp',
-      unlocked: Boolean(morningPractice),
-      progress: null,
+      unlocked: morningSeconds >= 600,
+      progress: { cur: Math.min(10, Math.floor(morningSeconds / 60)), target: 10, unit: 'min' },
     },
     {
       id: 'night_owl',
       image: './assets/badges/night_owl.webp',
-      unlocked: Boolean(nightPractice),
-      progress: null,
+      unlocked: nightSeconds >= 600,
+      progress: { cur: Math.min(10, Math.floor(nightSeconds / 60)), target: 10, unit: 'min' },
     },
     {
       id: 'weekend_jam',

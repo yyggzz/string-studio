@@ -45,13 +45,11 @@ function emptyMilestones() {
   return {
     bestStreak: 0,
     maxDaySeconds: 0,
-    instruments: { guitar: false, ukulele: false },
+    instrumentSeconds: { guitar: 0, ukulele: 0 },
     woodsUsed: [DEFAULT_WOOD_ID],
-    nightPractice: false,
-    morningPractice: false,
-    lunchPractice: false,
+    nightSeconds: 0,
+    morningSeconds: 0,
     weekendJam: false,
-    fullWeekGoal: false,
   };
 }
 
@@ -68,9 +66,9 @@ function readGameBadgeStats() {
     if (!raw) {
       return {
         bestStreak: 0,
-        bestEarStreak: 0,
-        bestProgStreak: 0,
         noteEarCorrect: 0,
+        chordEarCorrect: 0,
+        progEarCorrect: 0,
         chordReadCorrect: 0,
         fretFindCorrect: 0,
       };
@@ -78,18 +76,24 @@ function readGameBadgeStats() {
     const parsed = JSON.parse(raw);
     return {
       bestStreak: Math.max(0, Math.floor(Number(parsed?.bestStreak) || 0)),
-      bestEarStreak: Math.max(0, Math.floor(Number(parsed?.bestEarStreak) || 0)),
-      bestProgStreak: Math.max(0, Math.floor(Number(parsed?.bestProgStreak) || 0)),
       noteEarCorrect: Math.max(0, Math.floor(Number(parsed?.noteEarCorrect) || 0)),
+      chordEarCorrect: Math.max(
+        Math.floor(Number(parsed?.chordEarCorrect) || 0),
+        Math.floor(Number(parsed?.bestEarStreak) || 0)
+      ),
+      progEarCorrect: Math.max(
+        Math.floor(Number(parsed?.progEarCorrect) || 0),
+        Math.floor(Number(parsed?.bestProgStreak) || 0)
+      ),
       chordReadCorrect: Math.max(0, Math.floor(Number(parsed?.chordReadCorrect) || 0)),
       fretFindCorrect: Math.max(0, Math.floor(Number(parsed?.fretFindCorrect) || 0)),
     };
   } catch {
     return {
       bestStreak: 0,
-      bestEarStreak: 0,
-      bestProgStreak: 0,
       noteEarCorrect: 0,
+      chordEarCorrect: 0,
+      progEarCorrect: 0,
       chordReadCorrect: 0,
       fretFindCorrect: 0,
     };
@@ -109,7 +113,7 @@ function computeMaxDaySeconds(days) {
 function hasWeekendPair(days) {
   if (!days || typeof days !== 'object') return false;
   for (const [k, v] of Object.entries(days)) {
-    if (!v || (v.sec || 0) <= 0) continue;
+    if (!v || (v.sec || 0) < 1800) continue;
     const parts = k.split('-').map(Number);
     if (parts.length !== 3) continue;
     const d = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
@@ -117,34 +121,8 @@ function hasWeekendPair(days) {
       const sun = new Date(d);
       sun.setDate(d.getDate() + 1);
       const sunKey = localDateKey(sun);
-      if ((days[sunKey]?.sec || 0) > 0) return true;
+      if ((days[sunKey]?.sec || 0) >= 1800) return true;
     }
-  }
-  return false;
-}
-
-function hasFullWeekGoal(days, goalSec) {
-  if (!days || typeof days !== 'object' || goalSec <= 0) return false;
-  const metKeys = Object.entries(days)
-    .filter(([, v]) => (v?.sec || 0) >= goalSec)
-    .map(([k]) => k)
-    .sort();
-  if (metKeys.length < 7) return false;
-  const metSet = new Set(metKeys);
-  for (const k of metKeys) {
-    const parts = k.split('-').map(Number);
-    if (parts.length !== 3) continue;
-    const start = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
-    let ok = true;
-    for (let i = 1; i < 7; i++) {
-      const next = new Date(start);
-      next.setDate(start.getDate() + i);
-      if (!metSet.has(localDateKey(next))) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) return true;
   }
   return false;
 }
@@ -201,16 +179,14 @@ function loadLogState() {
     const milestones = {
       bestStreak: Math.max(0, Math.floor(Number(rawM.bestStreak) || 0)),
       maxDaySeconds: Math.max(Math.floor(Number(rawM.maxDaySeconds) || 0), computeMaxDaySeconds(days)),
-      instruments: {
-        guitar: Boolean(rawM.instruments?.guitar),
-        ukulele: Boolean(rawM.instruments?.ukulele),
+      instrumentSeconds: {
+        guitar: Math.max(0, Math.floor(Number(rawM.instrumentSeconds?.guitar) || 0)),
+        ukulele: Math.max(0, Math.floor(Number(rawM.instrumentSeconds?.ukulele) || 0)),
       },
       woodsUsed,
-      nightPractice: Boolean(rawM.nightPractice),
-      morningPractice: Boolean(rawM.morningPractice),
-      lunchPractice: Boolean(rawM.lunchPractice),
+      nightSeconds: Math.max(0, Math.floor(Number(rawM.nightSeconds) || 0)),
+      morningSeconds: Math.max(0, Math.floor(Number(rawM.morningSeconds) || 0)),
       weekendJam: Boolean(rawM.weekendJam) || hasWeekendPair(days),
-      fullWeekGoal: Boolean(rawM.fullWeekGoal) || hasFullWeekGoal(days, goal * 60),
     };
     return { goalMinutes: goal, totalSeconds, totalByTab, days, goalMetCount, lastGoalBonusDate, milestones };
   } catch {
@@ -333,11 +309,6 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
   function markInteraction() {
     if (modalOpen) return;
     lastInteractionAt = Date.now();
-    const inst = app.state.instrument === 'ukulele' ? 'ukulele' : 'guitar';
-    if (!log.milestones.instruments[inst]) {
-      log.milestones.instruments[inst] = true;
-      dirtySeconds = Math.max(dirtySeconds, 1);
-    }
     syncBestStreak();
   }
 
@@ -395,15 +366,22 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
       app.recordPractice?.(minsEarned * XP_PER_ACTIVE_MIN);
     }
 
-    // Record instrument, daily peak, and time-of-day milestones
+    // Record instrument time, daily peak, and time-of-day active durations
     const inst = app.state.instrument === 'ukulele' ? 'ukulele' : 'guitar';
-    log.milestones.instruments[inst] = true;
+    if (!log.milestones.instrumentSeconds) {
+      log.milestones.instrumentSeconds = { guitar: 0, ukulele: 0 };
+    }
+    log.milestones.instrumentSeconds[inst] = (log.milestones.instrumentSeconds[inst] || 0) + delta;
     if (log.days[today].sec > (log.milestones.maxDaySeconds || 0)) {
       log.milestones.maxDaySeconds = log.days[today].sec;
     }
     const hour = nowDate.getHours();
-    if (hour >= 0 && hour < 4) log.milestones.nightPractice = true;
-    if (hour >= 4 && hour < 7) log.milestones.morningPractice = true;
+    if (hour >= 0 && hour < 4) {
+      log.milestones.nightSeconds = (log.milestones.nightSeconds || 0) + delta;
+    }
+    if (hour >= 4 && hour < 7) {
+      log.milestones.morningSeconds = (log.milestones.morningSeconds || 0) + delta;
+    }
     if (!log.milestones.weekendJam && (nowDate.getDay() === 0 || nowDate.getDay() === 6) && hasWeekendPair(log.days)) {
       log.milestones.weekendJam = true;
     }
@@ -511,17 +489,17 @@ export function createPracticeLog({ app, getActiveHandsFreeTab, onBadgeChange })
         maxDaySeconds,
         totalByTab: log.totalByTab || {},
         goalMetDays,
-        instruments: log.milestones?.instruments || {},
+        instrumentSeconds: log.milestones?.instrumentSeconds || {},
         bestGameStreak: gameStats.bestStreak,
-        bestEarStreak: gameStats.bestEarStreak,
-        bestProgStreak: gameStats.bestProgStreak,
         noteEarCorrect: gameStats.noteEarCorrect,
+        chordEarCorrect: gameStats.chordEarCorrect,
+        progEarCorrect: gameStats.progEarCorrect,
         chordReadCorrect: gameStats.chordReadCorrect,
         fretFindCorrect: gameStats.fretFindCorrect,
         customChordCount,
         woodsUsedCount: woodsUsedSet.size,
-        nightPractice: log.milestones?.nightPractice,
-        morningPractice: log.milestones?.morningPractice,
+        nightSeconds: log.milestones?.nightSeconds || 0,
+        morningSeconds: log.milestones?.morningSeconds || 0,
         weekendJam: log.milestones?.weekendJam || hasWeekendPair(log.days),
       });
       const earnedBadgeCount = badges.filter((b) => b.unlocked).length;
