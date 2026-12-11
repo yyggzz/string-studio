@@ -1837,7 +1837,7 @@ input {
 
 .practice-stage-grid {
   display: grid;
-  grid-template-columns: 164px 1fr 160px;
+  grid-template-columns: 164px minmax(0, 1fr) 160px;
   gap: 14px;
   align-items: stretch;
 }
@@ -1873,6 +1873,7 @@ input {
   flex-direction: column;
   justify-content: space-between;
   gap: 13px;
+  min-width: 0;
 }
 
 .pt-rhythm-config {
@@ -1902,10 +1903,50 @@ input {
   flex-shrink: 0;
 }
 
+.pt-timesig-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
 .pt-timesig-pills {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.pt-style-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.pt-style-btn {
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+}
+
+.pt-style-btn:hover {
+  color: var(--fg);
+}
+
+.pt-style-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 
 .pt-sig-btn {
@@ -2083,6 +2124,26 @@ input {
 
 .strum-slot.tok-r .slot-label {
   opacity: 0.6;
+}
+
+.strum-slot.is-arp .slot-arrow {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.strum-slot.is-arp.is-compact-tok .slot-arrow {
+  font-size: 15.5px;
+  letter-spacing: -0.02em;
+}
+
+.strum-slot.tok-arp-root .slot-arrow {
+  color: var(--accent);
+}
+
+.strum-slot.tok-arp-pinch .slot-arrow {
+  color: var(--root-color);
 }
 
 .strum-slot.is-current {
@@ -5668,6 +5729,15 @@ input {
     font-size: 12px;
   }
 
+  .pt-style-btn {
+    padding: 3px 10px;
+    font-size: 11.5px;
+  }
+
+  .pt-sig-tag {
+    min-width: auto;
+  }
+
   .pt-pat-pill {
     padding: 4px 8px;
     font-size: 12px;
@@ -5697,6 +5767,14 @@ input {
 
   .slot-arrow {
     font-size: 19px;
+  }
+
+  .strum-slot.is-arp .slot-arrow {
+    font-size: 16px;
+  }
+
+  .strum-slot.is-arp.is-compact-tok .slot-arrow {
+    font-size: 12.5px;
   }
 
   .slot-label {

@@ -13,11 +13,13 @@ import {
   DRILL_PRESETS,
   GROOVE_PRESETS,
   NOTE_NAMES,
+  PICK_PATTERNS,
   PROGRESSION_PRESETS,
   STRUM_PATTERNS,
   TIME_SIGNATURES,
   findChord,
   getChordName,
+  getChordRootStringNumber,
   getInstrumentTuning,
   loadSavedCustomChords,
 } from '../data/musicData.js';
@@ -25,6 +27,7 @@ import { renderChordBoxSVG } from './chordDiagram.js';
 
 const SAVED_LOOPS_KEY = 'fretflow_saved_loops_v1';
 const SLOT_CYCLE = ['D', 'U', 'X', '-'];
+const ALL_PATTERNS = [...STRUM_PATTERNS, ...PICK_PATTERNS];
 
 // Clean monochrome SVG icons for the Mini Backing Band track pills
 const BAND_ICONS = {
@@ -99,24 +102,63 @@ export function createPracticeTrainer(app) {
 
   function getPattern() {
     const cfg = getCfg();
-    return STRUM_PATTERNS.find((p) => p.id === cfg.patternId) || STRUM_PATTERNS[0];
+    return ALL_PATTERNS.find((p) => p.id === cfg.patternId) || STRUM_PATTERNS[0];
   }
 
-  function getActiveSlots(cfg, pattern) {
-    if (Array.isArray(cfg.customSlots) && cfg.customSlots.length === pattern.slots.length) {
-      return cfg.customSlots;
+  function isArpeggioPattern(pattern) {
+    return pattern?.kind === 'arpeggio';
+  }
+
+  function getPatternBaseSlots(pattern, inst = app.state.instrument) {
+    if (isArpeggioPattern(pattern) && inst === 'ukulele' && Array.isArray(pattern.slotsUke)) {
+      return pattern.slotsUke;
     }
     return pattern.slots;
+  }
+
+  function getPatternTitle(pattern, inst, lang) {
+    if (inst === 'ukulele') {
+      if (lang === 'zh' && pattern.nameUkeZh) return pattern.nameUkeZh;
+      if (lang !== 'zh' && pattern.nameUkeEn) return pattern.nameUkeEn;
+    }
+    return lang === 'zh' ? pattern.nameZh : pattern.nameEn;
+  }
+
+  function getPatternDesc(pattern, inst, lang) {
+    if (inst === 'ukulele') {
+      if (lang === 'zh' && pattern.descUkeZh) return pattern.descUkeZh;
+      if (lang !== 'zh' && pattern.descUkeEn) return pattern.descUkeEn;
+    }
+    return lang === 'zh' ? pattern.descZh : pattern.descEn;
+  }
+
+  function getActiveSlots(cfg, pattern, inst = app.state.instrument) {
+    const base = getPatternBaseSlots(pattern, inst);
+    if (!isArpeggioPattern(pattern) && Array.isArray(cfg.customSlots) && cfg.customSlots.length === base.length) {
+      return cfg.customSlots;
+    }
+    return base;
   }
 
   function slotsEqual(a, b) {
     return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]);
   }
 
-  function formatArrows(slots) {
+  function formatArrows(slots, pattern) {
+    if (isArpeggioPattern(pattern)) {
+      return slots.map((tok) => (tok === '-' ? '·' : tok)).join(' ');
+    }
     return slots
       .map((tok) => (tok === 'D' ? '↓' : tok === 'U' ? '↑' : tok === 'X' ? '×' : '·'))
       .join('');
+  }
+
+  function resolveArpeggioStrings(tok, rootStrNum) {
+    if (!tok || tok === '-') return [];
+    return String(tok)
+      .split('+')
+      .map((part) => (part === 'R' ? rootStrNum : Number(part)))
+      .filter((n) => Number.isInteger(n) && n >= 1);
   }
 
   function noteNameToPc(noteName) {
@@ -177,10 +219,32 @@ export function createPracticeTrainer(app) {
   function scheduleBandTracks(slotIdx, audioTime, pattern, chord, inst, slotDuration) {
     const sig = pattern.timeSig || '4/4';
     const pid = pattern.id || 'island';
+    const isArp = isArpeggioPattern(pattern);
 
-    // 1) Backing Drums: style-matched acoustic groove
+    // 1) Backing Drums: style-matched acoustic groove (softer rimshot/hat touch in arpeggio mode)
     if (drumsOn) {
-      if (sig === '3/4') {
+      if (isArp) {
+        if (sig === '3/4') {
+          if (slotIdx === 0) app.synth.playDrumHit('kick', audioTime, 0.56);
+          if (slotIdx === 2 || slotIdx === 4) app.synth.playDrumHit('rim', audioTime, 0.44);
+          if (slotIdx % 2 === 0) app.synth.playDrumHit('hat', audioTime, slotIdx === 0 ? 0.36 : 0.24);
+        } else if (sig === '6/8') {
+          if (slotIdx === 0) app.synth.playDrumHit('kick', audioTime, 0.58);
+          if (slotIdx === 3) app.synth.playDrumHit('rim', audioTime, 0.48);
+          app.synth.playDrumHit('hat', audioTime, slotIdx === 0 || slotIdx === 3 ? 0.36 : 0.22);
+        } else if (sig === '2/4') {
+          if (slotIdx === 0) app.synth.playDrumHit('kick', audioTime, 0.56);
+          if (slotIdx === 2) app.synth.playDrumHit('rim', audioTime, 0.46);
+          app.synth.playDrumHit('hat', audioTime, slotIdx % 2 === 0 ? 0.34 : 0.22);
+        } else {
+          // Gentle 4/4 acoustic ballad drums for fingerpicking
+          if (slotIdx === 0 || slotIdx === 4) {
+            app.synth.playDrumHit('kick', audioTime, slotIdx === 0 ? 0.58 : 0.46);
+          }
+          if (slotIdx === 2 || slotIdx === 6) app.synth.playDrumHit('rim', audioTime, 0.48);
+          app.synth.playDrumHit('hat', audioTime, slotIdx % 2 === 0 ? 0.34 : 0.2);
+        }
+      } else if (sig === '3/4') {
         if (slotIdx === 0) app.synth.playDrumHit('kick', audioTime, 0.84);
         if (slotIdx === 2 || slotIdx === 4) app.synth.playDrumHit('rim', audioTime, 0.66);
         if (slotIdx === 0 || slotIdx === 2 || slotIdx === 3 || slotIdx === 4 || slotIdx === 5) {
@@ -225,39 +289,41 @@ export function createPracticeTrainer(app) {
     // 2) Chord-Aware Finger Bass locked to the kick groove
     if (bassOn) {
       const { rootMidi, fifthMidi } = getChordBassPair(chord);
+      const bScale = isArp ? 0.8 : 1.0;
       if (sig === '3/4') {
-        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.2, 0.76);
-        else if (slotIdx === 2) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.7, 0.58);
-        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.6, 0.52);
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.2, 0.76 * bScale);
+        else if (slotIdx === 2) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.7, 0.58 * bScale);
+        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.6, 0.52 * bScale);
       } else if (sig === '6/8') {
-        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.7, 0.78);
-        else if (slotIdx === 3) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 2.7, 0.64);
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.7, 0.78 * bScale);
+        else if (slotIdx === 3) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 2.7, 0.64 * bScale);
       } else if (sig === '2/4') {
-        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 1.8, 0.76);
-        else if (slotIdx === 2) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.8, 0.62);
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 1.8, 0.76 * bScale);
+        else if (slotIdx === 2) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.8, 0.62 * bScale);
       } else if (pid === 'island') {
-        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.7, 0.78);
-        else if (slotIdx === 3) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 0.95, 0.58);
-        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 3.4, 0.66);
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.7, 0.78 * bScale);
+        else if (slotIdx === 3) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 0.95, 0.58 * bScale);
+        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 3.4, 0.66 * bScale);
       } else if (pid === 'chuck') {
-        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.5, 0.78);
-        else if (slotIdx === 3) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.8, 0.64);
-        else if (slotIdx === 5) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.4, 0.66);
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.5, 0.78 * bScale);
+        else if (slotIdx === 3) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 1.8, 0.64 * bScale);
+        else if (slotIdx === 5) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 2.4, 0.66 * bScale);
       } else {
-        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 3.5, 0.76);
-        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 3.5, 0.64);
+        if (slotIdx === 0) app.synth.playBassNote(rootMidi, audioTime, slotDuration * 3.5, 0.76 * bScale);
+        else if (slotIdx === 4) app.synth.playBassNote(fifthMidi, audioTime, slotDuration * 3.5, 0.64 * bScale);
       }
     }
 
     // 3) Warm Mellow Rhodes Electric Piano Pad
     if (keysOn) {
       const voicing = getChordKeysVoicing(chord, inst);
+      const kScale = isArp ? 0.82 : 1.0;
       if (slotIdx === 0) {
         const holdSlots = sig === '2/4' ? 3.8 : sig === '3/4' ? 5.6 : sig === '6/8' ? 2.9 : 3.9;
-        app.synth.playKeysChord(voicing, audioTime, slotDuration * holdSlots, 0.44);
+        app.synth.playKeysChord(voicing, audioTime, slotDuration * holdSlots, 0.44 * kScale);
       } else if ((sig === '4/4' && slotIdx === 4) || (sig === '6/8' && slotIdx === 3)) {
         const holdSlots = sig === '6/8' ? 2.8 : 3.8;
-        app.synth.playKeysChord(voicing, audioTime, slotDuration * holdSlots, 0.3);
+        app.synth.playKeysChord(voicing, audioTime, slotDuration * holdSlots, 0.3 * kScale);
       }
     }
   }
@@ -299,7 +365,7 @@ export function createPracticeTrainer(app) {
         if (!isPlaying || startSessionId !== sid) return;
         const cfg = getCfg();
         const pattern = getPattern();
-        const slots = getActiveSlots(cfg, pattern);
+        const slots = getActiveSlots(cfg, pattern, app.state.instrument);
         const slotDuration = 60 / cfg.bpm / pattern.subdivisions;
 
         while (nextSlotTime < ctx.currentTime + scheduleAhead) {
@@ -345,14 +411,26 @@ export function createPracticeTrainer(app) {
     scheduleBandTracks(slotIdx, audioTime, pattern, chord, inst, slotDuration);
 
     if (chordAudioOn && token !== '-') {
-      const mode = token === 'D' ? 'down' : token === 'U' ? 'up' : 'chuck';
-      const velocity = token === 'X' ? 0.64 : isAccent ? 0.64 : token === 'U' ? 0.48 : 0.56;
-      app.synth.strumChord(chord, inst, {
-        mode,
-        when: audioTime,
-        lowG: app.state.lowG,
-        velocity,
-      });
+      if (isArpeggioPattern(pattern)) {
+        const rootStrNum = getChordRootStringNumber(chord, inst, app.state.lowG);
+        const strings = resolveArpeggioStrings(token, rootStrNum);
+        const isPinch = strings.length > 1;
+        const velocity = isAccent ? 0.72 : isPinch ? 0.66 : 0.56;
+        app.synth.pluckChordStrings(chord, inst, strings, {
+          when: audioTime,
+          lowG: app.state.lowG,
+          velocity,
+        });
+      } else {
+        const mode = token === 'D' ? 'down' : token === 'U' ? 'up' : 'chuck';
+        const velocity = token === 'X' ? 0.64 : isAccent ? 0.64 : token === 'U' ? 0.48 : 0.56;
+        app.synth.strumChord(chord, inst, {
+          mode,
+          when: audioTime,
+          lowG: app.state.lowG,
+          velocity,
+        });
+      }
     }
 
     const delayMs = Math.max(0, (audioTime - app.synth.ctx.currentTime) * 1000);
@@ -370,6 +448,7 @@ export function createPracticeTrainer(app) {
     const cfg = getCfg();
     const inst = app.state.instrument;
     const lang = app.state.lang;
+    const t = app.t().practice;
 
     rootEl.querySelectorAll('.strum-slot').forEach((el, idx) => {
       el.classList.toggle('is-current', idx === slotIdx);
@@ -392,6 +471,19 @@ export function createPracticeTrainer(app) {
         lowG: app.state.lowG,
         compact: true,
         lang,
+      });
+
+      // Dynamically update root-string hint ('5弦' / '6弦' / '4弦') on arpeggio 'R' cells when chord changes
+      const rootStrNum = getChordRootStringNumber(curChord, inst, app.state.lowG);
+      rootEl.querySelectorAll('.strum-slot[data-arp-root]').forEach((el) => {
+        const tok = el.dataset.arpRoot;
+        const lbl = el.querySelector('.slot-label');
+        if (!lbl) return;
+        if (tok === 'R') {
+          lbl.textContent = lang === 'zh' ? `${rootStrNum}${t.arpStringSuffix}` : `Str ${rootStrNum}`;
+        } else if (tok === 'R+1') {
+          lbl.textContent = lang === 'zh' ? `${rootStrNum}+1${t.arpStringSuffix}` : `S${rootStrNum}+1`;
+        }
       });
     }
     if (nextHost) {
@@ -438,6 +530,40 @@ export function createPracticeTrainer(app) {
     return { arrow: '·', label: t.rest, cls: 'tok-r' };
   }
 
+  function arpeggioTokenSymbol(tok, rootStrNum, t, lang) {
+    if (!tok || tok === '-') return { arrow: '·', label: t.rest, cls: 'tok-r', rootAttr: '' };
+    if (tok === 'R') {
+      return {
+        arrow: t.arpRoot,
+        label: lang === 'zh' ? `${rootStrNum}${t.arpStringSuffix}` : `Str ${rootStrNum}`,
+        cls: 'tok-arp-root',
+        rootAttr: 'R',
+      };
+    }
+    if (tok === 'R+1') {
+      return {
+        arrow: `${t.arpRoot}+1`,
+        label: lang === 'zh' ? `${rootStrNum}+1${t.arpStringSuffix}` : `S${rootStrNum}+1`,
+        cls: 'tok-arp-root is-compact-tok',
+        rootAttr: 'R+1',
+      };
+    }
+    if (String(tok).includes('+')) {
+      return {
+        arrow: String(tok),
+        label: t.arpPinch,
+        cls: 'tok-arp-pinch is-compact-tok',
+        rootAttr: '',
+      };
+    }
+    return {
+      arrow: String(tok),
+      label: lang === 'zh' ? `${tok}${t.arpStringSuffix}` : `Str ${tok}`,
+      cls: 'tok-arp-str',
+      rootAttr: '',
+    };
+  }
+
   function setBarLength(len) {
     const cfg = getCfg();
     const cur = cfg.bars;
@@ -457,9 +583,11 @@ export function createPracticeTrainer(app) {
     }
   }
 
-  function buildBeatGroupsHtml(pattern, activeSlots, t) {
+  function buildBeatGroupsHtml(pattern, activeSlots, t, previewChord, inst, lang) {
     const groupSize = pattern.groupSize || 2;
     const is68 = pattern.timeSig === '6/8';
+    const isArp = isArpeggioPattern(pattern);
+    const rootStrNum = isArp ? getChordRootStringNumber(previewChord, inst, app.state.lowG) : 5;
     const numGroups = Math.ceil(activeSlots.length / groupSize);
     const groups = [];
 
@@ -475,12 +603,21 @@ export function createPracticeTrainer(app) {
       let slotsHtml = '';
       for (let idx = startIdx; idx < endIdx; idx++) {
         const tok = activeSlots[idx];
-        const info = tokenSymbol(tok, t);
         const isFirstInGroup = idx === startIdx;
-        slotsHtml += `<button type="button" class="strum-slot ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}" title="${t.clickBeatTooltip}">
-          <span class="slot-arrow">${info.arrow}</span>
-          <span class="slot-label">${info.label}</span>
-        </button>`;
+        if (isArp) {
+          const info = arpeggioTokenSymbol(tok, rootStrNum, t, lang);
+          const rootData = info.rootAttr ? ` data-arp-root="${info.rootAttr}"` : '';
+          slotsHtml += `<button type="button" class="strum-slot is-arp ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}"${rootData} title="${t.arpSlotTooltip}">
+            <span class="slot-arrow">${info.arrow}</span>
+            <span class="slot-label">${info.label}</span>
+          </button>`;
+        } else {
+          const info = tokenSymbol(tok, t);
+          slotsHtml += `<button type="button" class="strum-slot ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}" title="${t.clickBeatTooltip}">
+            <span class="slot-arrow">${info.arrow}</span>
+            <span class="slot-label">${info.label}</span>
+          </button>`;
+        }
       }
 
       groups.push(`<div class="strum-beat-group ${g === 0 ? 'is-strong-group' : ''} ${is68 ? 'is-triplet-group' : ''}">
@@ -499,8 +636,9 @@ export function createPracticeTrainer(app) {
     const inst = app.state.instrument;
     const cfg = getCfg();
     const pattern = getPattern();
-    const activeSlots = getActiveSlots(cfg, pattern);
-    const isCustomPattern = Array.isArray(cfg.customSlots) && !slotsEqual(cfg.customSlots, pattern.slots);
+    const isArpMode = isArpeggioPattern(pattern);
+    const activeSlots = getActiveSlots(cfg, pattern, inst);
+    const isCustomPattern = !isArpMode && Array.isArray(cfg.customSlots) && !slotsEqual(cfg.customSlots, pattern.slots);
     const allChords = CHORDS[inst];
     const customChords = loadSavedCustomChords(inst);
     const availableChords = [...allChords, ...customChords];
@@ -523,7 +661,8 @@ export function createPracticeTrainer(app) {
       cfg.bars.length === 2 ? 'is-two' : cfg.bars.length === 3 ? 'is-three' : cfg.bars.length === 8 ? 'is-eight' : '';
 
     const activeTimeSig = pattern.timeSig || '4/4';
-    const patternsForTimeSig = STRUM_PATTERNS.filter((p) => (p.timeSig || '4/4') === activeTimeSig);
+    const patternPool = isArpMode ? PICK_PATTERNS : STRUM_PATTERNS;
+    const patternsForTimeSig = patternPool.filter((p) => (p.timeSig || '4/4') === activeTimeSig);
     const presetTab = cfg.presetTab || 'songs';
     const activePresets =
       presetTab === 'drills' ? drillPresets : presetTab === 'songs' ? songPresets : groovePresets;
@@ -578,7 +717,7 @@ export function createPracticeTrainer(app) {
             : `<div class="pt-preset-pills">
                 ${activePresets
                   .map((pr) => {
-                    const prPat = STRUM_PATTERNS.find((p) => p.id === pr.patternId);
+                    const prPat = ALL_PATTERNS.find((p) => p.id === pr.patternId);
                     const sigBadge = prPat ? prPat.timeSig : '4/4';
                     return `<button type="button" class="pt-preset-chip ${cfg.activePresetId === pr.id ? 'is-active' : ''}" data-preset-id="${pr.id}">
                       <span class="pt-preset-top">
@@ -602,15 +741,21 @@ export function createPracticeTrainer(app) {
         </div>
 
         <div class="card pt-center-panel">
-          <!-- Step 1 & 2: Time Signature + Single-Row Pattern Picker -->
+          <!-- Step 1 & 2: Play Style + Time Signature + Single-Row Pattern Picker -->
           <div class="pt-rhythm-config">
             <div class="pt-config-row">
-              <span class="pt-row-tag">${t.timeSigLabel}</span>
-              <div class="pt-timesig-pills">
-                ${TIME_SIGNATURES.map(
-                  (sig) =>
-                    `<button type="button" class="btn-pill pt-sig-btn ${sig === activeTimeSig ? 'is-active' : ''}" data-time-sig="${sig}">${sig}</button>`
-                ).join('')}
+              <div class="pt-style-switch" role="tablist" aria-label="${t.patternLabel}">
+                <button type="button" role="tab" class="pt-style-btn ${!isArpMode ? 'is-active' : ''}" data-play-style="strum" aria-selected="${!isArpMode}">${t.styleStrum}</button>
+                <button type="button" role="tab" class="pt-style-btn ${isArpMode ? 'is-active' : ''}" data-play-style="arpeggio" aria-selected="${isArpMode}">${t.styleArpeggio}</button>
+              </div>
+              <div class="pt-timesig-group">
+                <span class="pt-row-tag pt-sig-tag">${t.timeSigLabel}</span>
+                <div class="pt-timesig-pills">
+                  ${TIME_SIGNATURES.map(
+                    (sig) =>
+                      `<button type="button" class="btn-pill pt-sig-btn ${sig === activeTimeSig ? 'is-active' : ''}" data-time-sig="${sig}">${sig}</button>`
+                  ).join('')}
+                </div>
               </div>
               ${
                 isCustomPattern
@@ -627,8 +772,8 @@ export function createPracticeTrainer(app) {
               <div class="pt-pattern-row-grid is-pat-cols-${patternsForTimeSig.length}">
                 ${patternsForTimeSig
                   .map(
-                    (p) => `<button type="button" class="pt-pat-pill ${p.id === cfg.patternId && !isCustomPattern ? 'is-active' : ''}" data-pattern-id="${p.id}" title="${formatArrows(p.slots)}">
-                      <span class="pt-pat-name">${lang === 'zh' ? p.nameZh : p.nameEn}</span>
+                    (p) => `<button type="button" class="pt-pat-pill ${p.id === cfg.patternId && !isCustomPattern ? 'is-active' : ''}" data-pattern-id="${p.id}" title="${formatArrows(getPatternBaseSlots(p, inst), p)}">
+                      <span class="pt-pat-name">${getPatternTitle(p, inst, lang)}</span>
                     </button>`
                   )
                   .join('')}
@@ -636,12 +781,12 @@ export function createPracticeTrainer(app) {
             </div>
           </div>
 
-          <!-- Interactive Beat-Grouped Clickable Strum Track -->
+          <!-- Interactive Beat-Grouped Strum / Arpeggio Track -->
           <div class="pt-track-section">
-            ${buildBeatGroupsHtml(pattern, activeSlots, t)}
+            ${buildBeatGroupsHtml(pattern, activeSlots, t, curChord, inst, lang)}
             <div class="pt-track-foot">
-              <span class="pattern-desc">${isCustomPattern ? t.customPatternDesc : lang === 'zh' ? pattern.descZh : pattern.descEn}</span>
-              <span class="pt-edit-tip">${t.clickBeatHint}</span>
+              <span class="pattern-desc">${isCustomPattern ? t.customPatternDesc : getPatternDesc(pattern, inst, lang)}</span>
+              <span class="pt-edit-tip">${isArpMode ? (inst === 'ukulele' ? t.arpPreviewHintUke : t.arpPreviewHint) : t.clickBeatHint}</span>
             </div>
           </div>
 
@@ -826,15 +971,42 @@ export function createPracticeTrainer(app) {
       });
     });
 
-    // Time signature switch (4/4, 3/4, 6/8, 2/4)
+    // Play style switch (Strum vs Arpeggio) while preserving time signature, chords, BPM & band tracks
+    container.querySelectorAll('[data-play-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextStyle = btn.dataset.playStyle;
+        const currentlyArp = isArpeggioPattern(pattern);
+        if ((nextStyle === 'arpeggio') === currentlyArp) return;
+        const pool = nextStyle === 'arpeggio' ? PICK_PATTERNS : STRUM_PATTERNS;
+        const sig = pattern.timeSig || '4/4';
+        const candidates = pool.filter((p) => (p.timeSig || '4/4') === sig);
+        const preferred =
+          nextStyle === 'arpeggio'
+            ? candidates.find((p) => p.id === 'arp-classic') || candidates[0] || PICK_PATTERNS[0]
+            : candidates.find((p) => p.id === 'island') || candidates[0] || STRUM_PATTERNS[0];
+        const wasPlaying = isPlaying;
+        stop();
+        cfg.patternId = preferred.id;
+        cfg.customSlots = null;
+        cfg.activePresetId = null;
+        render(container);
+        if (wasPlaying) start();
+      });
+    });
+
+    // Time signature switch (4/4, 3/4, 6/8, 2/4) — stays in active style (Strum or Arpeggio)
     container.querySelectorAll('[data-time-sig]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sig = btn.dataset.timeSig;
-        const candidates = STRUM_PATTERNS.filter((p) => (p.timeSig || '4/4') === sig);
+        const pool = isArpeggioPattern(pattern) ? PICK_PATTERNS : STRUM_PATTERNS;
+        const candidates = pool.filter((p) => (p.timeSig || '4/4') === sig);
         if (!candidates.length) return;
         const wasPlaying = isPlaying;
         stop();
-        const preferred = sig === '4/4' ? candidates.find((p) => p.id === 'island') || candidates[0] : candidates[0];
+        const preferred =
+          sig === '4/4'
+            ? candidates.find((p) => p.id === (isArpeggioPattern(pattern) ? 'arp-classic' : 'island')) || candidates[0]
+            : candidates[0];
         cfg.patternId = preferred.id;
         cfg.customSlots = null;
         cfg.activePresetId = null;
@@ -862,11 +1034,25 @@ export function createPracticeTrainer(app) {
       render(container);
     });
 
-    // Click any beat slot to cycle D -> U -> X -> -
+    // Click any beat slot: strum mode cycles D -> U -> X -> - ; arpeggio mode previews that beat's plucked strings
     container.querySelectorAll('[data-slot-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.slotIdx);
-        const curSlots = [...getActiveSlots(cfg, pattern)];
+        if (isArpeggioPattern(pattern)) {
+          const curSlots = getActiveSlots(cfg, pattern, inst);
+          const tok = curSlots[idx];
+          if (tok && tok !== '-') {
+            const previewChord = findChord(inst, cfg.bars[editingSlotIdx ?? 0]);
+            const rootStrNum = getChordRootStringNumber(previewChord, inst, app.state.lowG);
+            const strings = resolveArpeggioStrings(tok, rootStrNum);
+            app.synth.pluckChordStrings(previewChord, inst, strings, {
+              lowG: app.state.lowG,
+              velocity: 0.72,
+            });
+          }
+          return;
+        }
+        const curSlots = [...getActiveSlots(cfg, pattern, inst)];
         const curTok = curSlots[idx] || '-';
         const nextTok = SLOT_CYCLE[(SLOT_CYCLE.indexOf(curTok) + 1) % SLOT_CYCLE.length];
         curSlots[idx] = nextTok;

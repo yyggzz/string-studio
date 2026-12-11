@@ -573,6 +573,79 @@ export class SynthEngine {
     });
   }
 
+  /**
+   * Plucks specific 1-based strings (e.g. [5], [3], [1, 2]) of a chord for arpeggio / fingerpicking patterns.
+   * Falls back to the nearest sounding string if a requested string is muted in the voicing.
+   */
+  pluckChordStrings(chord, instrumentId = 'guitar', stringNumbers = [], options = {}) {
+    const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
+    const { when = 0, lowG = false, velocity = 0.68 } = options;
+
+    if (this._shouldDeferLiveNote(ctx, when)) {
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') {
+            this.pluckChordStrings(chord, instrumentId, stringNumbers, {
+              ...options,
+              when: ctx.currentTime + 0.005,
+            });
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+
+    const startTime = when > 0 ? when : ctx.currentTime;
+    const tuning = getInstrumentTuning(instrumentId, lowG);
+    const count = tuning.length;
+    const frets = Array.isArray(chord?.frets) ? chord.frets : [];
+    const soundingIndices = [];
+    for (let i = 0; i < count; i++) {
+      if (typeof frets[i] === 'number' && frets[i] >= 0) {
+        soundingIndices.push(i);
+      }
+    }
+    if (!soundingIndices.length) return;
+
+    const picked = [];
+    const seen = new Set();
+    for (const sNum of stringNumbers) {
+      let targetIdx = count - Number(sNum);
+      if (!Number.isInteger(targetIdx) || targetIdx < 0 || targetIdx >= count) continue;
+      if (typeof frets[targetIdx] !== 'number' || frets[targetIdx] < 0) {
+        // Fallback to nearest non-muted string so custom/partial voicings still ring musically
+        targetIdx = soundingIndices.reduce((best, idx) =>
+          Math.abs(idx - targetIdx) < Math.abs(best - targetIdx) ? idx : best
+        );
+      }
+      if (!seen.has(targetIdx) && tuning[targetIdx]) {
+        seen.add(targetIdx);
+        picked.push({
+          stringIndex: targetIdx,
+          midi: tuning[targetIdx].midi + frets[targetIdx],
+        });
+      }
+    }
+    if (!picked.length) return;
+
+    // Gentle balance across simultaneous pinched notes with natural ~5ms finger spread
+    const perNoteGain = (velocity / Math.sqrt(picked.length)) * 0.94;
+    picked.forEach((item, i) => {
+      const isBass = item.stringIndex <= (instrumentId === 'ukulele' ? 0 : 2);
+      const lowGBoost = instrumentId === 'ukulele' && lowG && item.stringIndex === 0 ? 1.18 : 1.0;
+      const bassWarmth = isBass ? 1.08 : 0.96;
+      this.playNoteMidi(
+        item.midi,
+        instrumentId,
+        startTime + i * 0.005,
+        perNoteGain * bassWarmth * lowGBoost,
+        0
+      );
+    });
+  }
+
   getNoiseBuffer() {
     const ctx = this.ensureContext();
     if (this.noiseBuffer) return this.noiseBuffer;

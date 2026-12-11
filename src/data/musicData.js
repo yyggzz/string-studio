@@ -875,6 +875,221 @@ export const STRUM_PATTERNS = [
   },
 ];
 
+// Fingerpicking / Arpeggio patterns (Guitar uses 'R' auto-root bass string; Ukulele uses native 4-string slotsUke)
+export const PICK_PATTERNS = [
+  {
+    id: 'arp-classic',
+    kind: 'arpeggio',
+    timeSig: '4/4',
+    nameZh: '根3231323',
+    nameEn: 'Classic Arp',
+    nameUkeZh: '43231323',
+    nameUkeEn: 'Classic 4323',
+    beatsPerBar: 4,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0, 4],
+    slots: ['R', '3', '2', '3', '1', '3', '2', '3'],
+    slotsUke: ['4', '3', '2', '3', '1', '3', '2', '3'],
+    labels: ['1', '&', '2', '&', '3', '&', '4', '&'],
+    descZh: '民谣与流行弹唱最经典的万能分解型，「根」随和弦自动匹配对应低音弦。',
+    descEn: 'The classic ballad fingerpicking pattern — "R" automatically tracks each chord’s bass string.',
+    descUkeZh: '尤克里里最经典的 4 弦分解节奏型（4-3-2-3-1-3-2-3），清脆流畅。',
+    descUkeEn: 'Classic 4-string ukulele arpeggio (4-3-2-3-1-3-2-3) for smooth acoustic ballads.',
+  },
+  {
+    id: 'arp-ascend',
+    kind: 'arpeggio',
+    timeSig: '4/4',
+    nameZh: '上行分解',
+    nameEn: 'Rolling Arp',
+    beatsPerBar: 4,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0, 4],
+    slots: ['R', '3', '2', '1', '2', '3', '2', '3'],
+    slotsUke: ['4', '3', '2', '1', '2', '3', '2', '3'],
+    labels: ['1', '&', '2', '&', '3', '&', '4', '&'],
+    descZh: '由低到高依次拨响再折返，旋律流动感强，适合抒情主歌。',
+    descEn: 'Smooth rolling ascent and return across the strings — great for gentle verses.',
+  },
+  {
+    id: 'arp-pinch',
+    kind: 'arpeggio',
+    timeSig: '4/4',
+    nameZh: '民谣抓弦',
+    nameEn: 'Folk Pinch',
+    beatsPerBar: 4,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0, 4],
+    slots: ['R', '3', '1+2', '3', 'R', '3', '1+2', '3'],
+    slotsUke: ['4', '3', '1+2', '3', '4', '3', '1+2', '3'],
+    labels: ['1', '&', '2', '&', '3', '&', '4', '&'],
+    descZh: '第 2、4 拍用中指与无名指同时抓响 1+2 弦，自带弹跳民谣律动。',
+    descEn: 'Pinch strings 1 & 2 together on beats 2 & 4 for a warm folk groove.',
+  },
+  {
+    id: 'arp-double',
+    kind: 'arpeggio',
+    timeSig: '4/4',
+    nameZh: '双音抒情',
+    nameEn: 'Ballad Pinch',
+    beatsPerBar: 4,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0, 4],
+    slots: ['R+1', '3', '2', '3', '1', '3', '2', '3'],
+    slotsUke: ['4+1', '3', '2', '3', '1', '3', '2', '3'],
+    labels: ['1', '&', '2', '&', '3', '&', '4', '&'],
+    descZh: '第 1 拍低音与 1 弦同时抓响，副歌推进更有层次与情绪感。',
+    descEn: 'Pinch bass and 1st string together on beat 1 for an expressive ballad lift.',
+  },
+  {
+    id: 'arp-waltz',
+    kind: 'arpeggio',
+    timeSig: '3/4',
+    nameZh: '华尔兹分解',
+    nameEn: 'Waltz Arp',
+    beatsPerBar: 3,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0],
+    slots: ['R', '3', '2', '1', '2', '3'],
+    slotsUke: ['4', '3', '2', '1', '2', '3'],
+    labels: ['1', '&', '2', '&', '3', '&'],
+    descZh: '经典三拍子分解（根-3-2-1-2-3），舒缓优雅，适合慢速华尔兹与民谣。',
+    descEn: 'Flowing 3/4 waltz arpeggio with a gentle strong-weak-weak lilt.',
+  },
+  {
+    id: 'arp-waltz-pinch',
+    kind: 'arpeggio',
+    timeSig: '3/4',
+    nameZh: '三拍抓弦',
+    nameEn: 'Waltz Pinch',
+    beatsPerBar: 3,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0],
+    slots: ['R', '-', '1+2', '-', '1+2', '-'],
+    slotsUke: ['4', '-', '1+2', '-', '1+2', '-'],
+    labels: ['1', '&', '2', '&', '3', '&'],
+    descZh: '第 1 拍拨低音，第 2、3 拍轻抓高音双弦（蓬-恰-恰），简单好上手。',
+    descEn: 'Classic oom-pah-pah fingerstyle: bass on beat 1, soft double-pinch on beats 2 & 3.',
+  },
+  {
+    id: 'arp-68-ballad',
+    kind: 'arpeggio',
+    timeSig: '6/8',
+    nameZh: '抒情 6/8 分解',
+    nameEn: '6/8 Ballad',
+    beatsPerBar: 6,
+    subdivisions: 2,
+    groupSize: 3,
+    clickEvery: 1,
+    accentSlots: [0, 3],
+    slots: ['R', '3', '2', '1', '2', '3'],
+    slotsUke: ['4', '3', '2', '1', '2', '3'],
+    labels: ['1', '2', '3', '4', '5', '6'],
+    descZh: '6/8 拍最经典的摇篮抒情分解，第 1 拍低音与第 4 拍 1 弦形成优雅起伏。',
+    descEn: 'Classic 6/8 compound arpeggio with gentle rises on counts 1 and 4.',
+  },
+  {
+    id: 'arp-68-pinch',
+    kind: 'arpeggio',
+    timeSig: '6/8',
+    nameZh: '摇篮抓弦',
+    nameEn: '6/8 Lullaby',
+    beatsPerBar: 6,
+    subdivisions: 2,
+    groupSize: 3,
+    clickEvery: 1,
+    accentSlots: [0, 3],
+    slots: ['R', '3', '2', '1+2', '3', '2'],
+    slotsUke: ['4', '3', '2', '1+2', '3', '2'],
+    labels: ['1', '2', '3', '4', '5', '6'],
+    descZh: '第 4 拍用 1+2 双弦抓音呼应强拍重心，温暖有呼吸感。',
+    descEn: 'Warm 6/8 lullaby with a soft two-string pinch on the secondary accent.',
+  },
+  {
+    id: 'arp-24-basic',
+    kind: 'arpeggio',
+    timeSig: '2/4',
+    nameZh: '二拍分解',
+    nameEn: '2/4 Basic',
+    beatsPerBar: 2,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0],
+    slots: ['R', '3', '2', '1'],
+    slotsUke: ['4', '3', '2', '1'],
+    labels: ['1', '&', '2', '&'],
+    descZh: '干净利落的四音上行分解，适合轻快二拍小曲与换和弦练习。',
+    descEn: 'Crisp four-note ascending arpeggio for light 2/4 tunes and chord switches.',
+  },
+  {
+    id: 'arp-24-pinch',
+    kind: 'arpeggio',
+    timeSig: '2/4',
+    nameZh: '二拍抓弦',
+    nameEn: '2/4 Pinch',
+    beatsPerBar: 2,
+    subdivisions: 2,
+    groupSize: 2,
+    accentSlots: [0],
+    slots: ['R', '3', '1+2', '3'],
+    slotsUke: ['4', '3', '1+2', '3'],
+    labels: ['1', '&', '2', '&'],
+    descZh: '第 2 拍抓响双弦，节奏明快灵动，适合轻民谣与乡村小品。',
+    descEn: 'Bouncy 2/4 fingerpicking with a bright pinch on beat 2.',
+  },
+];
+
+/**
+ * Resolves the 1-based bass/root string number for a chord (6=low E .. 1=high e on guitar; 4..1 on ukulele).
+ * Matches the chord's bass note (including slash chords like C/G) on lower strings first,
+ * falling back to the lowest sounding non-muted string.
+ */
+export function getChordRootStringNumber(chord, instrumentId = 'guitar', lowG = false) {
+  const tuning = getInstrumentTuning(instrumentId, lowG);
+  const count = tuning.length;
+  const frets = Array.isArray(chord?.frets) ? chord.frets : [];
+  const flatMap = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
+  let bassName = chord?.root || '';
+  const nameOrId = chord?.name || chord?.id || '';
+  if (nameOrId.includes('/')) {
+    const slashPart = nameOrId.split('/')[1]?.trim() || '';
+    const m = slashPart.match(/^([A-G][#b]?)/);
+    if (m) bassName = m[1];
+  } else if (!bassName && nameOrId) {
+    const m = nameOrId.match(/^([A-G][#b]?)/);
+    if (m) bassName = m[1];
+  }
+  const norm = flatMap[bassName] || bassName;
+  const bassPc = NOTE_NAMES.indexOf(norm);
+
+  // Check lower bass strings first (strings 6, 5, 4 on guitar; strings 4, 3 on ukulele)
+  const bassMaxIdx = instrumentId === 'ukulele' ? 1 : 2;
+  if (bassPc >= 0) {
+    for (let idx = 0; idx <= bassMaxIdx && idx < count; idx++) {
+      const f = frets[idx];
+      if (typeof f === 'number' && f >= 0 && tuning[idx]) {
+        if ((tuning[idx].midi + f) % 12 === bassPc) {
+          return count - idx;
+        }
+      }
+    }
+  }
+
+  for (let idx = 0; idx < count; idx++) {
+    const f = frets[idx];
+    if (typeof f === 'number' && f >= 0) {
+      return count - idx;
+    }
+  }
+  return instrumentId === 'ukulele' ? 4 : 5;
+}
+
 export const DRILL_PRESETS = {
   guitar: [
     {
