@@ -67,6 +67,7 @@ export function createPracticeTrainer(app) {
   let chordAudioOn = true;
   let metronomeOn = false;
   let editingSlotIdx = null;
+  let editingArpSlotIdx = null;
   let showSaveRow = false;
   let justSaved = false;
 
@@ -132,9 +133,29 @@ export function createPracticeTrainer(app) {
     return lang === 'zh' ? pattern.descZh : pattern.descEn;
   }
 
+  function isValidSlotToken(tok, isArp, inst) {
+    if (tok === '-') return true;
+    if (isArp) {
+      const maxStr = inst === 'ukulele' ? 4 : 6;
+      const parts = String(tok || '').split('+');
+      if (!parts.length) return false;
+      return parts.every((part) => {
+        if (part === 'R') return inst !== 'ukulele';
+        const n = Number(part);
+        return Number.isInteger(n) && n >= 1 && n <= maxStr;
+      });
+    }
+    return tok === 'D' || tok === 'U' || tok === 'X';
+  }
+
   function getActiveSlots(cfg, pattern, inst = app.state.instrument) {
     const base = getPatternBaseSlots(pattern, inst);
-    if (!isArpeggioPattern(pattern) && Array.isArray(cfg.customSlots) && cfg.customSlots.length === base.length) {
+    const isArp = isArpeggioPattern(pattern);
+    if (
+      Array.isArray(cfg.customSlots) &&
+      cfg.customSlots.length === base.length &&
+      cfg.customSlots.every((tok) => isValidSlotToken(tok, isArp, inst))
+    ) {
       return cfg.customSlots;
     }
     return base;
@@ -481,8 +502,9 @@ export function createPracticeTrainer(app) {
         if (!lbl) return;
         if (tok === 'R') {
           lbl.textContent = lang === 'zh' ? `${rootStrNum}${t.arpStringSuffix}` : `Str ${rootStrNum}`;
-        } else if (tok === 'R+1') {
-          lbl.textContent = lang === 'zh' ? `${rootStrNum}+1${t.arpStringSuffix}` : `S${rootStrNum}+1`;
+        } else if (tok.startsWith('R+')) {
+          const rest = tok.slice(1);
+          lbl.textContent = lang === 'zh' ? `${rootStrNum}${rest}${t.arpStringSuffix}` : `S${rootStrNum}${rest}`;
         }
       });
     }
@@ -532,7 +554,8 @@ export function createPracticeTrainer(app) {
 
   function arpeggioTokenSymbol(tok, rootStrNum, t, lang) {
     if (!tok || tok === '-') return { arrow: '·', label: t.rest, cls: 'tok-r', rootAttr: '' };
-    if (tok === 'R') {
+    const s = String(tok);
+    if (s === 'R') {
       return {
         arrow: t.arpRoot,
         label: lang === 'zh' ? `${rootStrNum}${t.arpStringSuffix}` : `Str ${rootStrNum}`,
@@ -540,25 +563,28 @@ export function createPracticeTrainer(app) {
         rootAttr: 'R',
       };
     }
-    if (tok === 'R+1') {
+    if (s.startsWith('R+')) {
+      const rest = s.slice(1);
+      const compactCls = s.length >= 5 ? 'is-extra-compact-tok' : 'is-compact-tok';
       return {
-        arrow: `${t.arpRoot}+1`,
-        label: lang === 'zh' ? `${rootStrNum}+1${t.arpStringSuffix}` : `S${rootStrNum}+1`,
-        cls: 'tok-arp-root is-compact-tok',
-        rootAttr: 'R+1',
+        arrow: `${t.arpRoot}${rest}`,
+        label: lang === 'zh' ? `${rootStrNum}${rest}${t.arpStringSuffix}` : `S${rootStrNum}${rest}`,
+        cls: `tok-arp-root ${compactCls}`,
+        rootAttr: s,
       };
     }
-    if (String(tok).includes('+')) {
+    if (s.includes('+')) {
+      const compactCls = s.length >= 5 ? 'is-extra-compact-tok' : 'is-compact-tok';
       return {
-        arrow: String(tok),
+        arrow: s,
         label: t.arpPinch,
-        cls: 'tok-arp-pinch is-compact-tok',
+        cls: `tok-arp-pinch ${compactCls}`,
         rootAttr: '',
       };
     }
     return {
-      arrow: String(tok),
-      label: lang === 'zh' ? `${tok}${t.arpStringSuffix}` : `Str ${tok}`,
+      arrow: s,
+      label: lang === 'zh' ? `${s}${t.arpStringSuffix}` : `Str ${s}`,
       cls: 'tok-arp-str',
       rootAttr: '',
     };
@@ -607,7 +633,8 @@ export function createPracticeTrainer(app) {
         if (isArp) {
           const info = arpeggioTokenSymbol(tok, rootStrNum, t, lang);
           const rootData = info.rootAttr ? ` data-arp-root="${info.rootAttr}"` : '';
-          slotsHtml += `<button type="button" class="strum-slot is-arp ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}" data-slot-idx="${idx}"${rootData} title="${t.arpSlotTooltip}">
+          const isEditingThis = editingArpSlotIdx === idx;
+          slotsHtml += `<button type="button" class="strum-slot is-arp ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}${isEditingThis ? ' is-editing' : ''}" data-slot-idx="${idx}"${rootData} aria-expanded="${isEditingThis}" title="${t.arpSlotTooltip}">
             <span class="slot-arrow">${info.arrow}</span>
             <span class="slot-label">${info.label}</span>
           </button>`;
@@ -629,6 +656,94 @@ export function createPracticeTrainer(app) {
     return `<div class="strum-groups-track is-groups-${numGroups}">${groups.join('')}</div>`;
   }
 
+  function buildArpEditorHtml(pattern, activeSlots, previewChord, inst, lang, t) {
+    if (editingArpSlotIdx === null || editingArpSlotIdx < 0 || editingArpSlotIdx >= activeSlots.length) {
+      return '';
+    }
+    const idx = editingArpSlotIdx;
+    const curTok = activeSlots[idx] || '-';
+    const is68 = pattern.timeSig === '6/8';
+    const groupSize = pattern.groupSize || 2;
+    const rootStrNum = getChordRootStringNumber(previewChord, inst, app.state.lowG);
+
+    let beatDesc = '';
+    if (is68) {
+      beatDesc = `${t.beatGroupPrefix}${idx + 1}${t.beatGroupSuffix}`;
+    } else {
+      const beatNum = Math.floor(idx / groupSize) + 1;
+      const subLabel = idx % groupSize === 0 ? t.beatDownLabel : t.beatHalfLabel;
+      beatDesc = `${t.beatGroupPrefix}${beatNum}${t.beatGroupSuffix} · ${subLabel}`;
+    }
+
+    const singleItems =
+      inst === 'ukulele'
+        ? [
+            { tok: '4', label: '4' },
+            { tok: '3', label: '3' },
+            { tok: '2', label: '2' },
+            { tok: '1', label: '1' },
+            { tok: '-', label: `· ${t.rest}`, cls: 'is-rest' },
+          ]
+        : [
+            {
+              tok: 'R',
+              label: lang === 'zh' ? `${t.arpRoot} (${rootStrNum}弦)` : `${t.arpRoot} (Str ${rootStrNum})`,
+              cls: 'is-root',
+            },
+            { tok: '6', label: '6' },
+            { tok: '5', label: '5' },
+            { tok: '4', label: '4' },
+            { tok: '3', label: '3' },
+            { tok: '2', label: '2' },
+            { tok: '1', label: '1' },
+            { tok: '-', label: `· ${t.rest}`, cls: 'is-rest' },
+          ];
+
+    const pinchItems =
+      inst === 'ukulele'
+        ? [
+            { tok: '4+1', label: '4+1' },
+            { tok: '4+2', label: '4+2' },
+            { tok: '1+2', label: '1+2' },
+            { tok: '2+3', label: '2+3' },
+            { tok: '1+2+3', label: '1+2+3' },
+          ]
+        : [
+            { tok: 'R+1', label: `${t.arpRoot}+1`, cls: 'is-root' },
+            { tok: 'R+2', label: `${t.arpRoot}+2`, cls: 'is-root' },
+            { tok: 'R+3', label: `${t.arpRoot}+3`, cls: 'is-root' },
+            { tok: '1+2', label: '1+2' },
+            { tok: '2+3', label: '2+3' },
+            { tok: '1+2+3', label: '1+2+3' },
+          ];
+
+    const renderChips = (items) =>
+      items
+        .map(
+          (item) => `<button type="button" class="pt-arp-chip ${item.cls || ''} ${curTok === item.tok ? 'is-active' : ''}" data-arp-pick="${item.tok}">${item.label}</button>`
+        )
+        .join('');
+
+    return `<div class="pt-arp-editor" role="region" aria-label="${t.arpEditorPrefix} ${beatDesc}">
+      <div class="pt-arp-editor-head">
+        <span class="pt-arp-editor-title">${t.arpEditorPrefix} <strong>${beatDesc}</strong></span>
+        <div class="pt-arp-editor-nav">
+          <button type="button" class="btn-pill pt-arp-nav-btn" id="pt-arp-prev" title="${t.arpPrevSlot}" aria-label="${t.arpPrevSlot}">‹</button>
+          <button type="button" class="btn-pill pt-arp-nav-btn" id="pt-arp-next" title="${t.arpNextSlot}" aria-label="${t.arpNextSlot}">›</button>
+          <button type="button" class="btn-pill pt-arp-done-btn" id="pt-arp-done">${t.arpDone}</button>
+        </div>
+      </div>
+      <div class="pt-arp-editor-row">
+        <span class="pt-arp-row-label">${t.arpRowSingle}</span>
+        <div class="pt-arp-chips">${renderChips(singleItems)}</div>
+      </div>
+      <div class="pt-arp-editor-row">
+        <span class="pt-arp-row-label">${t.arpRowPinch}</span>
+        <div class="pt-arp-chips">${renderChips(pinchItems)}</div>
+      </div>
+    </div>`;
+  }
+
   function render(container) {
     rootEl = container;
     const t = app.t().practice;
@@ -637,8 +752,15 @@ export function createPracticeTrainer(app) {
     const cfg = getCfg();
     const pattern = getPattern();
     const isArpMode = isArpeggioPattern(pattern);
+    const baseSlots = getPatternBaseSlots(pattern, inst);
     const activeSlots = getActiveSlots(cfg, pattern, inst);
-    const isCustomPattern = !isArpMode && Array.isArray(cfg.customSlots) && !slotsEqual(cfg.customSlots, pattern.slots);
+    const isCustomPattern =
+      Array.isArray(cfg.customSlots) &&
+      cfg.customSlots.length === baseSlots.length &&
+      !slotsEqual(cfg.customSlots, baseSlots);
+    if (!isArpMode || (editingArpSlotIdx !== null && editingArpSlotIdx >= activeSlots.length)) {
+      editingArpSlotIdx = null;
+    }
     const allChords = CHORDS[inst];
     const customChords = loadSavedCustomChords(inst);
     const availableChords = [...allChords, ...customChords];
@@ -784,6 +906,7 @@ export function createPracticeTrainer(app) {
           <!-- Interactive Beat-Grouped Strum / Arpeggio Track -->
           <div class="pt-track-section">
             ${buildBeatGroupsHtml(pattern, activeSlots, t, curChord, inst, lang)}
+            ${isArpMode && editingArpSlotIdx !== null ? buildArpEditorHtml(pattern, activeSlots, curChord, inst, lang, t) : ''}
             <div class="pt-track-foot">
               <span class="pattern-desc">${isCustomPattern ? t.customPatternDesc : getPatternDesc(pattern, inst, lang)}</span>
               <span class="pt-edit-tip">${isArpMode ? (inst === 'ukulele' ? t.arpPreviewHintUke : t.arpPreviewHint) : t.clickBeatHint}</span>
@@ -989,6 +1112,7 @@ export function createPracticeTrainer(app) {
         cfg.patternId = preferred.id;
         cfg.customSlots = null;
         cfg.activePresetId = null;
+        editingArpSlotIdx = null;
         render(container);
         if (wasPlaying) start();
       });
@@ -1010,6 +1134,7 @@ export function createPracticeTrainer(app) {
         cfg.patternId = preferred.id;
         cfg.customSlots = null;
         cfg.activePresetId = null;
+        editingArpSlotIdx = null;
         render(container);
         if (wasPlaying) start();
       });
@@ -1023,33 +1148,40 @@ export function createPracticeTrainer(app) {
         cfg.patternId = btn.dataset.patternId;
         cfg.customSlots = null;
         cfg.activePresetId = null;
+        editingArpSlotIdx = null;
         render(container);
         if (wasPlaying) start();
       });
     });
 
-    // Reset custom strum pattern back to preset default
+    // Reset custom strum/arpeggio pattern back to preset default
     container.querySelector('#pt-reset-pattern')?.addEventListener('click', () => {
       cfg.customSlots = null;
+      editingArpSlotIdx = null;
       render(container);
     });
 
-    // Click any beat slot: strum mode cycles D -> U -> X -> - ; arpeggio mode previews that beat's plucked strings
+    // Click any beat slot: strum mode cycles D -> U -> X -> - ; arpeggio mode opens inline string picker & previews beat
     container.querySelectorAll('[data-slot-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.slotIdx);
         if (isArpeggioPattern(pattern)) {
-          const curSlots = getActiveSlots(cfg, pattern, inst);
-          const tok = curSlots[idx];
-          if (tok && tok !== '-') {
-            const previewChord = findChord(inst, cfg.bars[editingSlotIdx ?? 0]);
-            const rootStrNum = getChordRootStringNumber(previewChord, inst, app.state.lowG);
-            const strings = resolveArpeggioStrings(tok, rootStrNum);
-            app.synth.pluckChordStrings(previewChord, inst, strings, {
-              lowG: app.state.lowG,
-              velocity: 0.72,
-            });
+          const closing = editingArpSlotIdx === idx;
+          editingArpSlotIdx = closing ? null : idx;
+          if (!closing && !isPlaying) {
+            const curSlots = getActiveSlots(cfg, pattern, inst);
+            const tok = curSlots[idx];
+            if (tok && tok !== '-') {
+              const previewChord = findChord(inst, cfg.bars[editingSlotIdx ?? 0]);
+              const rootStrNum = getChordRootStringNumber(previewChord, inst, app.state.lowG);
+              const strings = resolveArpeggioStrings(tok, rootStrNum);
+              app.synth.pluckChordStrings(previewChord, inst, strings, {
+                lowG: app.state.lowG,
+                velocity: 0.72,
+              });
+            }
           }
+          render(container);
           return;
         }
         const curSlots = [...getActiveSlots(cfg, pattern, inst)];
@@ -1070,6 +1202,49 @@ export function createPracticeTrainer(app) {
         }
         render(container);
       });
+    });
+
+    // Inline arpeggio beat editor controls
+    container.querySelectorAll('[data-arp-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!isArpeggioPattern(pattern) || editingArpSlotIdx === null) return;
+        const nextTok = btn.dataset.arpPick;
+        const base = getPatternBaseSlots(pattern, inst);
+        const curSlots = [...getActiveSlots(cfg, pattern, inst)];
+        curSlots[editingArpSlotIdx] = nextTok;
+        cfg.customSlots = slotsEqual(curSlots, base) ? null : curSlots;
+        cfg.activePresetId = null;
+
+        if (!isPlaying && nextTok !== '-') {
+          const previewChord = findChord(inst, cfg.bars[editingSlotIdx ?? 0]);
+          const rootStrNum = getChordRootStringNumber(previewChord, inst, app.state.lowG);
+          const strings = resolveArpeggioStrings(nextTok, rootStrNum);
+          app.synth.pluckChordStrings(previewChord, inst, strings, {
+            lowG: app.state.lowG,
+            velocity: 0.74,
+          });
+        }
+        render(container);
+      });
+    });
+
+    container.querySelector('#pt-arp-prev')?.addEventListener('click', () => {
+      if (editingArpSlotIdx === null) return;
+      const len = activeSlots.length;
+      editingArpSlotIdx = (editingArpSlotIdx - 1 + len) % len;
+      render(container);
+    });
+
+    container.querySelector('#pt-arp-next')?.addEventListener('click', () => {
+      if (editingArpSlotIdx === null) return;
+      const len = activeSlots.length;
+      editingArpSlotIdx = (editingArpSlotIdx + 1) % len;
+      render(container);
+    });
+
+    container.querySelector('#pt-arp-done')?.addEventListener('click', () => {
+      editingArpSlotIdx = null;
+      render(container);
     });
 
     // Bar length switch (2 / 4 / 8)
@@ -1125,6 +1300,7 @@ export function createPracticeTrainer(app) {
           cfg.customSlots = Array.isArray(firstItem.customSlots) ? [...firstItem.customSlots] : null;
           cfg.activePresetId = firstItem.id;
           editingSlotIdx = null;
+          editingArpSlotIdx = null;
         }
         render(container);
       });
@@ -1142,6 +1318,7 @@ export function createPracticeTrainer(app) {
         cfg.customSlots = null;
         cfg.activePresetId = pr.id;
         editingSlotIdx = null;
+        editingArpSlotIdx = null;
         render(container);
       });
     });
@@ -1205,6 +1382,7 @@ export function createPracticeTrainer(app) {
         cfg.customSlots = Array.isArray(item.customSlots) ? [...item.customSlots] : null;
         cfg.activePresetId = item.id;
         editingSlotIdx = null;
+        editingArpSlotIdx = null;
         render(container);
       });
     });
@@ -1241,6 +1419,7 @@ export function createPracticeTrainer(app) {
       cfg.customSlots = null;
       cfg.activePresetId = null;
       editingSlotIdx = null;
+      editingArpSlotIdx = null;
     },
   };
 }
