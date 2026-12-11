@@ -2295,7 +2295,7 @@ input {
 .arp-roll-ico {
   display: block;
   width: 18px;
-  height: 22px;
+  height: 25px;
 }
 
 .arp-roll-ico-sm {
@@ -5937,8 +5937,8 @@ input {
   }
 
   .arp-roll-ico {
-    width: 15px;
-    height: 18px;
+    width: 14px;
+    height: 19px;
   }
 
   .strum-slot.is-arp .slot-arrow {

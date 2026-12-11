@@ -39,8 +39,8 @@ const BAND_ICONS = {
 };
 const ICO_PLAY = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4.2 2.8l8.8 5.2-8.8 5.2V2.8z"></path></svg>`;
 const ICO_STOP = `<svg class="btn-svg-ico" viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.6"></rect></svg>`;
-const ICO_ROLL = `<svg class="arp-roll-ico" viewBox="0 0 18 24" width="18" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5 C12.5 4.2, 5.5 6.2, 9 8 C12.5 9.8, 5.5 11.8, 9 13.6 C12.5 15.4, 6.4 17, 9 18.8"></path><path d="M5.4 16.3 L9 21 L12.6 16.3"></path></svg>`;
-const ICO_ROLL_SM = `<svg class="arp-roll-ico-sm" viewBox="0 0 18 24" width="11" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5 C12.5 4.2, 5.5 6.2, 9 8 C12.5 9.8, 5.5 11.8, 9 13.6 C12.5 15.4, 6.4 17, 9 18.8"></path><path d="M5.4 16.3 L9 21 L12.6 16.3"></path></svg>`;
+const ICO_ROLL = `<svg class="arp-roll-ico" viewBox="0 0 18 26" width="18" height="25" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5 C12.8 3.6, 5.2 6.0, 9 8.1 C12.8 10.2, 5.2 12.6, 9 14.7 C12.8 16.8, 6.2 19.0, 9 21.4"></path><path d="M5.1 19.2 L9 24.4 L12.9 19.2"></path></svg>`;
+const ICO_ROLL_SM = `<svg class="arp-roll-ico-sm" viewBox="0 0 18 26" width="11" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5 C12.8 3.6, 5.2 6.0, 9 8.1 C12.8 10.2, 5.2 12.6, 9 14.7 C12.8 16.8, 6.2 19.0, 9 21.4"></path><path d="M5.1 19.2 L9 24.4 L12.9 19.2"></path></svg>`;
 
 export function createPracticeTrainer(app) {
   let stateByInstrument = {
