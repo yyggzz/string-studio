@@ -2274,6 +2274,10 @@ input {
 }
 
 .pt-arp-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--fg);
@@ -2286,6 +2290,17 @@ input {
   cursor: pointer;
   line-height: 1.2;
   transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.arp-roll-ico {
+  display: block;
+  width: 18px;
+  height: 22px;
+}
+
+.arp-roll-ico-sm {
+  display: block;
+  flex-shrink: 0;
 }
 
 .pt-arp-chip:hover {
@@ -5919,6 +5934,11 @@ input {
   .slot-arrow {
     height: 20px;
     font-size: 19px;
+  }
+
+  .arp-roll-ico {
+    width: 15px;
+    height: 18px;
   }
 
   .strum-slot.is-arp .slot-arrow {
