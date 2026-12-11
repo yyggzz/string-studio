@@ -436,7 +436,7 @@ export function createPracticeTrainer(app) {
         const rootStrNum = getChordRootStringNumber(chord, inst, app.state.lowG);
         const strings = resolveArpeggioStrings(token, rootStrNum);
         const isPinch = strings.length > 1;
-        const velocity = isAccent ? 0.72 : isPinch ? 0.66 : 0.56;
+        const velocity = isAccent ? (isPinch ? 0.76 : 0.72) : isPinch ? 0.7 : 0.58;
         app.synth.pluckChordStrings(chord, inst, strings, {
           when: audioTime,
           lowG: app.state.lowG,

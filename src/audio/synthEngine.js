@@ -630,18 +630,23 @@ export class SynthEngine {
     }
     if (!picked.length) return;
 
-    // Gentle balance across simultaneous pinched notes with natural ~5ms finger spread
-    const perNoteGain = (velocity / Math.sqrt(picked.length)) * 0.94;
+    // Natural per-finger pluck balance: simultaneous pinches sound fuller than a single note
+    // while the master compressor keeps peaks smooth and distortion-free.
+    const n = picked.length;
+    const pinchScale = n === 1 ? 1.0 : n === 2 ? 0.92 : Math.max(0.76, 0.84 - (n - 3) * 0.04);
+    const perNoteGain = velocity * pinchScale;
     picked.forEach((item, i) => {
       const isBass = item.stringIndex <= (instrumentId === 'ukulele' ? 0 : 2);
-      const lowGBoost = instrumentId === 'ukulele' && lowG && item.stringIndex === 0 ? 1.18 : 1.0;
-      const bassWarmth = isBass ? 1.08 : 0.96;
+      const isTopTreble = item.stringIndex >= count - 2;
+      const lowGBoost = instrumentId === 'ukulele' && lowG && item.stringIndex === 0 ? 1.16 : 1.0;
+      const stringBalance = isBass ? 1.04 : n > 1 ? 1.06 : 1.0;
+      const pinchSparkle = n > 1 && isTopTreble ? 0.28 : 0;
       this.playNoteMidi(
         item.midi,
         instrumentId,
-        startTime + i * 0.005,
-        perNoteGain * bassWarmth * lowGBoost,
-        0
+        startTime + i * 0.004,
+        perNoteGain * stringBalance * lowGBoost,
+        pinchSparkle
       );
     });
   }
