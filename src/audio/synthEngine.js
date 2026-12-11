@@ -120,6 +120,7 @@ export class SynthEngine {
       this.ukuleleBus = null;
       this.bufferCache.clear();
       this.chuckBuffer = null;
+      this.slapBuffers = null;
       this.noiseBuffer = null;
       this.fretZipBuffer = null;
     }
@@ -305,6 +306,83 @@ export class SynthEngine {
     }
     this.chuckBuffer = buf;
     return buf;
+  }
+
+  /**
+   * Acoustic fingerstyle string-slap (拍弦): combines a crisp string-on-fret clack transient,
+   * a tight hollow wooden body thump, and damped string brush noise.
+   */
+  getSlapBuffer(instrumentId = 'guitar') {
+    const ctx = this.ensureContext();
+    const key = instrumentId === 'ukulele' ? 'ukulele' : 'guitar';
+    if (!this.slapBuffers) this.slapBuffers = {};
+    if (this.slapBuffers[key]) return this.slapBuffers[key];
+
+    const isUke = key === 'ukulele';
+    const len = Math.floor(ctx.sampleRate * (isUke ? 0.068 : 0.085));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let lp = 0;
+    let prev = 0;
+    const baseFreq = isUke ? 235 : 142;
+
+    for (let i = 0; i < len; i++) {
+      const t = i / ctx.sampleRate;
+      const white = Math.random() * 2 - 1;
+      // 1) Crisp string-against-fret clack transient (~10-14ms)
+      const hp = white - 0.72 * prev;
+      prev = white;
+      const clackEnv = Math.exp(-t / (isUke ? 0.0085 : 0.011));
+      const clack = hp * clackEnv * (isUke ? 0.62 : 0.78);
+
+      // 2) Short damped string brush body
+      lp = 0.62 * lp + 0.38 * white;
+      const brushEnv = Math.exp(-t / (isUke ? 0.018 : 0.024));
+      const brush = lp * brushEnv * 0.42;
+
+      // 3) Tight acoustic body thump with slight downward pitch bend
+      const pitch = baseFreq * (1 + 0.38 * Math.exp(-t / 0.009));
+      const thumpEnv = Math.exp(-t / (isUke ? 0.022 : 0.032));
+      const thump = Math.sin(2 * Math.PI * pitch * t) * thumpEnv * (isUke ? 0.32 : 0.44);
+
+      data[i] = Math.max(-1, Math.min(1, clack + brush + thump));
+    }
+
+    this.slapBuffers[key] = buf;
+    return buf;
+  }
+
+  playSlap(instrumentId = 'guitar', when = 0, velocity = 0.72) {
+    const ctx = this.ensureContext();
+    this._notifyIfMuted(ctx);
+    if (this._shouldDeferLiveNote(ctx, when)) {
+      ctx
+        .resume()
+        .then(() => {
+          if (ctx.state === 'running') {
+            this.playSlap(instrumentId, ctx.currentTime + 0.005, velocity);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+    const startTime = when > 0 ? when : ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.getSlapBuffer(instrumentId);
+
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'peaking';
+    tone.frequency.value = instrumentId === 'ukulele' ? 1600 : 2150;
+    tone.Q.value = 1.2;
+    tone.gain.value = 3.2;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(velocity * 1.45, startTime);
+
+    src.connect(tone);
+    tone.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(startTime);
   }
 
   /**
@@ -524,7 +602,7 @@ export class SynthEngine {
     const tuning = getInstrumentTuning(instrumentId, lowG);
     let activeNotes = [];
     chord.frets.forEach((fret, idx) => {
-      if (fret >= 0 && tuning[idx]) {
+      if (typeof fret === 'number' && fret >= 0 && tuning[idx]) {
         activeNotes.push({
           stringIndex: idx,
           midi: tuning[idx].midi + fret,
@@ -533,38 +611,49 @@ export class SynthEngine {
     });
 
     const isUp = mode === 'up';
+    const isRoll = mode === 'roll';
     if (isUp) {
       // Upstroke sweeps all non-muted strings from highest string back toward bass strings
       activeNotes.reverse();
     }
 
-    const spacing =
-      mode === 'arpeggio'
-        ? 0.15
-        : isUp
-          ? instrumentId === 'ukulele'
-            ? 0.028
-            : 0.032
-          : instrumentId === 'ukulele'
-            ? 0.032
-            : 0.038;
+    let spacing;
+    if (isRoll) {
+      const baseRoll = instrumentId === 'ukulele' ? 0.072 : 0.064;
+      const maxDur = options.maxRollDuration;
+      spacing =
+        maxDur > 0 && activeNotes.length > 1
+          ? Math.min(baseRoll, Math.max(0.038, maxDur / (activeNotes.length - 1)))
+          : baseRoll;
+    } else if (mode === 'arpeggio') {
+      spacing = 0.15;
+    } else if (isUp) {
+      spacing = instrumentId === 'ukulele' ? 0.028 : 0.032;
+    } else {
+      spacing = instrumentId === 'ukulele' ? 0.032 : 0.038;
+    }
 
-    const perStringGain = (velocity / Math.sqrt(Math.max(1, activeNotes.length))) * 1.15;
+    const gainBoost = isRoll ? 1.26 : 1.15;
+    const perStringGain = (velocity / Math.sqrt(Math.max(1, activeNotes.length))) * gainBoost;
 
     activeNotes.forEach((item, i) => {
       // Downstroke: balanced bass-to-treble sweep so high color notes (e.g. G4 in G, F#4 in D) stay clear
       // Upstroke: bright treble attack that tapers gently toward the bass strings (all non-muted strings ring)
+      // Roll (琶音): expressive thumb-to-finger harp-like sweep swelling warmly into the top melody string
       const strPos = activeNotes.length > 1 ? i / (activeNotes.length - 1) : 0;
       const baseVelScale = isUp
         ? Math.max(0.62, 0.98 - i * 0.08)
-        : mode === 'arpeggio'
-          ? 0.95
-          : 0.96 + 0.08 * strPos;
-      // Wound Low-G 4th string naturally projects stronger bass warmth at the start of a downstroke
+        : isRoll
+          ? 0.94 + 0.16 * strPos
+          : mode === 'arpeggio'
+            ? 0.95
+            : 0.96 + 0.08 * strPos;
+      // Wound Low-G 4th string naturally projects stronger bass warmth at the start of a downstroke/roll
       const lowGBoost = instrumentId === 'ukulele' && lowG && item.stringIndex === 0 && !isUp ? 1.24 : 1.0;
       const velScale = baseVelScale * lowGBoost;
       const noteTime = startTime + i * spacing;
-      this.playNoteMidi(item.midi, instrumentId, noteTime, perStringGain * velScale, isUp ? 1 : 0);
+      const noteBrightness = isUp ? 1 : isRoll && i >= activeNotes.length - 2 ? 0.22 : 0;
+      this.playNoteMidi(item.midi, instrumentId, noteTime, perStringGain * velScale, noteBrightness);
 
       if (onStringTrigger) {
         const delayMs = Math.max(0, (noteTime - ctx.currentTime) * 1000);

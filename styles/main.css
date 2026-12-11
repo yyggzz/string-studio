@@ -2120,6 +2120,11 @@ input {
   color: var(--warn);
 }
 
+.strum-slot.tok-roll .slot-arrow {
+  color: var(--root-color);
+  font-size: 22px;
+}
+
 .strum-slot.tok-r {
   border-style: dashed;
   background: transparent;
@@ -2289,6 +2294,14 @@ input {
 
 .pt-arp-chip.is-root {
   color: var(--accent);
+}
+
+.pt-arp-chip.is-roll {
+  color: var(--root-color);
+}
+
+.pt-arp-chip.is-slap {
+  color: var(--warn);
 }
 
 .pt-arp-chip.is-rest {
