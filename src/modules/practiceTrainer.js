@@ -703,7 +703,6 @@ export function createPracticeTrainer(app) {
             { tok: '3', label: '3' },
             { tok: '2', label: '2' },
             { tok: '1', label: '1' },
-            { tok: '-', label: `· ${t.rest}`, cls: 'is-rest' },
           ]
         : [
             {
@@ -717,7 +716,6 @@ export function createPracticeTrainer(app) {
             { tok: '3', label: '3' },
             { tok: '2', label: '2' },
             { tok: '1', label: '1' },
-            { tok: '-', label: `· ${t.rest}`, cls: 'is-rest' },
           ];
 
     const pinchItems =
@@ -741,6 +739,7 @@ export function createPracticeTrainer(app) {
     const fxItems = [
       { tok: 'A', label: `${ICO_ROLL_SM}${t.roll}`, cls: 'is-roll' },
       { tok: 'X', label: `× ${t.slap}`, cls: 'is-slap' },
+      { tok: '-', label: `· ${t.rest}`, cls: 'is-rest' },
     ];
 
     const renderChips = (items) =>

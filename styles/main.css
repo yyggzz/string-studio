@@ -5965,13 +5965,17 @@ input {
 
   .pt-arp-row-label {
     padding-top: 4px;
-    min-width: 30px;
+    min-width: 28px;
+  }
+
+  .pt-arp-chips {
+    gap: 4px;
   }
 
   .pt-arp-chip {
-    font-size: 12px;
-    padding: 4px 8px;
-    min-width: 28px;
+    font-size: 11.5px;
+    padding: 4px 6.5px;
+    min-width: 26px;
   }
 
   .slot-label {
