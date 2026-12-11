@@ -1906,8 +1906,15 @@ input {
 .pt-timesig-group {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: nowrap;
+}
+
+.pt-pattern-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .pt-timesig-pills {
@@ -1963,7 +1970,7 @@ input {
 }
 
 .pt-pattern-row-grid {
-  flex: 1;
+  flex: 1 1 360px;
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -5854,8 +5861,15 @@ input {
     font-size: 11.5px;
   }
 
-  .pt-sig-tag {
-    min-width: auto;
+  .pt-config-row.is-pattern-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .pt-pattern-row-grid {
+    flex: none;
+    width: 100%;
   }
 
   .pt-pat-pill {

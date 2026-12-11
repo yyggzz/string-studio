@@ -866,10 +866,6 @@ export function createPracticeTrainer(app) {
           <!-- Step 1 & 2: Play Style + Time Signature + Single-Row Pattern Picker -->
           <div class="pt-rhythm-config">
             <div class="pt-config-row">
-              <div class="pt-style-switch" role="tablist" aria-label="${t.patternLabel}">
-                <button type="button" role="tab" class="pt-style-btn ${!isArpMode ? 'is-active' : ''}" data-play-style="strum" aria-selected="${!isArpMode}">${t.styleStrum}</button>
-                <button type="button" role="tab" class="pt-style-btn ${isArpMode ? 'is-active' : ''}" data-play-style="arpeggio" aria-selected="${isArpMode}">${t.styleArpeggio}</button>
-              </div>
               <div class="pt-timesig-group">
                 <span class="pt-row-tag pt-sig-tag">${t.timeSigLabel}</span>
                 <div class="pt-timesig-pills">
@@ -890,7 +886,13 @@ export function createPracticeTrainer(app) {
             </div>
 
             <div class="pt-config-row is-pattern-row">
-              <span class="pt-row-tag">${t.patternLabel}</span>
+              <div class="pt-pattern-head">
+                <span class="pt-row-tag">${t.patternLabel}</span>
+                <div class="pt-style-switch" role="tablist" aria-label="${t.patternLabel}">
+                  <button type="button" role="tab" class="pt-style-btn ${!isArpMode ? 'is-active' : ''}" data-play-style="strum" aria-selected="${!isArpMode}">${t.styleStrum}</button>
+                  <button type="button" role="tab" class="pt-style-btn ${isArpMode ? 'is-active' : ''}" data-play-style="arpeggio" aria-selected="${isArpMode}">${t.styleArpeggio}</button>
+                </div>
+              </div>
               <div class="pt-pattern-row-grid is-pat-cols-${patternsForTimeSig.length}">
                 ${patternsForTimeSig
                   .map(
