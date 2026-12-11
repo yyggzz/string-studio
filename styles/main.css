@@ -2180,6 +2180,10 @@ input {
 }
 
 .slot-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
   font-size: 26px;
   font-weight: 800;
   line-height: 1;
@@ -5900,6 +5904,7 @@ input {
   }
 
   .slot-arrow {
+    height: 20px;
     font-size: 19px;
   }
 
