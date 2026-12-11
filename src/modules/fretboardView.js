@@ -46,6 +46,7 @@ export function createFretboardView(app) {
   let lastPluckedLabel = '';
   let lastLang = app.state.lang;
   let savedScrollRatio = 0;
+  let pendingAutoFocusChord = false;
   let strumFlashTimer = null;
 
   // Custom chord frets per instrument
@@ -369,6 +370,32 @@ export function createFretboardView(app) {
     if (scrollHost && panSlider) {
       requestAnimationFrame(() => {
         const maxScroll = Math.max(0, scrollHost.scrollWidth - scrollHost.clientWidth);
+        if (pendingAutoFocusChord) {
+          pendingAutoFocusChord = false;
+          if (maxScroll > 0 && viewMode === 'chord' && activeChord && Array.isArray(activeChord.frets)) {
+            const pressed = activeChord.frets.filter((f) => typeof f === 'number' && f > 0);
+            let targetLeft = 0;
+            if (pressed.length && Math.max(...pressed) >= 5 && svgEl) {
+              const minF = Math.min(...pressed);
+              const maxF = Math.max(...pressed);
+              const minEl = svgEl.querySelector(`.fb-hit-zone[data-fret="${minF}"]`);
+              const maxEl = svgEl.querySelector(`.fb-hit-zone[data-fret="${maxF}"]`);
+              const vbWidth = svgEl.viewBox?.baseVal?.width || 0;
+              const svgRect = svgEl.getBoundingClientRect();
+              if (minEl && maxEl && vbWidth > 0 && svgRect.width > 0) {
+                const scaleX = svgRect.width / vbWidth;
+                const midPx = ((Number(minEl.dataset.cx) + Number(maxEl.dataset.cx)) / 2) * scaleX;
+                targetLeft = Math.max(0, Math.min(maxScroll, Math.round(midPx - scrollHost.clientWidth * 0.5)));
+              }
+            }
+            const nextRatio = maxScroll > 0 ? targetLeft / maxScroll : 0;
+            savedScrollRatio = nextRatio;
+            panSlider.value = String(Math.round(nextRatio * 100));
+            syncPanButtons(nextRatio);
+            scrollHost.scrollTo({ left: targetLeft, behavior: 'smooth' });
+            return;
+          }
+        }
         if (maxScroll > 0 && savedScrollRatio > 0) {
           scrollHost.scrollLeft = Math.round(savedScrollRatio * maxScroll);
         }
@@ -540,6 +567,7 @@ export function createFretboardView(app) {
       persistCustomBuckets(buckets);
       selectedChordByInst[inst] = newChord.id;
       viewMode = 'chord';
+      pendingAutoFocusChord = true;
       lastPluckedLabel = '';
       render(container);
     };
@@ -561,6 +589,7 @@ export function createFretboardView(app) {
         persistCustomBuckets(buckets);
         if (selectedChordByInst[inst] === delId) {
           selectedChordByInst[inst] = CHORDS[inst][0].id;
+          pendingAutoFocusChord = true;
         }
         render(container);
       });
@@ -604,6 +633,7 @@ export function createFretboardView(app) {
       btn.addEventListener('click', () => {
         selectedChordByInst[inst] = btn.dataset.chordId;
         viewMode = 'chord';
+        pendingAutoFocusChord = true;
         lastPluckedLabel = '';
         const chord = getActiveChord();
         if (chord) {
@@ -989,6 +1019,7 @@ export function createFretboardView(app) {
     selectChord(chordId) {
       selectedChordByInst[app.state.instrument] = chordId;
       viewMode = 'chord';
+      pendingAutoFocusChord = true;
     },
   };
 }

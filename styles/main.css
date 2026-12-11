@@ -5974,8 +5974,9 @@ input {
 
   .pt-arp-chip {
     font-size: 11.5px;
-    padding: 4px 6.5px;
+    padding: 6px 6.5px;
     min-width: 26px;
+    min-height: 33px;
   }
 
   .slot-label {
