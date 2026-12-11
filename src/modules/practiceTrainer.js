@@ -435,8 +435,8 @@ export function createPracticeTrainer(app) {
       const nextSlotIsRest = slots[(slotIdx + 1) % slots.length] === '-';
       if (token === 'A') {
         const maxRollDuration = nextSlotIsRest
-          ? Math.min(0.36, slotDuration * 1.45)
-          : Math.min(0.28, slotDuration * 0.85);
+          ? Math.min(0.2, slotDuration * 0.9)
+          : Math.min(0.16, slotDuration * 0.6);
         app.synth.strumChord(chord, inst, {
           mode: 'roll',
           when: audioTime,
@@ -446,7 +446,7 @@ export function createPracticeTrainer(app) {
         });
       } else if (isArpeggioPattern(pattern)) {
         if (token === 'X') {
-          app.synth.playSlap(inst, audioTime, isAccent ? 0.76 : 0.68);
+          app.synth.playSlap(inst, audioTime, isAccent ? 0.78 : 0.7, chord, app.state.lowG);
         } else {
           const rootStrNum = getChordRootStringNumber(chord, inst, app.state.lowG);
           const strings = resolveArpeggioStrings(token, rootStrNum);
@@ -1201,7 +1201,7 @@ export function createPracticeTrainer(app) {
           velocity,
         });
       } else if (tok === 'X') {
-        app.synth.playSlap(inst, 0, velocity);
+        app.synth.playSlap(inst, 0, velocity, previewChord, app.state.lowG);
       } else {
         const rootStrNum = getChordRootStringNumber(previewChord, inst, app.state.lowG);
         const strings = resolveArpeggioStrings(tok, rootStrNum);
