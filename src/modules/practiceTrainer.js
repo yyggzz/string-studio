@@ -514,14 +514,16 @@ export function createPracticeTrainer(app) {
 
       // Dynamically update inline root string ('根5' / '根6' / '根4', EN 'R5' / 'R6' / 'R4') when chord changes
       const rootStrNum = getChordRootStringNumber(curChord, inst, app.state.lowG);
+      const rootPrefixHtml =
+        lang === 'zh' ? `<span class="slot-root-prefix">${t.arpRoot}</span>` : t.arpRoot;
       rootEl.querySelectorAll('.strum-slot[data-arp-root]').forEach((el) => {
         const tok = el.dataset.arpRoot;
         const arrowEl = el.querySelector('.slot-arrow');
         if (!arrowEl) return;
         if (tok === 'R') {
-          arrowEl.textContent = `${t.arpRoot}${rootStrNum}`;
+          arrowEl.innerHTML = `${rootPrefixHtml}${rootStrNum}`;
         } else if (tok.startsWith('R+')) {
-          arrowEl.textContent = `${t.arpRoot}${rootStrNum}${tok.slice(1)}`;
+          arrowEl.innerHTML = `${rootPrefixHtml}${rootStrNum}${tok.slice(1)}`;
         }
       });
     }
@@ -575,9 +577,11 @@ export function createPracticeTrainer(app) {
     const s = String(tok);
     if (s === 'A') return { arrow: ICO_ROLL, label: t.roll, cls: 'tok-roll', rootAttr: '' };
     if (s === 'X') return { arrow: '×', label: t.slap, cls: 'tok-x', rootAttr: '' };
+    const rootPrefixHtml =
+      lang === 'zh' ? `<span class="slot-root-prefix">${t.arpRoot}</span>` : t.arpRoot;
     if (s === 'R') {
       return {
-        arrow: `${t.arpRoot}${rootStrNum}`,
+        arrow: `${rootPrefixHtml}${rootStrNum}`,
         label: '',
         cls: 'tok-arp-root is-compact-tok',
         rootAttr: 'R',
@@ -586,7 +590,7 @@ export function createPracticeTrainer(app) {
     if (s.startsWith('R+')) {
       const rest = s.slice(1);
       return {
-        arrow: `${t.arpRoot}${rootStrNum}${rest}`,
+        arrow: `${rootPrefixHtml}${rootStrNum}${rest}`,
         label: '',
         cls: 'tok-arp-root is-extra-compact-tok',
         rootAttr: s,
