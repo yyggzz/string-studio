@@ -512,16 +512,16 @@ export function createPracticeTrainer(app) {
         lang,
       });
 
-      // Dynamically update root-string number ('5' / '6' / '4') directly in .slot-arrow when chord changes
+      // Dynamically update inline root string ('根5' / '根6' / '根4', EN 'R5' / 'R6' / 'R4') when chord changes
       const rootStrNum = getChordRootStringNumber(curChord, inst, app.state.lowG);
       rootEl.querySelectorAll('.strum-slot[data-arp-root]').forEach((el) => {
         const tok = el.dataset.arpRoot;
         const arrowEl = el.querySelector('.slot-arrow');
         if (!arrowEl) return;
         if (tok === 'R') {
-          arrowEl.textContent = String(rootStrNum);
+          arrowEl.textContent = `${t.arpRoot}${rootStrNum}`;
         } else if (tok.startsWith('R+')) {
-          arrowEl.textContent = `${rootStrNum}${tok.slice(1)}`;
+          arrowEl.textContent = `${t.arpRoot}${rootStrNum}${tok.slice(1)}`;
         }
       });
     }
@@ -577,21 +577,18 @@ export function createPracticeTrainer(app) {
     if (s === 'X') return { arrow: '×', label: t.slap, cls: 'tok-x', rootAttr: '' };
     if (s === 'R') {
       return {
-        arrow: String(rootStrNum),
+        arrow: `${t.arpRoot}${rootStrNum}`,
         label: '',
-        rootBadge: t.arpRoot,
-        cls: 'tok-arp-root',
+        cls: 'tok-arp-root is-compact-tok',
         rootAttr: 'R',
       };
     }
     if (s.startsWith('R+')) {
       const rest = s.slice(1);
-      const compactCls = s.length >= 5 ? 'is-extra-compact-tok' : 'is-compact-tok';
       return {
-        arrow: `${rootStrNum}${rest}`,
+        arrow: `${t.arpRoot}${rootStrNum}${rest}`,
         label: '',
-        rootBadge: t.arpRoot,
-        cls: `tok-arp-root ${compactCls}`,
+        cls: 'tok-arp-root is-extra-compact-tok',
         rootAttr: s,
       };
     }
@@ -657,11 +654,8 @@ export function createPracticeTrainer(app) {
           const rootData = info.rootAttr ? ` data-arp-root="${info.rootAttr}"` : '';
           const isEditingThis = editingArpSlotIdx === idx;
           const labelFreeCls = info.label ? '' : ' is-label-free';
-          const rootTagHtml = info.rootBadge
-            ? `<span class="slot-root-tag" aria-hidden="true">${info.rootBadge}</span>`
-            : '';
           slotsHtml += `<button type="button" class="strum-slot is-arp ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}${labelFreeCls}${isEditingThis ? ' is-editing' : ''}" data-slot-idx="${idx}"${rootData} aria-expanded="${isEditingThis}" title="${t.arpSlotTooltip}">
-            ${rootTagHtml}<span class="slot-arrow">${info.arrow}</span>${info.label ? `<span class="slot-label">${info.label}</span>` : ''}
+            <span class="slot-arrow">${info.arrow}</span>${info.label ? `<span class="slot-label">${info.label}</span>` : ''}
           </button>`;
         } else {
           const info = tokenSymbol(tok, t);
