@@ -2140,15 +2140,11 @@ input {
 }
 
 .strum-slot.is-arp .slot-arrow {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-}
-
-.strum-slot.is-arp.is-compact-tok .slot-arrow {
-  font-size: 19px;
   letter-spacing: -0.02em;
+  line-height: 1.05;
 }
 
 .strum-slot.tok-arp-root .slot-arrow {
@@ -2157,11 +2153,6 @@ input {
 
 .strum-slot.tok-arp-pinch .slot-arrow {
   color: var(--root-color);
-}
-
-.strum-slot.is-arp.is-extra-compact-tok .slot-arrow {
-  font-size: 16px;
-  letter-spacing: -0.03em;
 }
 
 .strum-slot.is-arp.is-editing {
@@ -5944,15 +5935,7 @@ input {
   }
 
   .strum-slot.is-arp .slot-arrow {
-    font-size: 17px;
-  }
-
-  .strum-slot.is-arp.is-compact-tok .slot-arrow {
-    font-size: 15.5px;
-  }
-
-  .strum-slot.is-arp.is-extra-compact-tok .slot-arrow {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .pt-arp-editor {
