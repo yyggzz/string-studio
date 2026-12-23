@@ -2093,6 +2093,7 @@ input {
 }
 
 .strum-slot {
+  position: relative;
   border: 1.5px solid var(--border);
   background: var(--surface);
   border-radius: var(--radius-sm);
@@ -2106,6 +2107,18 @@ input {
   cursor: pointer;
   min-width: 0;
   transition: transform 0.08s, background 0.1s, border-color 0.12s;
+}
+
+.slot-root-tag {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0.72;
+  pointer-events: none;
 }
 
 .strum-slot:hover {
@@ -2183,6 +2196,11 @@ input {
 .strum-slot.is-current .slot-label {
   color: var(--accent-fg);
   opacity: 1;
+}
+
+.strum-slot.is-current .slot-root-tag {
+  color: var(--accent-fg);
+  opacity: 0.85;
 }
 
 .slot-arrow {
@@ -5931,6 +5949,12 @@ input {
     padding: 6px 2px;
     min-height: 51px;
     gap: 1px;
+  }
+
+  .slot-root-tag {
+    top: 3px;
+    right: 4px;
+    font-size: 8.5px;
   }
 
   .slot-arrow {

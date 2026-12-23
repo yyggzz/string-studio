@@ -512,17 +512,16 @@ export function createPracticeTrainer(app) {
         lang,
       });
 
-      // Dynamically update root-string hint ('5弦' / '6弦' / '4弦') on arpeggio 'R' cells when chord changes
+      // Dynamically update root-string number ('5' / '6' / '4') directly in .slot-arrow when chord changes
       const rootStrNum = getChordRootStringNumber(curChord, inst, app.state.lowG);
       rootEl.querySelectorAll('.strum-slot[data-arp-root]').forEach((el) => {
         const tok = el.dataset.arpRoot;
-        const lbl = el.querySelector('.slot-label');
-        if (!lbl) return;
+        const arrowEl = el.querySelector('.slot-arrow');
+        if (!arrowEl) return;
         if (tok === 'R') {
-          lbl.textContent = lang === 'zh' ? `${rootStrNum}${t.arpStringSuffix}` : `Str ${rootStrNum}`;
+          arrowEl.textContent = String(rootStrNum);
         } else if (tok.startsWith('R+')) {
-          const rest = tok.slice(1);
-          lbl.textContent = lang === 'zh' ? `${rootStrNum}${rest}${t.arpStringSuffix}` : `S${rootStrNum}${rest}`;
+          arrowEl.textContent = `${rootStrNum}${tok.slice(1)}`;
         }
       });
     }
@@ -578,8 +577,9 @@ export function createPracticeTrainer(app) {
     if (s === 'X') return { arrow: '×', label: t.slap, cls: 'tok-x', rootAttr: '' };
     if (s === 'R') {
       return {
-        arrow: t.arpRoot,
-        label: lang === 'zh' ? `${rootStrNum}${t.arpStringSuffix}` : `Str ${rootStrNum}`,
+        arrow: String(rootStrNum),
+        label: '',
+        rootBadge: t.arpRoot,
         cls: 'tok-arp-root',
         rootAttr: 'R',
       };
@@ -588,8 +588,9 @@ export function createPracticeTrainer(app) {
       const rest = s.slice(1);
       const compactCls = s.length >= 5 ? 'is-extra-compact-tok' : 'is-compact-tok';
       return {
-        arrow: `${t.arpRoot}${rest}`,
-        label: lang === 'zh' ? `${rootStrNum}${rest}${t.arpStringSuffix}` : `S${rootStrNum}${rest}`,
+        arrow: `${rootStrNum}${rest}`,
+        label: '',
+        rootBadge: t.arpRoot,
         cls: `tok-arp-root ${compactCls}`,
         rootAttr: s,
       };
@@ -656,8 +657,11 @@ export function createPracticeTrainer(app) {
           const rootData = info.rootAttr ? ` data-arp-root="${info.rootAttr}"` : '';
           const isEditingThis = editingArpSlotIdx === idx;
           const labelFreeCls = info.label ? '' : ' is-label-free';
+          const rootTagHtml = info.rootBadge
+            ? `<span class="slot-root-tag" aria-hidden="true">${info.rootBadge}</span>`
+            : '';
           slotsHtml += `<button type="button" class="strum-slot is-arp ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}${labelFreeCls}${isEditingThis ? ' is-editing' : ''}" data-slot-idx="${idx}"${rootData} aria-expanded="${isEditingThis}" title="${t.arpSlotTooltip}">
-            <span class="slot-arrow">${info.arrow}</span>${info.label ? `<span class="slot-label">${info.label}</span>` : ''}
+            ${rootTagHtml}<span class="slot-arrow">${info.arrow}</span>${info.label ? `<span class="slot-label">${info.label}</span>` : ''}
           </button>`;
         } else {
           const info = tokenSymbol(tok, t);
