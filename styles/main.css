@@ -2097,6 +2097,7 @@ input {
   background: var(--surface);
   border-radius: var(--radius-sm);
   padding: 15px 4px;
+  min-height: 81px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2145,9 +2146,17 @@ input {
   line-height: 1.05;
 }
 
+.strum-slot.is-arp.is-label-free .slot-arrow {
+  font-size: 24px;
+}
+
 .strum-slot.is-arp.is-compact-tok .slot-arrow {
   font-size: 15.5px;
   letter-spacing: -0.02em;
+}
+
+.strum-slot.is-arp.is-label-free.is-compact-tok .slot-arrow {
+  font-size: 17px;
 }
 
 .strum-slot.tok-arp-root .slot-arrow {
@@ -2161,6 +2170,10 @@ input {
 .strum-slot.is-arp.is-extra-compact-tok .slot-arrow {
   font-size: 13.5px;
   letter-spacing: -0.04em;
+}
+
+.strum-slot.is-arp.is-label-free.is-extra-compact-tok .slot-arrow {
+  font-size: 14.5px;
 }
 
 .strum-slot.is-arp.is-editing {
@@ -5928,6 +5941,7 @@ input {
 
   .strum-slot {
     padding: 6px 2px;
+    min-height: 51px;
     gap: 1px;
   }
 
@@ -5945,12 +5959,24 @@ input {
     font-size: 16px;
   }
 
+  .strum-slot.is-arp.is-label-free .slot-arrow {
+    font-size: 19px;
+  }
+
   .strum-slot.is-arp.is-compact-tok .slot-arrow {
     font-size: 12.5px;
   }
 
+  .strum-slot.is-arp.is-label-free.is-compact-tok .slot-arrow {
+    font-size: 14px;
+  }
+
   .strum-slot.is-arp.is-extra-compact-tok .slot-arrow {
     font-size: 11px;
+  }
+
+  .strum-slot.is-arp.is-label-free.is-extra-compact-tok .slot-arrow {
+    font-size: 12px;
   }
 
   .pt-arp-editor {

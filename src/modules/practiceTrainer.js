@@ -598,14 +598,14 @@ export function createPracticeTrainer(app) {
       const compactCls = s.length >= 5 ? 'is-extra-compact-tok' : 'is-compact-tok';
       return {
         arrow: s,
-        label: t.arpPinch,
+        label: '',
         cls: `tok-arp-pinch ${compactCls}`,
         rootAttr: '',
       };
     }
     return {
       arrow: s,
-      label: lang === 'zh' ? `${s}${t.arpStringSuffix}` : `Str ${s}`,
+      label: '',
       cls: 'tok-arp-str',
       rootAttr: '',
     };
@@ -655,9 +655,9 @@ export function createPracticeTrainer(app) {
           const info = arpeggioTokenSymbol(tok, rootStrNum, t, lang);
           const rootData = info.rootAttr ? ` data-arp-root="${info.rootAttr}"` : '';
           const isEditingThis = editingArpSlotIdx === idx;
-          slotsHtml += `<button type="button" class="strum-slot is-arp ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}${isEditingThis ? ' is-editing' : ''}" data-slot-idx="${idx}"${rootData} aria-expanded="${isEditingThis}" title="${t.arpSlotTooltip}">
-            <span class="slot-arrow">${info.arrow}</span>
-            <span class="slot-label">${info.label}</span>
+          const labelFreeCls = info.label ? '' : ' is-label-free';
+          slotsHtml += `<button type="button" class="strum-slot is-arp ${info.cls} ${isFirstInGroup ? 'is-onbeat' : 'is-offbeat'}${labelFreeCls}${isEditingThis ? ' is-editing' : ''}" data-slot-idx="${idx}"${rootData} aria-expanded="${isEditingThis}" title="${t.arpSlotTooltip}">
+            <span class="slot-arrow">${info.arrow}</span>${info.label ? `<span class="slot-label">${info.label}</span>` : ''}
           </button>`;
         } else {
           const info = tokenSymbol(tok, t);
