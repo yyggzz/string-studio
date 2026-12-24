@@ -65,9 +65,17 @@ function medianOf(arr) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+function isEmbeddedFrame() {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 export function createTunerView(app) {
   let micActive = false;
-  let micErrorKey = ''; // '' | 'micDenied' | 'micNotFound' | 'micBlocked'
+  let micErrorKey = ''; // '' | 'micDenied' | 'micNotFound' | 'micBlocked' | 'micEmbedded'
   let stream = null;
   let micCtx = null;
   let sourceNode = null;
@@ -286,10 +294,12 @@ export function createTunerView(app) {
       tick(performance.now());
     } catch (err) {
       stop();
-      if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-        micErrorKey = 'micDenied';
-      } else if (err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError') {
+      if (err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError') {
         micErrorKey = 'micNotFound';
+      } else if (isEmbeddedFrame()) {
+        micErrorKey = 'micEmbedded';
+      } else if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+        micErrorKey = 'micDenied';
       } else {
         micErrorKey = 'micBlocked';
       }
@@ -486,6 +496,14 @@ export function createTunerView(app) {
     const inst = app.state.instrument;
     const tuning = getInstrumentTuning(inst, app.state.lowG);
     const errorMsg = micErrorKey ? t[micErrorKey] || t.micBlocked : '';
+    const standaloneUrl = `https://stringstudio.app/?lang=${lang === 'en' ? 'en' : 'zh'}`;
+    const errorHtml = errorMsg
+      ? `<div class="alert-banner"><span>${errorMsg}</span>${
+          micErrorKey === 'micEmbedded'
+            ? `<a class="alert-banner-link" href="${standaloneUrl}" target="_blank" rel="noopener noreferrer">${t.openStandalone}</a>`
+            : ''
+        }</div>`
+      : '';
 
     const fullArc = gaugeArcPath(GAUGE_R, -GAUGE_MAX_DEG, GAUGE_MAX_DEG);
     const greenHalfDeg = centsToDeg(IN_TUNE_ENTER_CENTS);
@@ -501,7 +519,7 @@ export function createTunerView(app) {
         </div>
       </div>
 
-      ${errorMsg ? `<div class="alert-banner">${errorMsg}</div>` : ''}
+      ${errorHtml}
 
       <div class="tuner-layout-grid">
         <div class="card tuner-meter-card" id="tuner-meter-card">
